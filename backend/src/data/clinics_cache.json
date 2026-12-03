@@ -512,7 +512,7 @@
         "bloqueadoPorAdmin": false,
         "motivoBloqueo": "",
         "esDirector": false,
-        "fechaVinculacion": "2026-11-25",
+        "fechaVinculacion": "2026-12-02",
         "veterinariaNit": "900845129",
         "keaId": 12
       },
@@ -528,15 +528,15 @@
         "veterinariaNit": "900845129",
         "sedeId": "sede-principal",
         "sedeNombre": "Sede Principal",
-        "email": "dr.antigravity@test.com",
-        "telefono": "3109998877",
+        "email": "analistadedatos@osdiagnostic.com",
+        "telefono": "3246204289",
         "ciudad": "Medellín",
         "especialidad": "Medicina General",
         "estado": "activo",
         "rol": "veterinario_planta",
         "rolNombre": "Veterinario de Planta",
         "esDirector": false,
-        "fechaVinculacion": "2026-11-25"
+        "fechaVinculacion": "2026-12-02"
       }
     ],
     "correos": {
@@ -1631,34 +1631,34 @@
     "esClinicaActiva": false
   },
   {
-    "id": "kea-vet-128",
-    "keaRecordId": 128,
+    "id": "kea-vet-2132",
+    "keaRecordId": 2132,
     "type": "veterinaria",
     "esIndependiente": false,
     "nit": "42822396",
     "cedula": "42822396",
     "contrasena": "",
     "password": "",
-    "nombreVeterinaria": "ZZ_Pequeñas Especies",
+    "nombreVeterinaria": "Daniela Henao / Pequeñas Especies",
     "nombreMedico": "",
     "directorMedico": {
       "nombre": "Director Médico",
-      "telefono": "3002075292"
+      "telefono": "3054726080"
     },
     "administrativa": {
       "nombreResponsable": "Responsable Administrativo",
-      "telefonoPagos": "3002075292"
+      "telefonoPagos": "3054726080"
     },
     "recoleccion": {
       "departamento": "Colombia",
-      "ciudad": "Envigado",
-      "direccionFisica": "CRA 43 A # 45 SUR 31",
+      "ciudad": "Medellín",
+      "direccionFisica": "",
       "detallesAdicionales": "",
       "indicacionesRuta": "Donde el repartidor recogerá las muestras"
     },
     "correos": {
-      "facturacion": "analistadedatos+zz151@osdiagnostic.com",
-      "resultados": "analistadedatos+zz151@osdiagnostic.com"
+      "facturacion": "mateoorozco@kea.tools",
+      "resultados": "mateoorozco@kea.tools"
     },
     "documentos": {
       "rutNumero": "42822396",
@@ -1678,16 +1678,16 @@
     "tipoPago": "contado",
     "sedes": [
       {
-        "id": "sede-kea-128",
-        "nombreSede": "ZZ_Pequeñas Especies - Sede Principal",
+        "id": "sede-kea-2132",
+        "nombreSede": "Daniela Henao / Pequeñas Especies - Sede Principal",
         "esPrincipal": true,
         "consecutivoNit": 1,
         "codigoSedeNit": "#nit-1",
         "departamento": "Colombia",
-        "ciudad": "Envigado",
-        "direccionFisica": "CRA 43 A # 45 SUR 31",
-        "telefonoContacto": "3002075292",
-        "responsableSede": "ZZ_Pequeñas Especies"
+        "ciudad": "Medellín",
+        "direccionFisica": "Dirección principal",
+        "telefonoContacto": "3054726080",
+        "responsableSede": "Daniela Henao / Pequeñas Especies"
       }
     ],
     "veterinariosAsociados": [],
@@ -2271,34 +2271,34 @@
     "esClinicaActiva": false
   },
   {
-    "id": "kea-vet-167",
-    "keaRecordId": 167,
+    "id": "kea-vet-2142",
+    "keaRecordId": 2142,
     "type": "veterinaria",
     "esIndependiente": false,
     "nit": "39179752",
     "cedula": "39179752",
     "contrasena": "",
     "password": "",
-    "nombreVeterinaria": "ZZ_MI Mascota Dejando Huella",
+    "nombreVeterinaria": "Claudia Patricia Merchán Jaramillo / Mi Mascota /VET-DOMI",
     "nombreMedico": "",
     "directorMedico": {
       "nombre": "Director Médico",
-      "telefono": "3002075292"
+      "telefono": "3054726080"
     },
     "administrativa": {
       "nombreResponsable": "Responsable Administrativo",
-      "telefonoPagos": "3002075292"
+      "telefonoPagos": "3054726080"
     },
     "recoleccion": {
       "departamento": "Colombia",
       "ciudad": "Medellín",
-      "direccionFisica": "CR 64 C 48 94",
+      "direccionFisica": "",
       "detallesAdicionales": "",
       "indicacionesRuta": "Donde el repartidor recogerá las muestras"
     },
     "correos": {
-      "facturacion": "analistadedatos+zz190@osdiagnostic.com",
-      "resultados": "analistadedatos+zz190@osdiagnostic.com"
+      "facturacion": "mateoorozco@kea.tools",
+      "resultados": "mateoorozco@kea.tools"
     },
     "documentos": {
       "rutNumero": "39179752",
@@ -2318,16 +2318,16 @@
     "tipoPago": "contado",
     "sedes": [
       {
-        "id": "sede-kea-167",
-        "nombreSede": "ZZ_MI Mascota Dejando Huella - Sede Principal",
+        "id": "sede-kea-2142",
+        "nombreSede": "Claudia Patricia Merchán Jaramillo / Mi Mascota /VET-DOMI - Sede Principal",
         "esPrincipal": true,
         "consecutivoNit": 1,
         "codigoSedeNit": "#nit-1",
         "departamento": "Colombia",
         "ciudad": "Medellín",
-        "direccionFisica": "CR 64 C 48 94",
-        "telefonoContacto": "3002075292",
-        "responsableSede": "ZZ_MI Mascota Dejando Huella"
+        "direccionFisica": "Dirección principal",
+        "telefonoContacto": "3054726080",
+        "responsableSede": "Claudia Patricia Merchán Jaramillo / Mi Mascota /VET-DOMI"
       }
     ],
     "veterinariosAsociados": [],
@@ -2463,34 +2463,34 @@
     "esClinicaActiva": false
   },
   {
-    "id": "kea-vet-84",
-    "keaRecordId": 84,
+    "id": "kea-vet-2145",
+    "keaRecordId": 2145,
     "type": "veterinaria",
     "esIndependiente": false,
     "nit": "901697891",
     "cedula": "901697891",
     "contrasena": "",
     "password": "",
-    "nombreVeterinaria": "ZZ_Clinica Veterinaria Alfonso Lopez SAS",
+    "nombreVeterinaria": "Clinica Veterinaria Alfonso Lopez SAS",
     "nombreMedico": "",
     "directorMedico": {
       "nombre": "Director Médico",
-      "telefono": "3002075292"
+      "telefono": "3054726080"
     },
     "administrativa": {
       "nombreResponsable": "Responsable Administrativo",
-      "telefonoPagos": "3002075292"
+      "telefonoPagos": "3054726080"
     },
     "recoleccion": {
       "departamento": "Colombia",
       "ciudad": "Medellín",
-      "direccionFisica": "Cra 67 # 92E-14",
+      "direccionFisica": "",
       "detallesAdicionales": "",
       "indicacionesRuta": "Donde el repartidor recogerá las muestras"
     },
     "correos": {
-      "facturacion": "analistadedatos+zz107@osdiagnostic.com",
-      "resultados": "analistadedatos+zz107@osdiagnostic.com"
+      "facturacion": "mateoorozco@kea.tools",
+      "resultados": "mateoorozco@kea.tools"
     },
     "documentos": {
       "rutNumero": "901697891",
@@ -2510,16 +2510,16 @@
     "tipoPago": "contado",
     "sedes": [
       {
-        "id": "sede-kea-84",
-        "nombreSede": "ZZ_Clinica Veterinaria Alfonso Lopez SAS - Sede Principal",
+        "id": "sede-kea-2145",
+        "nombreSede": "Clinica Veterinaria Alfonso Lopez SAS - Sede Principal",
         "esPrincipal": true,
         "consecutivoNit": 1,
         "codigoSedeNit": "#nit-1",
         "departamento": "Colombia",
         "ciudad": "Medellín",
-        "direccionFisica": "Cra 67 # 92E-14",
-        "telefonoContacto": "3002075292",
-        "responsableSede": "ZZ_Clinica Veterinaria Alfonso Lopez SAS"
+        "direccionFisica": "Dirección principal",
+        "telefonoContacto": "3054726080",
+        "responsableSede": "Clinica Veterinaria Alfonso Lopez SAS"
       }
     ],
     "veterinariosAsociados": [],
@@ -2655,34 +2655,34 @@
     "esClinicaActiva": false
   },
   {
-    "id": "kea-vet-24",
-    "keaRecordId": 24,
+    "id": "kea-vet-2148",
+    "keaRecordId": 2148,
     "type": "veterinaria",
     "esIndependiente": false,
     "nit": "901244202",
     "cedula": "901244202",
     "contrasena": "",
     "password": "",
-    "nombreVeterinaria": "ZZ_CatDog CV SAS",
+    "nombreVeterinaria": "CatDog CV SAS",
     "nombreMedico": "",
     "directorMedico": {
       "nombre": "Director Médico",
-      "telefono": "3002075292"
+      "telefono": "3054726080"
     },
     "administrativa": {
       "nombreResponsable": "Responsable Administrativo",
-      "telefonoPagos": "3002075292"
+      "telefonoPagos": "3054726080"
     },
     "recoleccion": {
       "departamento": "Colombia",
       "ciudad": "Medellín",
-      "direccionFisica": "CL 50 81 A 47",
+      "direccionFisica": "",
       "detallesAdicionales": "",
       "indicacionesRuta": "Donde el repartidor recogerá las muestras"
     },
     "correos": {
-      "facturacion": "analistadedatos+zz47@osdiagnostic.com",
-      "resultados": "analistadedatos+zz47@osdiagnostic.com"
+      "facturacion": "mateoorozco@kea.tools",
+      "resultados": "mateoorozco@kea.tools"
     },
     "documentos": {
       "rutNumero": "901244202",
@@ -2699,19 +2699,19 @@
     "observaciones": "",
     "estado": "activo",
     "estadoCartera": "Habilitado",
-    "tipoPago": "contado",
+    "tipoPago": "remisionado",
     "sedes": [
       {
-        "id": "sede-kea-24",
-        "nombreSede": "ZZ_CatDog CV SAS - Sede Principal",
+        "id": "sede-kea-2148",
+        "nombreSede": "CatDog CV SAS - Sede Principal",
         "esPrincipal": true,
         "consecutivoNit": 1,
         "codigoSedeNit": "#nit-1",
         "departamento": "Colombia",
         "ciudad": "Medellín",
-        "direccionFisica": "CL 50 81 A 47",
-        "telefonoContacto": "3002075292",
-        "responsableSede": "ZZ_CatDog CV SAS"
+        "direccionFisica": "Dirección principal",
+        "telefonoContacto": "3054726080",
+        "responsableSede": "CatDog CV SAS"
       }
     ],
     "veterinariosAsociados": [],
@@ -3167,34 +3167,34 @@
     "esClinicaActiva": false
   },
   {
-    "id": "kea-vet-39",
-    "keaRecordId": 39,
+    "id": "kea-vet-2156",
+    "keaRecordId": 2156,
     "type": "veterinaria",
     "esIndependiente": false,
     "nit": "901168510",
     "cedula": "901168510",
     "contrasena": "",
     "password": "",
-    "nombreVeterinaria": "ZZ_CMV Animal Hospital Antioquia SAS",
+    "nombreVeterinaria": "CMV Animal Hospital Antioquia SAS",
     "nombreMedico": "",
     "directorMedico": {
       "nombre": "Director Médico",
-      "telefono": "3002075292"
+      "telefono": "3054726080"
     },
     "administrativa": {
       "nombreResponsable": "Responsable Administrativo",
-      "telefonoPagos": "3002075292"
+      "telefonoPagos": "3054726080"
     },
     "recoleccion": {
       "departamento": "Colombia",
-      "ciudad": "Sabaneta",
-      "direccionFisica": "Calle 70 Sur 43 A 34",
+      "ciudad": "Medellín",
+      "direccionFisica": "",
       "detallesAdicionales": "",
       "indicacionesRuta": "Donde el repartidor recogerá las muestras"
     },
     "correos": {
-      "facturacion": "analistadedatos+zz62@osdiagnostic.com",
-      "resultados": "analistadedatos+zz62@osdiagnostic.com"
+      "facturacion": "mateoorozco@kea.tools",
+      "resultados": "mateoorozco@kea.tools"
     },
     "documentos": {
       "rutNumero": "901168510",
@@ -3211,19 +3211,19 @@
     "observaciones": "",
     "estado": "activo",
     "estadoCartera": "Habilitado",
-    "tipoPago": "contado",
+    "tipoPago": "remisionado",
     "sedes": [
       {
-        "id": "sede-kea-39",
-        "nombreSede": "ZZ_CMV Animal Hospital Antioquia SAS - Sede Principal",
+        "id": "sede-kea-2156",
+        "nombreSede": "CMV Animal Hospital Antioquia SAS - Sede Principal",
         "esPrincipal": true,
         "consecutivoNit": 1,
         "codigoSedeNit": "#nit-1",
         "departamento": "Colombia",
-        "ciudad": "Sabaneta",
-        "direccionFisica": "Calle 70 Sur 43 A 34",
-        "telefonoContacto": "3002075292",
-        "responsableSede": "ZZ_CMV Animal Hospital Antioquia SAS"
+        "ciudad": "Medellín",
+        "direccionFisica": "Dirección principal",
+        "telefonoContacto": "3054726080",
+        "responsableSede": "CMV Animal Hospital Antioquia SAS"
       }
     ],
     "veterinariosAsociados": [],
@@ -3935,34 +3935,34 @@
     "esClinicaActiva": false
   },
   {
-    "id": "kea-vet-87",
-    "keaRecordId": 87,
+    "id": "kea-vet-2168",
+    "keaRecordId": 2168,
     "type": "veterinaria",
     "esIndependiente": false,
     "nit": "1037580450",
     "cedula": "1037580450",
     "contrasena": "",
     "password": "",
-    "nombreVeterinaria": "ZZ_PET CARE",
+    "nombreVeterinaria": "VALENTINA VASQUEZ RENDON / PET CARE",
     "nombreMedico": "",
     "directorMedico": {
       "nombre": "Director Médico",
-      "telefono": "3002075292"
+      "telefono": "3054726080"
     },
     "administrativa": {
       "nombreResponsable": "Responsable Administrativo",
-      "telefonoPagos": "3002075292"
+      "telefonoPagos": "3054726080"
     },
     "recoleccion": {
       "departamento": "Colombia",
       "ciudad": "Medellín",
-      "direccionFisica": "CL 39 B SUR 28 115 AP 801 CD SAN ANTONIO",
+      "direccionFisica": "",
       "detallesAdicionales": "",
       "indicacionesRuta": "Donde el repartidor recogerá las muestras"
     },
     "correos": {
-      "facturacion": "analistadedatos+zz110@osdiagnostic.com",
-      "resultados": "analistadedatos+zz110@osdiagnostic.com"
+      "facturacion": "mateoorozco@kea.tools",
+      "resultados": "mateoorozco@kea.tools"
     },
     "documentos": {
       "rutNumero": "1037580450",
@@ -3982,16 +3982,16 @@
     "tipoPago": "contado",
     "sedes": [
       {
-        "id": "sede-kea-87",
-        "nombreSede": "ZZ_PET CARE - Sede Principal",
+        "id": "sede-kea-2168",
+        "nombreSede": "VALENTINA VASQUEZ RENDON / PET CARE - Sede Principal",
         "esPrincipal": true,
         "consecutivoNit": 1,
         "codigoSedeNit": "#nit-1",
         "departamento": "Colombia",
         "ciudad": "Medellín",
-        "direccionFisica": "CL 39 B SUR 28 115 AP 801 CD SAN ANTONIO",
-        "telefonoContacto": "3002075292",
-        "responsableSede": "ZZ_PET CARE"
+        "direccionFisica": "Dirección principal",
+        "telefonoContacto": "3054726080",
+        "responsableSede": "VALENTINA VASQUEZ RENDON / PET CARE"
       }
     ],
     "veterinariosAsociados": [],
@@ -6507,11 +6507,11 @@
     "nombreMedico": "",
     "directorMedico": {
       "nombre": "Director Médico",
-      "telefono": "3054726080"
+      "telefono": "3246204289"
     },
     "administrativa": {
       "nombreResponsable": "Responsable Administrativo",
-      "telefonoPagos": "3054726080"
+      "telefonoPagos": "3246204289"
     },
     "recoleccion": {
       "departamento": "Colombia",
@@ -6521,17 +6521,17 @@
       "indicacionesRuta": "Donde el repartidor recogerá las muestras"
     },
     "correos": {
-      "facturacion": "mateoorozco@kea.tools",
-      "resultados": "mateoorozco@kea.tools"
+      "facturacion": "analistadedatos@osdiagnostic.com",
+      "resultados": "analistadedatos@osdiagnostic.com"
     },
     "documentos": {
       "rutNumero": "900000001",
       "rutArchivo": "RUT_KeaTools.pdf"
     },
-    "capacitacionOSD": "No",
-    "capacitacionQpcr": "",
+    "capacitacionOSD": "false",
+    "capacitacionQpcr": "false",
     "cantidadVeterinarios": "",
-    "cuentaConEspecialistas": "No",
+    "cuentaConEspecialistas": "false",
     "especialidad": "",
     "especialistas": [],
     "frecuenciaPcrMensual": "",
@@ -6550,7 +6550,7 @@
         "departamento": "Colombia",
         "ciudad": "Medellín",
         "direccionFisica": "Calle de prueba # 1-23",
-        "telefonoContacto": "3054726080",
+        "telefonoContacto": "3246204289",
         "responsableSede": "Veterinaria PRUEBA Medellín (contado)"
       }
     ],
@@ -6563,19 +6563,19 @@
         "cedula": "",
         "contrasena": "",
         "password": "",
-        "observaciones": "",
+        "observaciones": "Registro verificado",
         "veterinariaNit": "900000001",
         "sedeId": "sede-principal",
         "sedeNombre": "900000001-01",
-        "email": "mateoorozco@kea.tools",
-        "telefono": "3054726080",
+        "email": "analistadedatos@osdiagnostic.com",
+        "telefono": "3246204289",
         "ciudad": "Medellín",
         "especialidad": "Medicina General",
         "estado": "activo",
         "rol": "veterinario_planta",
         "rolNombre": "Veterinario de Planta",
         "esDirector": false,
-        "fechaVinculacion": "2026-11-25"
+        "fechaVinculacion": "2026-12-02"
       }
     ],
     "source": "Kea Tools DB",
@@ -6594,11 +6594,11 @@
     "nombreMedico": "",
     "directorMedico": {
       "nombre": "Director Médico",
-      "telefono": "3054726080"
+      "telefono": "3246204289"
     },
     "administrativa": {
       "nombreResponsable": "Responsable Administrativo",
-      "telefonoPagos": "3054726080"
+      "telefonoPagos": "3246204289"
     },
     "recoleccion": {
       "departamento": "Colombia",
@@ -6608,17 +6608,17 @@
       "indicacionesRuta": "Donde el repartidor recogerá las muestras"
     },
     "correos": {
-      "facturacion": "mateoorozco@kea.tools",
-      "resultados": "mateoorozco@kea.tools"
+      "facturacion": "analistadedatos@osdiagnostic.com",
+      "resultados": "analistadedatos@osdiagnostic.com"
     },
     "documentos": {
       "rutNumero": "900000002",
       "rutArchivo": "RUT_KeaTools.pdf"
     },
-    "capacitacionOSD": "No",
-    "capacitacionQpcr": "",
+    "capacitacionOSD": "false",
+    "capacitacionQpcr": "false",
     "cantidadVeterinarios": "",
-    "cuentaConEspecialistas": "No",
+    "cuentaConEspecialistas": "false",
     "especialidad": "",
     "especialistas": [],
     "frecuenciaPcrMensual": "",
@@ -6637,7 +6637,7 @@
         "departamento": "Colombia",
         "ciudad": "Bogotá",
         "direccionFisica": "Calle de prueba # 1-23",
-        "telefonoContacto": "3054726080",
+        "telefonoContacto": "3246204289",
         "responsableSede": "Veterinaria PRUEBA Bogotá (remisionado)"
       }
     ],
@@ -6654,15 +6654,15 @@
         "veterinariaNit": "900000002",
         "sedeId": "sede-principal",
         "sedeNombre": "900000002-01",
-        "email": "mateoorozco@kea.tools",
-        "telefono": "3054726080",
+        "email": "analistadedatos@osdiagnostic.com",
+        "telefono": "3246204289",
         "ciudad": "Bogotá",
         "especialidad": "Medicina General",
         "estado": "activo",
         "rol": "veterinario_planta",
         "rolNombre": "Veterinario de Planta",
         "esDirector": false,
-        "fechaVinculacion": "2026-11-25"
+        "fechaVinculacion": "2026-12-02"
       }
     ],
     "source": "Kea Tools DB",
@@ -6681,11 +6681,11 @@
     "nombreMedico": "",
     "directorMedico": {
       "nombre": "Director Médico",
-      "telefono": "3054726080"
+      "telefono": "3246204289"
     },
     "administrativa": {
       "nombreResponsable": "Responsable Administrativo",
-      "telefonoPagos": "3054726080"
+      "telefonoPagos": "3246204289"
     },
     "recoleccion": {
       "departamento": "Colombia",
@@ -6695,17 +6695,17 @@
       "indicacionesRuta": "Donde el repartidor recogerá las muestras"
     },
     "correos": {
-      "facturacion": "mateoorozco@kea.tools",
-      "resultados": "mateoorozco@kea.tools"
+      "facturacion": "analistadedatos@osdiagnostic.com",
+      "resultados": "analistadedatos@osdiagnostic.com"
     },
     "documentos": {
       "rutNumero": "900000003",
       "rutArchivo": "RUT_KeaTools.pdf"
     },
-    "capacitacionOSD": "No",
-    "capacitacionQpcr": "",
+    "capacitacionOSD": "false",
+    "capacitacionQpcr": "false",
     "cantidadVeterinarios": "",
-    "cuentaConEspecialistas": "No",
+    "cuentaConEspecialistas": "false",
     "especialidad": "",
     "especialistas": [],
     "frecuenciaPcrMensual": "",
@@ -6724,7 +6724,7 @@
         "departamento": "Colombia",
         "ciudad": "Cali",
         "direccionFisica": "Calle de prueba # 1-23",
-        "telefonoContacto": "3054726080",
+        "telefonoContacto": "3246204289",
         "responsableSede": "Veterinaria PRUEBA Cali (envío nacional)"
       }
     ],
@@ -6745,11 +6745,11 @@
     "nombreMedico": "",
     "directorMedico": {
       "nombre": "Director Médico",
-      "telefono": "3054726080"
+      "telefono": "3246204289"
     },
     "administrativa": {
       "nombreResponsable": "Responsable Administrativo",
-      "telefonoPagos": "3054726080"
+      "telefonoPagos": "3246204289"
     },
     "recoleccion": {
       "departamento": "Colombia",
@@ -6759,17 +6759,17 @@
       "indicacionesRuta": "Donde el repartidor recogerá las muestras"
     },
     "correos": {
-      "facturacion": "mateoorozco@kea.tools",
-      "resultados": "mateoorozco@kea.tools"
+      "facturacion": "analistadedatos@osdiagnostic.com",
+      "resultados": "analistadedatos@osdiagnostic.com"
     },
     "documentos": {
       "rutNumero": "900000004",
       "rutArchivo": "RUT_KeaTools.pdf"
     },
-    "capacitacionOSD": "No",
-    "capacitacionQpcr": "",
+    "capacitacionOSD": "false",
+    "capacitacionQpcr": "false",
     "cantidadVeterinarios": "",
-    "cuentaConEspecialistas": "No",
+    "cuentaConEspecialistas": "false",
     "especialidad": "",
     "especialistas": [],
     "frecuenciaPcrMensual": "",
@@ -6788,7 +6788,7 @@
         "departamento": "Colombia",
         "ciudad": "Medellín",
         "direccionFisica": "Calle de prueba # 1-23",
-        "telefonoContacto": "3054726080",
+        "telefonoContacto": "3246204289",
         "responsableSede": "Veterinaria PRUEBA bloqueada por cartera"
       }
     ],
@@ -7070,7 +7070,7 @@
         "veterinariaNit": "123456789",
         "sedeId": "sede-principal",
         "sedeNombre": "Sede Principal",
-        "email": "carlos@gmail.com",
+        "email": "mariocarlos@gmail.com",
         "telefono": "321456214",
         "ciudad": "Medellín",
         "especialidad": "Oncología Veterinaria",
@@ -7078,7 +7078,7 @@
         "rol": "veterinario_planta",
         "rolNombre": "Veterinario de Planta",
         "esDirector": false,
-        "fechaVinculacion": "2026-11-25"
+        "fechaVinculacion": "2026-12-02"
       },
       {
         "id": "kea-mv-9",
@@ -7100,7 +7100,7 @@
         "rol": "veterinario_planta",
         "rolNombre": "Veterinario de Planta",
         "esDirector": false,
-        "fechaVinculacion": "2026-11-25"
+        "fechaVinculacion": "2026-12-02"
       },
       {
         "id": "kea-mv-3",
@@ -7623,34 +7623,34 @@
     "esClinicaActiva": false
   },
   {
-    "id": "kea-vet-16",
-    "keaRecordId": 16,
+    "id": "kea-vet-5",
+    "keaRecordId": 5,
     "type": "veterinaria",
     "esIndependiente": false,
     "nit": "901838565",
     "cedula": "901838565",
     "contrasena": "",
     "password": "",
-    "nombreVeterinaria": "ZZ_CLINICA VETERINARIA MOMO SAS",
+    "nombreVeterinaria": "CLINICA VETERINARIA MOMO SAS",
     "nombreMedico": "",
     "directorMedico": {
       "nombre": "Director Médico",
-      "telefono": "3002075292"
+      "telefono": "3054726080"
     },
     "administrativa": {
       "nombreResponsable": "Responsable Administrativo",
-      "telefonoPagos": "3002075292"
+      "telefonoPagos": "3054726080"
     },
     "recoleccion": {
       "departamento": "Colombia",
       "ciudad": "Montería",
-      "direccionFisica": "CARRERA 12 # 29-37 CENTRO",
+      "direccionFisica": "",
       "detallesAdicionales": "",
       "indicacionesRuta": "Donde el repartidor recogerá las muestras"
     },
     "correos": {
-      "facturacion": "analistadedatos+zz14@osdiagnostic.com",
-      "resultados": "analistadedatos+zz14@osdiagnostic.com"
+      "facturacion": "mateoorozco@kea.tools",
+      "resultados": "mateoorozco@kea.tools"
     },
     "documentos": {
       "rutNumero": "901838565",
@@ -7666,20 +7666,20 @@
     "medioConocisteOSD": "",
     "observaciones": "",
     "estado": "activo",
-    "estadoCartera": "Al dia",
-    "tipoPago": "Contado",
+    "estadoCartera": "Habilitado",
+    "tipoPago": "contado",
     "sedes": [
       {
-        "id": "sede-kea-16",
-        "nombreSede": "ZZ_CLINICA VETERINARIA MOMO SAS - Sede Principal",
+        "id": "sede-kea-5",
+        "nombreSede": "CLINICA VETERINARIA MOMO SAS - Sede Principal",
         "esPrincipal": true,
         "consecutivoNit": 1,
         "codigoSedeNit": "#nit-1",
         "departamento": "Colombia",
         "ciudad": "Montería",
-        "direccionFisica": "CARRERA 12 # 29-37 CENTRO",
-        "telefonoContacto": "3002075292",
-        "responsableSede": "ZZ_CLINICA VETERINARIA MOMO SAS"
+        "direccionFisica": "Dirección principal",
+        "telefonoContacto": "3054726080",
+        "responsableSede": "CLINICA VETERINARIA MOMO SAS"
       }
     ],
     "veterinariosAsociados": [],
@@ -8263,34 +8263,34 @@
     "esClinicaActiva": false
   },
   {
-    "id": "kea-vet-17",
-    "keaRecordId": 17,
+    "id": "kea-vet-15",
+    "keaRecordId": 15,
     "type": "veterinaria",
     "esIndependiente": false,
     "nit": "901635489",
     "cedula": "901635489",
     "contrasena": "",
     "password": "",
-    "nombreVeterinaria": "ZZ_SOULVET COLOMBIA SAS",
+    "nombreVeterinaria": "SOULVET COLOMBIA SAS",
     "nombreMedico": "",
     "directorMedico": {
       "nombre": "Director Médico",
-      "telefono": "3002075292"
+      "telefono": "3054726080"
     },
     "administrativa": {
       "nombreResponsable": "Responsable Administrativo",
-      "telefonoPagos": "3002075292"
+      "telefonoPagos": "3054726080"
     },
     "recoleccion": {
       "departamento": "Colombia",
       "ciudad": "Bogotá",
-      "direccionFisica": "CR 48 NO. 93 11",
+      "direccionFisica": "",
       "detallesAdicionales": "",
       "indicacionesRuta": "Donde el repartidor recogerá las muestras"
     },
     "correos": {
-      "facturacion": "analistadedatos+zz15@osdiagnostic.com",
-      "resultados": "analistadedatos+zz15@osdiagnostic.com"
+      "facturacion": "mateoorozco@kea.tools",
+      "resultados": "mateoorozco@kea.tools"
     },
     "documentos": {
       "rutNumero": "901635489",
@@ -8306,20 +8306,20 @@
     "medioConocisteOSD": "",
     "observaciones": "",
     "estado": "activo",
-    "estadoCartera": "Al dia",
-    "tipoPago": "Contado",
+    "estadoCartera": "Habilitado",
+    "tipoPago": "contado",
     "sedes": [
       {
-        "id": "sede-kea-17",
-        "nombreSede": "ZZ_SOULVET COLOMBIA SAS - Sede Principal",
+        "id": "sede-kea-15",
+        "nombreSede": "SOULVET COLOMBIA SAS - Sede Principal",
         "esPrincipal": true,
         "consecutivoNit": 1,
         "codigoSedeNit": "#nit-1",
         "departamento": "Colombia",
         "ciudad": "Bogotá",
-        "direccionFisica": "CR 48 NO. 93 11",
-        "telefonoContacto": "3002075292",
-        "responsableSede": "ZZ_SOULVET COLOMBIA SAS"
+        "direccionFisica": "Dirección principal",
+        "telefonoContacto": "3054726080",
+        "responsableSede": "SOULVET COLOMBIA SAS"
       }
     ],
     "veterinariosAsociados": [],
@@ -9031,34 +9031,34 @@
     "esClinicaActiva": false
   },
   {
-    "id": "kea-vet-15",
-    "keaRecordId": 15,
+    "id": "kea-vet-27",
+    "keaRecordId": 27,
     "type": "veterinaria",
     "esIndependiente": false,
     "nit": "1125808047",
     "cedula": "1125808047",
     "contrasena": "",
     "password": "",
-    "nombreVeterinaria": "ZZ_CitoVet",
+    "nombreVeterinaria": "ANA MARIA JARAMILLO FLOREZ / CITOVET",
     "nombreMedico": "",
     "directorMedico": {
       "nombre": "Director Médico",
-      "telefono": "3002075292"
+      "telefono": "3054726080"
     },
     "administrativa": {
       "nombreResponsable": "Responsable Administrativo",
-      "telefonoPagos": "3002075292"
+      "telefonoPagos": "3054726080"
     },
     "recoleccion": {
       "departamento": "Colombia",
       "ciudad": "Manizales",
-      "direccionFisica": "calle 55 #23 - 33 barrio belén",
+      "direccionFisica": "",
       "detallesAdicionales": "",
       "indicacionesRuta": "Donde el repartidor recogerá las muestras"
     },
     "correos": {
-      "facturacion": "analistadedatos+zz13@osdiagnostic.com",
-      "resultados": "analistadedatos+zz13@osdiagnostic.com"
+      "facturacion": "mateoorozco@kea.tools",
+      "resultados": "mateoorozco@kea.tools"
     },
     "documentos": {
       "rutNumero": "1125808047",
@@ -9074,20 +9074,20 @@
     "medioConocisteOSD": "",
     "observaciones": "",
     "estado": "activo",
-    "estadoCartera": "Al dia",
-    "tipoPago": "Contado",
+    "estadoCartera": "Habilitado",
+    "tipoPago": "contado",
     "sedes": [
       {
-        "id": "sede-kea-15",
-        "nombreSede": "ZZ_CitoVet - Sede Principal",
+        "id": "sede-kea-27",
+        "nombreSede": "ANA MARIA JARAMILLO FLOREZ / CITOVET - Sede Principal",
         "esPrincipal": true,
         "consecutivoNit": 1,
         "codigoSedeNit": "#nit-1",
         "departamento": "Colombia",
         "ciudad": "Manizales",
-        "direccionFisica": "calle 55 #23 - 33 barrio belén",
-        "telefonoContacto": "3002075292",
-        "responsableSede": "ZZ_CitoVet"
+        "direccionFisica": "Dirección principal",
+        "telefonoContacto": "3054726080",
+        "responsableSede": "ANA MARIA JARAMILLO FLOREZ / CITOVET"
       }
     ],
     "veterinariosAsociados": [],
@@ -10311,34 +10311,34 @@
     "esClinicaActiva": false
   },
   {
-    "id": "kea-vet-10",
-    "keaRecordId": 10,
+    "id": "kea-vet-47",
+    "keaRecordId": 47,
     "type": "veterinaria",
     "esIndependiente": false,
     "nit": "902021886",
     "cedula": "902021886",
     "contrasena": "",
     "password": "",
-    "nombreVeterinaria": "ZZ_VETERINARIA EVA S.A.S.",
+    "nombreVeterinaria": "VETERINARIA EVA S.A.S.",
     "nombreMedico": "",
     "directorMedico": {
       "nombre": "Director Médico",
-      "telefono": "3002075292"
+      "telefono": "3054726080"
     },
     "administrativa": {
       "nombreResponsable": "Responsable Administrativo",
-      "telefonoPagos": "3002075292"
+      "telefonoPagos": "3054726080"
     },
     "recoleccion": {
       "departamento": "Colombia",
       "ciudad": "Medellín",
-      "direccionFisica": "Calle 37d #81a-73 Simón Bolívar, Laureles; frente a la iglesia Nuestra Señora de Chiquinquirá",
+      "direccionFisica": "",
       "detallesAdicionales": "",
       "indicacionesRuta": "Donde el repartidor recogerá las muestras"
     },
     "correos": {
-      "facturacion": "analistadedatos+zz8@osdiagnostic.com",
-      "resultados": "analistadedatos+zz8@osdiagnostic.com"
+      "facturacion": "mateoorozco@kea.tools",
+      "resultados": "mateoorozco@kea.tools"
     },
     "documentos": {
       "rutNumero": "902021886",
@@ -10354,20 +10354,20 @@
     "medioConocisteOSD": "",
     "observaciones": "",
     "estado": "activo",
-    "estadoCartera": "Al dia",
-    "tipoPago": "Contado",
+    "estadoCartera": "Habilitado",
+    "tipoPago": "contado",
     "sedes": [
       {
-        "id": "sede-kea-10",
-        "nombreSede": "ZZ_VETERINARIA EVA S.A.S. - Sede Principal",
+        "id": "sede-kea-47",
+        "nombreSede": "VETERINARIA EVA S.A.S. - Sede Principal",
         "esPrincipal": true,
         "consecutivoNit": 1,
         "codigoSedeNit": "#nit-1",
         "departamento": "Colombia",
         "ciudad": "Medellín",
-        "direccionFisica": "Calle 37d #81a-73 Simón Bolívar, Laureles; frente a la iglesia Nuestra Señora de Chiquinquirá",
-        "telefonoContacto": "3002075292",
-        "responsableSede": "ZZ_VETERINARIA EVA S.A.S."
+        "direccionFisica": "Dirección principal",
+        "telefonoContacto": "3054726080",
+        "responsableSede": "VETERINARIA EVA S.A.S."
       }
     ],
     "veterinariosAsociados": [],
@@ -10695,34 +10695,34 @@
     "esClinicaActiva": false
   },
   {
-    "id": "kea-vet-3",
-    "keaRecordId": 3,
+    "id": "kea-vet-53",
+    "keaRecordId": 53,
     "type": "veterinaria",
     "esIndependiente": false,
     "nit": "901991096",
     "cedula": "901991096",
     "contrasena": "",
     "password": "",
-    "nombreVeterinaria": "ZZ_ANIMALVETER COL HOSPITAL VETERINARIO SAS",
+    "nombreVeterinaria": "ANIMALVETER COL HOSPITAL VETERINARIO SAS",
     "nombreMedico": "",
     "directorMedico": {
       "nombre": "Director Médico",
-      "telefono": "3002075292"
+      "telefono": "3054726080"
     },
     "administrativa": {
       "nombreResponsable": "Responsable Administrativo",
-      "telefonoPagos": "3002075292"
+      "telefonoPagos": "3054726080"
     },
     "recoleccion": {
       "departamento": "Colombia",
       "ciudad": "Bogotá",
-      "direccionFisica": "CR 78 K NO. 40 B 68 SUR",
+      "direccionFisica": "",
       "detallesAdicionales": "",
       "indicacionesRuta": "Donde el repartidor recogerá las muestras"
     },
     "correos": {
-      "facturacion": "analistadedatos+zz1@osdiagnostic.com",
-      "resultados": "analistadedatos+zz1@osdiagnostic.com"
+      "facturacion": "mateoorozco@kea.tools",
+      "resultados": "mateoorozco@kea.tools"
     },
     "documentos": {
       "rutNumero": "901991096",
@@ -10738,20 +10738,20 @@
     "medioConocisteOSD": "",
     "observaciones": "",
     "estado": "activo",
-    "estadoCartera": "Al dia",
-    "tipoPago": "Contado",
+    "estadoCartera": "Habilitado",
+    "tipoPago": "contado",
     "sedes": [
       {
-        "id": "sede-kea-3",
-        "nombreSede": "ZZ_ANIMALVETER COL HOSPITAL VETERINARIO SAS - Sede Principal",
+        "id": "sede-kea-53",
+        "nombreSede": "ANIMALVETER COL HOSPITAL VETERINARIO SAS - Sede Principal",
         "esPrincipal": true,
         "consecutivoNit": 1,
         "codigoSedeNit": "#nit-1",
         "departamento": "Colombia",
         "ciudad": "Bogotá",
-        "direccionFisica": "CR 78 K NO. 40 B 68 SUR",
-        "telefonoContacto": "3002075292",
-        "responsableSede": "ZZ_ANIMALVETER COL HOSPITAL VETERINARIO SAS"
+        "direccionFisica": "Dirección principal",
+        "telefonoContacto": "3054726080",
+        "responsableSede": "ANIMALVETER COL HOSPITAL VETERINARIO SAS"
       }
     ],
     "veterinariosAsociados": [],
@@ -11399,34 +11399,34 @@
     "esClinicaActiva": false
   },
   {
-    "id": "kea-vet-132",
-    "keaRecordId": 132,
+    "id": "kea-vet-64",
+    "keaRecordId": 64,
     "type": "veterinaria",
     "esIndependiente": false,
     "nit": "901859124",
     "cedula": "901859124",
     "contrasena": "",
     "password": "",
-    "nombreVeterinaria": "ZZ_CLINICA VETERINARIA BULLCANVET",
+    "nombreVeterinaria": "CLINICA VETERINARIA BULLCANVET",
     "nombreMedico": "",
     "directorMedico": {
       "nombre": "Director Médico",
-      "telefono": "3002075292"
+      "telefono": "3054726080"
     },
     "administrativa": {
       "nombreResponsable": "Responsable Administrativo",
-      "telefonoPagos": "3002075292"
+      "telefonoPagos": "3054726080"
     },
     "recoleccion": {
       "departamento": "Colombia",
       "ciudad": "Bogotá",
-      "direccionFisica": "CALLE 91 B SUR # 4C-73",
+      "direccionFisica": "",
       "detallesAdicionales": "",
       "indicacionesRuta": "Donde el repartidor recogerá las muestras"
     },
     "correos": {
-      "facturacion": "analistadedatos+zz155@osdiagnostic.com",
-      "resultados": "analistadedatos+zz155@osdiagnostic.com"
+      "facturacion": "mateoorozco@kea.tools",
+      "resultados": "mateoorozco@kea.tools"
     },
     "documentos": {
       "rutNumero": "901859124",
@@ -11446,16 +11446,16 @@
     "tipoPago": "contado",
     "sedes": [
       {
-        "id": "sede-kea-132",
-        "nombreSede": "ZZ_CLINICA VETERINARIA BULLCANVET - Sede Principal",
+        "id": "sede-kea-64",
+        "nombreSede": "CLINICA VETERINARIA BULLCANVET - Sede Principal",
         "esPrincipal": true,
         "consecutivoNit": 1,
         "codigoSedeNit": "#nit-1",
         "departamento": "Colombia",
         "ciudad": "Bogotá",
-        "direccionFisica": "CALLE 91 B SUR # 4C-73",
-        "telefonoContacto": "3002075292",
-        "responsableSede": "ZZ_CLINICA VETERINARIA BULLCANVET"
+        "direccionFisica": "Dirección principal",
+        "telefonoContacto": "3054726080",
+        "responsableSede": "CLINICA VETERINARIA BULLCANVET"
       }
     ],
     "veterinariosAsociados": [],
@@ -12359,34 +12359,34 @@
     "esClinicaActiva": false
   },
   {
-    "id": "kea-vet-5",
-    "keaRecordId": 5,
+    "id": "kea-vet-79",
+    "keaRecordId": 79,
     "type": "veterinaria",
     "esIndependiente": false,
     "nit": "89008488",
     "cedula": "89008488",
     "contrasena": "",
     "password": "",
-    "nombreVeterinaria": "ZZ_Hospital veterinario San Blass",
+    "nombreVeterinaria": "HOSPITAL VETERINARIO SAN BLASS",
     "nombreMedico": "",
     "directorMedico": {
       "nombre": "Director Médico",
-      "telefono": "3002075292"
+      "telefono": "3054726080"
     },
     "administrativa": {
       "nombreResponsable": "Responsable Administrativo",
-      "telefonoPagos": "3002075292"
+      "telefonoPagos": "3054726080"
     },
     "recoleccion": {
       "departamento": "Colombia",
       "ciudad": "Armenia",
-      "direccionFisica": "Calle 5ta norte #16-78 barrio los profesionales",
+      "direccionFisica": "",
       "detallesAdicionales": "",
       "indicacionesRuta": "Donde el repartidor recogerá las muestras"
     },
     "correos": {
-      "facturacion": "analistadedatos+zz3@osdiagnostic.com",
-      "resultados": "analistadedatos+zz3@osdiagnostic.com"
+      "facturacion": "mateoorozco@kea.tools",
+      "resultados": "mateoorozco@kea.tools"
     },
     "documentos": {
       "rutNumero": "89008488",
@@ -12402,20 +12402,20 @@
     "medioConocisteOSD": "",
     "observaciones": "",
     "estado": "activo",
-    "estadoCartera": "Al dia",
-    "tipoPago": "Contado",
+    "estadoCartera": "Habilitado",
+    "tipoPago": "contado",
     "sedes": [
       {
-        "id": "sede-kea-5",
-        "nombreSede": "ZZ_Hospital veterinario San Blass - Sede Principal",
+        "id": "sede-kea-79",
+        "nombreSede": "HOSPITAL VETERINARIO SAN BLASS - Sede Principal",
         "esPrincipal": true,
         "consecutivoNit": 1,
         "codigoSedeNit": "#nit-1",
         "departamento": "Colombia",
         "ciudad": "Armenia",
-        "direccionFisica": "Calle 5ta norte #16-78 barrio los profesionales",
-        "telefonoContacto": "3002075292",
-        "responsableSede": "ZZ_Hospital veterinario San Blass"
+        "direccionFisica": "Dirección principal",
+        "telefonoContacto": "3054726080",
+        "responsableSede": "HOSPITAL VETERINARIO SAN BLASS"
       }
     ],
     "veterinariosAsociados": [],
@@ -12679,34 +12679,34 @@
     "esClinicaActiva": false
   },
   {
-    "id": "kea-vet-7",
-    "keaRecordId": 7,
+    "id": "kea-vet-84",
+    "keaRecordId": 84,
     "type": "veterinaria",
     "esIndependiente": false,
     "nit": "902074601",
     "cedula": "902074601",
     "contrasena": "",
     "password": "",
-    "nombreVeterinaria": "ZZ_INVITROLAB S.A.S.",
+    "nombreVeterinaria": "INVITROLAB S.A.S.",
     "nombreMedico": "",
     "directorMedico": {
       "nombre": "Director Médico",
-      "telefono": "3002075292"
+      "telefono": "3054726080"
     },
     "administrativa": {
       "nombreResponsable": "Responsable Administrativo",
-      "telefonoPagos": "3002075292"
+      "telefonoPagos": "3054726080"
     },
     "recoleccion": {
       "departamento": "Colombia",
       "ciudad": "Medellín",
-      "direccionFisica": "CR 58 NO. 7 146",
+      "direccionFisica": "",
       "detallesAdicionales": "",
       "indicacionesRuta": "Donde el repartidor recogerá las muestras"
     },
     "correos": {
-      "facturacion": "analistadedatos+zz5@osdiagnostic.com",
-      "resultados": "analistadedatos+zz5@osdiagnostic.com"
+      "facturacion": "mateoorozco@kea.tools",
+      "resultados": "mateoorozco@kea.tools"
     },
     "documentos": {
       "rutNumero": "902074601",
@@ -12722,20 +12722,20 @@
     "medioConocisteOSD": "",
     "observaciones": "",
     "estado": "activo",
-    "estadoCartera": "Al dia",
-    "tipoPago": "Contado",
+    "estadoCartera": "Habilitado",
+    "tipoPago": "contado",
     "sedes": [
       {
-        "id": "sede-kea-7",
-        "nombreSede": "ZZ_INVITROLAB S.A.S. - Sede Principal",
+        "id": "sede-kea-84",
+        "nombreSede": "INVITROLAB S.A.S. - Sede Principal",
         "esPrincipal": true,
         "consecutivoNit": 1,
         "codigoSedeNit": "#nit-1",
         "departamento": "Colombia",
         "ciudad": "Medellín",
-        "direccionFisica": "CR 58 NO. 7 146",
-        "telefonoContacto": "3002075292",
-        "responsableSede": "ZZ_INVITROLAB S.A.S."
+        "direccionFisica": "Dirección principal",
+        "telefonoContacto": "3054726080",
+        "responsableSede": "INVITROLAB S.A.S."
       }
     ],
     "veterinariosAsociados": [],
@@ -13191,34 +13191,34 @@
     "esClinicaActiva": false
   },
   {
-    "id": "kea-vet-103",
-    "keaRecordId": 103,
+    "id": "kea-vet-92",
+    "keaRecordId": 92,
     "type": "veterinaria",
     "esIndependiente": false,
     "nit": "901844813",
     "cedula": "901844813",
     "contrasena": "",
     "password": "",
-    "nombreVeterinaria": "ZZ_PANKY CO S.A.S / MARCOPOLIS",
+    "nombreVeterinaria": "PANKY CO S.A.S / MARCOPOLIS",
     "nombreMedico": "",
     "directorMedico": {
       "nombre": "Director Médico",
-      "telefono": "3002075292"
+      "telefono": "3054726080"
     },
     "administrativa": {
       "nombreResponsable": "Responsable Administrativo",
-      "telefonoPagos": "3002075292"
+      "telefonoPagos": "3054726080"
     },
     "recoleccion": {
       "departamento": "Colombia",
-      "ciudad": "Medellín",
-      "direccionFisica": "No aplica",
+      "ciudad": "Bogotá",
+      "direccionFisica": "",
       "detallesAdicionales": "",
       "indicacionesRuta": "Donde el repartidor recogerá las muestras"
     },
     "correos": {
-      "facturacion": "analistadedatos+zz126@osdiagnostic.com",
-      "resultados": "analistadedatos+zz126@osdiagnostic.com"
+      "facturacion": "mateoorozco@kea.tools",
+      "resultados": "mateoorozco@kea.tools"
     },
     "documentos": {
       "rutNumero": "901844813",
@@ -13238,16 +13238,16 @@
     "tipoPago": "contado",
     "sedes": [
       {
-        "id": "sede-kea-103",
-        "nombreSede": "ZZ_PANKY CO S.A.S / MARCOPOLIS - Sede Principal",
+        "id": "sede-kea-92",
+        "nombreSede": "PANKY CO S.A.S / MARCOPOLIS - Sede Principal",
         "esPrincipal": true,
         "consecutivoNit": 1,
         "codigoSedeNit": "#nit-1",
         "departamento": "Colombia",
-        "ciudad": "Medellín",
-        "direccionFisica": "No aplica",
-        "telefonoContacto": "3002075292",
-        "responsableSede": "ZZ_PANKY CO S.A.S / MARCOPOLIS"
+        "ciudad": "Bogotá",
+        "direccionFisica": "Dirección principal",
+        "telefonoContacto": "3054726080",
+        "responsableSede": "PANKY CO S.A.S / MARCOPOLIS"
       }
     ],
     "veterinariosAsociados": [],
@@ -19799,7 +19799,7 @@
         "rol": "veterinario_planta",
         "rolNombre": "Veterinario de Planta",
         "esDirector": false,
-        "fechaVinculacion": "2026-11-25"
+        "fechaVinculacion": "2026-12-02"
       },
       {
         "id": "kea-mv-4",
@@ -19821,7 +19821,7 @@
         "rol": "veterinario_planta",
         "rolNombre": "Veterinario de Planta",
         "esDirector": false,
-        "fechaVinculacion": "2026-11-25"
+        "fechaVinculacion": "2026-12-02"
       },
       {
         "id": "kea-mv-5",
@@ -19843,7 +19843,7 @@
         "rol": "veterinario_planta",
         "rolNombre": "Veterinario de Planta",
         "esDirector": false,
-        "fechaVinculacion": "2026-11-25"
+        "fechaVinculacion": "2026-12-02"
       },
       {
         "id": "kea-mv-6",
@@ -19865,7 +19865,7 @@
         "rol": "veterinario_planta",
         "rolNombre": "Veterinario de Planta",
         "esDirector": false,
-        "fechaVinculacion": "2026-11-25"
+        "fechaVinculacion": "2026-12-02"
       },
       {
         "id": "kea-mv-7",
@@ -19887,7 +19887,7 @@
         "rol": "veterinario_planta",
         "rolNombre": "Veterinario de Planta",
         "esDirector": false,
-        "fechaVinculacion": "2026-11-25"
+        "fechaVinculacion": "2026-12-02"
       },
       {
         "id": "kea-mv-10",
@@ -19909,7 +19909,29 @@
         "rol": "veterinario_planta",
         "rolNombre": "Veterinario de Planta",
         "esDirector": false,
-        "fechaVinculacion": "2026-11-25"
+        "fechaVinculacion": "2026-12-02"
+      },
+      {
+        "id": "kea-mv-13",
+        "keaId": 13,
+        "nombre": "teo test",
+        "tarjetaProfesional": "TYSGHSHS-112222",
+        "cedula": "",
+        "contrasena": "",
+        "password": "",
+        "observaciones": "",
+        "veterinariaNit": "900319592",
+        "sedeId": "sede-principal",
+        "sedeNombre": "900319592-01",
+        "email": "analistadedatos@osdiagnostic.com",
+        "telefono": "3246204289",
+        "ciudad": "Bogotá",
+        "especialidad": "Dermatología Veterinaria",
+        "estado": "activo",
+        "rol": "veterinario_planta",
+        "rolNombre": "Veterinario de Planta",
+        "esDirector": false,
+        "fechaVinculacion": "2026-12-02"
       }
     ],
     "source": "Kea Tools DB",
@@ -23946,5 +23968,154 @@
     "veterinariosAsociados": [],
     "source": "Kea Tools DB",
     "esClinicaActiva": false
+  },
+  {
+    "id": "kea-vet-2218",
+    "keaRecordId": 2218,
+    "type": "veterinaria",
+    "esIndependiente": false,
+    "nit": "900000009",
+    "cedula": "900000009",
+    "contrasena": "PRUEBA-0000",
+    "password": "PRUEBA-0000",
+    "nombreVeterinaria": "PRUEBA OSD – Carlos",
+    "nombreMedico": "",
+    "directorMedico": {
+      "nombre": "Director Médico",
+      "telefono": "3246204289"
+    },
+    "administrativa": {
+      "nombreResponsable": "Responsable Administrativo",
+      "telefonoPagos": "3246204289"
+    },
+    "recoleccion": {
+      "departamento": "Colombia",
+      "ciudad": "Bogotá",
+      "direccionFisica": "Calle de prueba # 1-23",
+      "detallesAdicionales": "",
+      "indicacionesRuta": "Donde el repartidor recogerá las muestras"
+    },
+    "correos": {
+      "facturacion": "analistadedatos@osdiagnostic.com",
+      "resultados": "analistadedatos@osdiagnostic.com"
+    },
+    "documentos": {
+      "rutNumero": "900000009",
+      "rutArchivo": "RUT_KeaTools.pdf"
+    },
+    "capacitacionOSD": "false",
+    "capacitacionQpcr": "false",
+    "cantidadVeterinarios": "",
+    "cuentaConEspecialistas": "false",
+    "especialidad": "",
+    "especialistas": [],
+    "frecuenciaPcrMensual": "",
+    "medioConocisteOSD": "",
+    "observaciones": "",
+    "estado": "activo",
+    "estadoCartera": "Habilitado",
+    "tipoPago": "contado",
+    "sedes": [
+      {
+        "id": "sede-kea-2218",
+        "nombreSede": "PRUEBA OSD – Carlos - Sede Principal",
+        "esPrincipal": true,
+        "consecutivoNit": 1,
+        "codigoSedeNit": "#nit-1",
+        "departamento": "Colombia",
+        "ciudad": "Bogotá",
+        "direccionFisica": "Calle de prueba # 1-23",
+        "telefonoContacto": "3246204289",
+        "responsableSede": "PRUEBA OSD – Carlos"
+      }
+    ],
+    "veterinariosAsociados": [
+      {
+        "id": "kea-mv-14",
+        "keaId": 14,
+        "nombre": "PRUEBA OSD – Carlos",
+        "tarjetaProfesional": "PRUEBA-0000",
+        "cedula": "",
+        "contrasena": "PRUEBA-0000",
+        "password": "PRUEBA-0000",
+        "observaciones": "",
+        "veterinariaNit": "900000009",
+        "sedeId": "sede-principal",
+        "sedeNombre": "900000009-SEDE-PRINCIPAL-PRUEBA-OSD-–-CARLOS",
+        "email": "analistadedatos@osdiagnostic.com",
+        "telefono": "3246204289",
+        "ciudad": "Bogotá",
+        "especialidad": "Medicina General",
+        "estado": "activo",
+        "rol": "veterinario_planta",
+        "rolNombre": "Veterinario de Planta",
+        "esDirector": false,
+        "fechaVinculacion": "2026-12-02"
+      }
+    ],
+    "source": "Kea Tools DB"
+  },
+  {
+    "id": "kea-vet-2219",
+    "keaRecordId": 2219,
+    "type": "veterinaria",
+    "esIndependiente": false,
+    "nit": "900000011",
+    "cedula": "900000011",
+    "contrasena": "",
+    "password": "",
+    "nombreVeterinaria": "PRUEBA_Clinica_Medellin_Credito",
+    "nombreMedico": "",
+    "directorMedico": {
+      "nombre": "Director Médico",
+      "telefono": "3246204289"
+    },
+    "administrativa": {
+      "nombreResponsable": "Responsable Administrativo",
+      "telefonoPagos": "3246204289"
+    },
+    "recoleccion": {
+      "departamento": "Colombia",
+      "ciudad": "Medellín",
+      "direccionFisica": "Calle de prueba # 1-23",
+      "detallesAdicionales": "",
+      "indicacionesRuta": "Donde el repartidor recogerá las muestras"
+    },
+    "correos": {
+      "facturacion": "analistadedatos@osdiagnostic.com",
+      "resultados": "analistadedatos@osdiagnostic.com"
+    },
+    "documentos": {
+      "rutNumero": "900000011",
+      "rutArchivo": "RUT_KeaTools.pdf"
+    },
+    "capacitacionOSD": "false",
+    "capacitacionQpcr": "false",
+    "cantidadVeterinarios": "",
+    "cuentaConEspecialistas": "false",
+    "especialidad": "",
+    "especialistas": [],
+    "frecuenciaPcrMensual": "",
+    "medioConocisteOSD": "",
+    "observaciones": "",
+    "estado": "activo",
+    "estadoCartera": "Habilitado",
+    "tipoPago": "remisionado",
+    "sedes": [
+      {
+        "id": "sede-kea-2219",
+        "nombreSede": "PRUEBA_Clinica_Medellin_Credito - Sede Principal",
+        "esPrincipal": true,
+        "consecutivoNit": 1,
+        "codigoSedeNit": "#nit-1",
+        "departamento": "Colombia",
+        "ciudad": "Medellín",
+        "direccionFisica": "Calle de prueba # 1-23",
+        "telefonoContacto": "3246204289",
+        "responsableSede": "PRUEBA_Clinica_Medellin_Credito"
+      }
+    ],
+    "veterinariosAsociados": [],
+    "source": "Kea Tools DB"
   }
 ]

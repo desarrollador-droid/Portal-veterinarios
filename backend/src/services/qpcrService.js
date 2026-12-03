@@ -11,7 +11,7 @@ let cachedSynchronizedProfiles = null;
 let lastSyncTimestamp = 0;
 let cachedSynchronizedAgents = null;
 let lastAgentsSyncTimestamp = 0;
-const CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutos de caché en memoria
+const CACHE_TTL_MS = 15 * 1000; // 15 segundos de caché en memoria para reflejar cambios de LISTA_PRECIOS de inmediato
 
 function normalizeText(text) {
   if (!text) return '';
@@ -52,6 +52,242 @@ function matchSyndromeTokens(sNorm, psNorm) {
     if (sNorm.includes(root) && psNorm.includes(root)) return true;
   }
   return false;
+}
+
+/**
+ * Raíces semánticas clínicas y explicaciones fisiopatológicas para atribución de síntomas
+ */
+export const CLINICAL_SYMPTOM_ROOTS = {
+  fiebre: {
+    roots: ['fiebr', 'febril', 'hipertermi', 'temperatura alta'],
+    defaultExplanation: 'Fiebre debida a parasitemia, endotoxemia o pirogenia por citoquinas proinflamatorias sistémicas.'
+  },
+  anemia: {
+    roots: ['anem', 'palid', 'eritrocit', 'hematocrit', 'hemoglobin', 'hemolis', 'hemolit'],
+    defaultExplanation: 'Anemia producida por hemólisis inmunomediada, lesión eritrocitaria directa o supresión de la médula ósea.'
+  },
+  trombocitopenia: {
+    roots: ['trombocitopen', 'plaquet', 'trombocit'],
+    defaultExplanation: 'Trombocitopenia por consumo acelerado periférico, vasculitis endotelial o destrucción inmune de plaquetas.'
+  },
+  leucocitosis: {
+    roots: ['leucocitosis', 'neutrofil', 'leucocito'],
+    defaultExplanation: 'Leucocitosis reactiva con neutrofilia o monocitosis como respuesta a inflamación infecciosa activa.'
+  },
+  leucopenia: {
+    roots: ['leucopen', 'linfopen', 'pancitopen', 'mielosupres'],
+    defaultExplanation: 'Leucopenia o pancitopenia debida a citotoxicidad medular, secuestro tisular o hipoplasia eritroide/mieloide.'
+  },
+  vomito: {
+    roots: ['vomit', 'emesis', 'nause'],
+    defaultExplanation: 'Vómito por irritación gastrointestinal directa, endotoxemia sistémica o compromiso hepatobiliar.'
+  },
+  diarrea: {
+    roots: ['diarre', 'heces liquidas', 'enteritis', 'colitis', 'gastroenterit', 'melena', 'hematoquec'],
+    defaultExplanation: 'Diarrea resultante de inflamación y daño mucoso del epitelio entérico por colonización de patógenos.'
+  },
+  letargia: {
+    roots: ['letarg', 'deca', 'apatic', 'depresi', 'debilidad', 'postrac', 'asteni'],
+    defaultExplanation: 'Letargia y decaimiento marcados por respuesta sistémica inflamatoria aguda, fatiga y anemia concomitante.'
+  },
+  anorexia: {
+    roots: ['anorex', 'hiporex', 'inapetenc', 'apetito'],
+    defaultExplanation: 'Anorexia e hiporexia derivada de la liberación de citoquinas supresoras del apetito y malestar general.'
+  },
+  'perdida de peso': {
+    roots: ['perdida de peso', 'emaciac', 'caquex', 'adelgazam', 'delgadez'],
+    defaultExplanation: 'Pérdida de peso progresiva por consumo crónico metabólico consuntivo y mala asimilación.'
+  },
+  cojera: {
+    roots: ['cojer', 'claudicac', 'articul', 'poliartrit', 'dolor articular', 'osteo', 'sinov'],
+    defaultExplanation: 'Cojera y claudicación debida a poliartritis inmunomediada por depósito de inmunocomplejos o miositis.'
+  },
+  dolor: {
+    roots: ['dolor', 'hiperestesi', 'miositis', 'muscul', 'artralgi', 'raquialgi'],
+    defaultExplanation: 'Dolor generalizado e hiperestesia por miositis piogranulomatosa, vasculitis o periostitis reactiva.'
+  },
+  petequias: {
+    roots: ['petequi', 'equimos', 'epistax', 'hemorrag', 'sangrad', 'diatesis hemorragica', 'vasculit', 'fragilidad capilar'],
+    defaultExplanation: 'Petequias, equimosis o sangrado espontáneo por vasculitis endotelial severa combinada con trombocitopenia.'
+  },
+  ictericia: {
+    roots: ['icter', 'amarill', 'bilirrubin', 'hepatomegali'],
+    defaultExplanation: 'Ictericia secundaria a hemólisis intravascular/extravascular masiva o necrosis hepatocelular con colestasis.'
+  },
+  linfadenopatia: {
+    roots: ['linfaden', 'ganglio', 'adenomegali', 'adenopati'],
+    defaultExplanation: 'Linfadenomegalia reactiva periférica por proliferación y estimulación del sistema linforreticular.'
+  },
+  esplenomegalia: {
+    roots: ['esplenomegali', 'bazo', 'hepatomegali'],
+    defaultExplanation: 'Esplenomegalia y hepatomegalia por hiperplasia reticuloendotelial y fagocitosis de células infectadas.'
+  },
+  uveitis: {
+    roots: ['uveit', 'ocul', 'secrecion ocular', 'conjuntivit', 'glaucom', 'cornea', 'ojo', 'blefaro', 'hipopion'],
+    defaultExplanation: 'Uveítis y compromiso ocular por depósito de inmunocomplejos en el tracto uveal o invasión tisular activa.'
+  },
+  tos: {
+    roots: ['tos', 'disne', 'respirat', 'dificultad respiratoria', 'taquipne', 'estornud', 'secrecion nasal'],
+    defaultExplanation: 'Signos respiratorios (tos/disnea) originados por endotelitis pulmonar, neumonitis intersticial o filariasis.'
+  },
+  neurologico: {
+    roots: ['neuro', 'convulsi', 'ataxi', 'paresi', 'temblor', 'encefal', 'rigidez', 'estupor'],
+    defaultExplanation: 'Manifestaciones neurológicas por meningoencefalitis, vasculitis cerebral o degeneración espinal.'
+  },
+  renal: {
+    roots: ['renal', 'proteinuri', 'hematuri', 'azotemi', 'uremi', 'poliuri', 'polidipsi', 'glomerulo', 'rinon', 'nefro'],
+    defaultExplanation: 'Compromiso renal (proteinuria/azotemia) por glomerulonefritis por depósito de inmunocomplejos o daño túbulo-intersticial.'
+  },
+  dermatologico: {
+    roots: ['derm', 'alopec', 'prurit', 'ulcer', 'costra', 'piel', 'eritem', 'nodul', 'papula'],
+    defaultExplanation: 'Lesiones dermatológicas y vasculitis cutánea causadas por necrosis isquémica o trombos capilares.'
+  }
+};
+
+/**
+ * Desglosa y limpia cualquier síntoma o hallazgo clínico reportado,
+ * separando listas concatenadas con comas, barras, conjunciones ("y", "e") o saltos de línea.
+ */
+export function extractCleanSymptomTokens(inputs) {
+  if (!inputs) return [];
+  const rawList = Array.isArray(inputs) ? inputs : [inputs];
+  const flatStrings = [];
+
+  function processItem(item) {
+    if (!item) return;
+    if (Array.isArray(item)) {
+      item.forEach(processItem);
+    } else if (typeof item === 'string') {
+      flatStrings.push(item);
+    } else if (typeof item === 'object') {
+      if (item.name) flatStrings.push(item.name);
+      if (item.symptom) flatStrings.push(item.symptom);
+      if (item.finding) flatStrings.push(item.finding);
+    }
+  }
+
+  rawList.forEach(processItem);
+
+  const tokens = [];
+  const seenNorm = new Set();
+
+  flatStrings.forEach((str) => {
+    const parensMatches = str.match(/\(([^)]+)\)/g) || [];
+    const parensTerms = parensMatches.map((m) => m.replace(/[()]/g, '').trim());
+
+    let cleaned = str.replace(/\(.*?\)/g, ' ').replace(/[\r\n•\*\-]/g, ',');
+    cleaned = cleaned.replace(/\s+(?:y|e)\s+/gi, ',');
+    const parts = [...cleaned.split(/[,;\/]+/), ...parensTerms];
+
+    parts.forEach((part) => {
+      let cleanPart = part.replace(/[«»"']/g, '').trim();
+      if (!cleanPart || cleanPart.length < 2) return;
+
+      const norm = normalizeText(cleanPart);
+      const stopWords = ['de', 'con', 'en', 'el', 'la', 'los', 'las', 'del', 'al', 'un', 'una', 'por', 'sin', 'que', 'se'];
+      if (stopWords.includes(norm)) return;
+
+      if (!seenNorm.has(norm)) {
+        seenNorm.add(norm);
+        const formatted = cleanPart.charAt(0).toUpperCase() + cleanPart.slice(1);
+        tokens.push(formatted);
+      }
+    });
+  });
+
+  return tokens;
+}
+
+/**
+ * Realiza un cruce clínico inteligente entre un síntoma y un agente patógeno,
+ * buscando en explicaciones directas, base taxonómica (INFECTIOUS_AGENTS_DB) y raíces fisiopatológicas.
+ */
+export function matchSymptomToAgent(symptomToken, agent) {
+  if (!symptomToken || !agent) return null;
+  const normToken = normalizeText(symptomToken);
+
+  let matchedCatObj = null;
+  for (const catObj of Object.values(CLINICAL_SYMPTOM_ROOTS)) {
+    if (catObj.roots.some((r) => normToken.includes(r) || r.includes(normToken))) {
+      matchedCatObj = catObj;
+      break;
+    }
+  }
+
+  // 1. Explicaciones directas en el agente
+  if (agent.symptomExplanations) {
+    for (const [key, exp] of Object.entries(agent.symptomExplanations)) {
+      const normKey = normalizeText(key);
+      if (
+        normToken.includes(normKey) ||
+        normKey.includes(normToken) ||
+        (matchedCatObj && matchedCatObj.roots.some((r) => normKey.includes(r)))
+      ) {
+        return exp;
+      }
+    }
+  }
+
+  // 2. Correlación con agentes emparentados en INFECTIOUS_AGENTS_DB
+  const agentNameNorm = normalizeText(agent.name || '');
+  const firstWord = agentNameNorm.split(' ')[0];
+  const relatedInfs = (INFECTIOUS_AGENTS_DB || []).filter((inf) => {
+    const infNameNorm = normalizeText(inf.name);
+    const idNorm = normalizeText(inf.id);
+    return (
+      (firstWord && (infNameNorm.includes(firstWord) || idNorm.includes(firstWord))) ||
+      (agent.id && (infNameNorm.includes(normalizeText(agent.id)) || idNorm.includes(normalizeText(agent.id))))
+    );
+  });
+
+  for (const rAg of relatedInfs) {
+    if (rAg.symptomExplanations) {
+      for (const [k, exp] of Object.entries(rAg.symptomExplanations)) {
+        const normK = normalizeText(k);
+        if (
+          normToken.includes(normK) ||
+          normK.includes(normToken) ||
+          (matchedCatObj && matchedCatObj.roots.some((r) => normK.includes(r)))
+        ) {
+          return exp;
+        }
+      }
+    }
+  }
+
+  // 3. Inspección en sintomatología, hallazgos de laboratorio y keywords
+  const combinedAgentText = normalizeText([
+    agent.name,
+    agent.symptomsDescription || '',
+    agent.labDescription || '',
+    agent.targetOrgans || '',
+    ...(agent.keywords || []),
+    ...relatedInfs.map(
+      (r) => `${r.symptomsDescription || ''} ${r.labDescription || ''} ${(r.keywords || []).join(' ')}`
+    ),
+  ].join(' '));
+
+  let isMatch = false;
+  if (matchedCatObj) {
+    for (const r of matchedCatObj.roots) {
+      if (combinedAgentText.includes(r)) {
+        isMatch = true;
+        break;
+      }
+    }
+  } else if (combinedAgentText.includes(normToken)) {
+    isMatch = true;
+  }
+
+  if (isMatch) {
+    if (matchedCatObj) {
+      return `${matchedCatObj.defaultExplanation} (Patogenia clínica de ${agent.name}).`;
+    }
+    const snippet = (agent.symptomsDescription || agent.labDescription || '').slice(0, 95).trim();
+    return `Manifestación clínica vinculada a ${agent.name}${snippet ? ` (${snippet}...)` : ''}.`;
+  }
+
+  return null;
 }
 
 /**
@@ -330,7 +566,7 @@ export const qpcrService = {
   },
 
   /**
-   * Obtiene los agentes oficiales sincronizados desde Kea Tools (ZZ_PLAT_AGENTE) con caché y fallback canónico
+   * Obtiene los agentes oficiales sincronizados desde Kea Tools (AGENTE_FICHA) con caché y fallback canónico
    */
   async getSynchronizedAgents(forceRefresh = false) {
     const now = Date.now();
@@ -343,6 +579,7 @@ export const qpcrService = {
       if (Array.isArray(liveAgents) && liveAgents.length > 0) {
         cachedSynchronizedAgents = liveAgents;
         lastAgentsSyncTimestamp = now;
+        console.log(`[qpcrService] Árbol de decisión qPCR alimentado con ${liveAgents.length} fichas de agentes dinámicos desde Kea Tools.`);
         return cachedSynchronizedAgents;
       }
     } catch (err) {
@@ -401,7 +638,7 @@ export const qpcrService = {
   },
 
   /**
-   * Obtiene los perfiles sincronizados desde Kea Tools (ZZ_PLAT_PERFIL) con caché y fallback canónico
+   * Obtiene los perfiles sincronizados desde Kea Tools (PERFIL) con caché y fallback canónico
    */
   async getSynchronizedProfiles(forceRefresh = false) {
     const now = Date.now();
@@ -523,12 +760,14 @@ export const qpcrService = {
     if (cuadroHem.leucocitos && parseInt(cuadroHem.leucocitos, 10) > 17000) {
       autoFindingsFromCuadro.push('Leucocitosis');
     }
+    if (cuadroHem.leucocitos && parseInt(cuadroHem.leucocitos, 10) < 6000) {
+      autoFindingsFromCuadro.push('Leucopenia');
+    }
     if (cuadroHem.observaciones) {
       autoFindingsFromCuadro.push(cuadroHem.observaciones);
     }
 
-    const rawTokens = [...(findings || []), ...(symptoms || []), ...autoFindingsFromCuadro].filter(Boolean);
-    const uniqueRawTokens = Array.from(new Set(rawTokens));
+    const uniqueRawTokens = extractCleanSymptomTokens([findings, symptoms, autoFindingsFromCuadro]);
     const selectedSyndromesNorm = (syndromes || []).map(normalizeText);
     const speciesNorm = normalizeText(species);
 
@@ -653,37 +892,13 @@ export const qpcrService = {
         const explainingAgents = [];
 
         resolvedAgents.forEach((agent) => {
-          let matchedExplanation = null;
-
-          // Búsqueda en explicaciones directas
-          if (agent.symptomExplanations) {
-            for (const [key, explanation] of Object.entries(agent.symptomExplanations)) {
-              const normKey = normalizeText(key);
-              if (normToken.includes(normKey) || normKey.includes(normToken)) {
-                matchedExplanation = explanation;
-                break;
-              }
-            }
-          }
-
-          // Búsqueda en palabras clave del agente si no hubo coincidencia directa
-          if (!matchedExplanation) {
-            const hasKeyword = (agent.keywords || []).some((kw) => {
-              const normKw = normalizeText(kw);
-              return normToken.includes(normKw) || normKw.includes(normToken);
-            });
-
-            if (hasKeyword) {
-              matchedExplanation = `Asociado al cuadro clínico de ${agent.name} (${(agent.symptomsDescription || '').slice(0, 110)}...).`;
-            }
-          }
-
-          if (matchedExplanation) {
+          const explanation = matchSymptomToAgent(symptomToken, agent);
+          if (explanation) {
             explainingAgents.push({
               agentId: agent.id,
               agentName: agent.name,
               group: agent.group,
-              explanation: matchedExplanation,
+              explanation,
               labDetail: agent.labDescription,
               targetOrgans: agent.targetOrgans,
             });
@@ -825,10 +1040,11 @@ export const qpcrService = {
         clinicalRationale += ` Ajustado por residencia en ${residenceInfo.cityName} (presión vectorial activa).`;
       }
 
+      const resolvedPriceVal = profile.basePrice ?? profile.price ?? 0;
       return {
         ...profile,
-        price: profile.basePrice || profile.price,
-        priceFormatted: profile.priceFormatted || (profile.price > 0 ? `$${profile.price.toLocaleString('es-CO')}` : 'Por cotizar'),
+        price: resolvedPriceVal,
+        priceFormatted: profile.priceFormatted || `$${resolvedPriceVal.toLocaleString('es-CO')}`,
         agents: agentNames,
         resolvedAgentsData: resolvedAgents.map((a) => ({
           id: a.id,
@@ -847,6 +1063,7 @@ export const qpcrService = {
         matchedAgents: Array.from(matchedAgentNames),
         clinicalRationale,
         epidemiologicalAlert,
+        argumentacionClinica: getClinicalArgumentation(profile),
       };
     }).filter(Boolean);
 

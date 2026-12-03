@@ -10,6 +10,7 @@ export default function ModuloNuevoExamen({
   patient,
   patients = [],
   currentUser = null,
+  activeClinic = null,
   initialExamType = 'nuevo',
   initialRequestCategory = null,
   initialClinicalExam = null,
@@ -24,6 +25,7 @@ export default function ModuloNuevoExamen({
         patient={patient}
         patients={patients}
         currentUser={currentUser}
+        activeClinic={activeClinic}
         initialExamType={initialExamType}
         initialRequestCategory={initialRequestCategory}
         initialClinicalExam={initialClinicalExam}

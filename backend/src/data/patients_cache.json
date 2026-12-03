@@ -1,54 +1,2805 @@
 [
   {
-    "id": "PAC-542135",
-    "keaRecordId": null,
-    "name": "Dori",
-    "lastName": "Rios",
-    "avatar": "🐱",
-    "species": "Felino",
-    "breed": "Persa",
-    "sex": "Macho",
-    "birthDate": "2024-06-04",
-    "weight": "4.5 kg",
-    "clinicId": "kea-vet-172",
-    "clinicNit": "900000214",
-    "nit": "900000214",
-    "veterinaria": "900000214",
-    "codigoSedeNit": "#nit-1",
-    "sedeId": "sede-kea-172",
-    "sedeNombre": "ZZ_PRUEBA CARLOS - Sede Principal",
+    "id": "PAC-597678-928",
+    "keaRecordId": 46,
+    "name": "Dorilocos",
+    "lastName": "Rua",
+    "avatar": "🐕",
+    "species": "Canino",
+    "breed": "Beagle",
+    "sex": "Hembra",
+    "birthDate": "2025-06-10",
+    "weight": "24 kg",
+    "clinicId": "kea-vet-123456789",
+    "clinicNit": "123456789",
+    "nit": "123456789",
+    "veterinaria": "123456789",
+    "codigoSedeNit": "#nit-123456789",
+    "sedeId": "sede-principal-80",
+    "sedeNombre": "Sede Principal - Calle 80",
     "owner": {
-      "firstName": "Cristian",
-      "lastName": "Rios",
-      "name": "Cristian Rios",
+      "name": "Maria Rua",
+      "firstName": "Maria",
+      "lastName": "Rua",
+      "phone": "320145245",
+      "email": "maria@gmail.com",
+      "city": "Montelíbano",
+      "department": "Córdoba",
+      "address": "calle 30 #69",
       "documentType": "C.C.",
-      "documentNumber": "1024154789",
-      "document": "C.C. 1024154789",
-      "phone": "3101234567",
-      "emergencyPhone": "3149998877",
-      "email": "cristian@gmail.com",
-      "department": "Antioquia",
-      "city": "Medellín",
-      "address": "Cra 15 # 85-30",
-      "stratum": "Estrato 4",
+      "documentNumber": "1204154789",
+      "stratum": "Estrato 3",
       "hasVetPlus": false,
-      "vetPlusCode": ""
+      "vetPlusCode": "",
+      "code": "PROP-PRUEBA-01",
+      "document": "C.C. 1204154789",
+      "emergencyPhone": ""
     },
     "riskFactors": {
       "habitat": "Interiores",
+      "recentTravel": false,
+      "lastVisitedCountry": "Ninguno",
+      "livesWithOtherAnimals": true,
+      "ruralAccess": false,
+      "housingArea": "Urbana",
+      "housingType": "Apartamento",
+      "contactOutside": {
+        "hasContact": false,
+        "contactType": ""
+      },
+      "cohabitingSpecies": [
+        "Felinos",
+        "Caninos"
+      ],
+      "recentTravelDetails": "",
+      "parasiteExposure": false,
+      "outdoorWater": false,
+      "coastalRescue": false,
+      "coastalRescueLocation": "",
+      "otherRiskFactors": "",
+      "otherHousingType": ""
+    },
+    "medicalAdmission": {
+      "isAsymptomatic": false,
+      "symptoms": [],
+      "bodyCondition": "3/5",
+      "generalCondition": "Estable",
+      "physicalFindings": "",
+      "otherSymptoms": "",
+      "consultationType": "Consulta",
+      "vaccinationStatus": "Al día",
+      "lastVaccinationDate": "2025-10-14",
+      "dewormingStatus": "Al día",
+      "lastDewormingDate": "2025-10-10",
+      "preventionNotes": "",
+      "hasMicrochip": false,
+      "microchipNumber": "",
+      "hasTraveledAbroad": false,
+      "lastCountryVisited": "",
+      "cuadroHematico": {
+        "hasPreviousClinicalExam": true,
+        "clinicalRiskDisclaimerAccepted": null,
+        "hasCuadroHematico": true,
+        "file": null,
+        "fileName": "Captura de pantalla 2026-12-01 103546.png",
+        "fileSize": "",
+        "hematocrito": "25",
+        "hemoglobina": "8.2",
+        "leucocitos": "19000",
+        "plaquetas": "10000",
+        "observaciones": ""
+      },
+      "historiaClinica": {
+        "hasHistoriaClinica": true,
+        "file": null,
+        "fileName": "Captura de pantalla 2026-11-27 141420.png",
+        "fileSize": "",
+        "notes": ""
+      }
+    },
+    "status": "activo",
+    "isSterilized": false,
+    "hasAllergies": false,
+    "allergies": "",
+    "medicalBackground": "Sin antecedentes médicos previos reportados.",
+    "lastVisit": "2/12/2026",
+    "attendingVet": "Isabela Cuartas",
+    "notes": "",
+    "healthMetrics": {
+      "weightHistory": [
+        {
+          "date": "1/12/2026",
+          "weight": "24 kg"
+        }
+      ],
+      "vitalSigns": {
+        "heartRate": "No registrada",
+        "temperature": "No registrada",
+        "respiratoryRate": "No registrada",
+        "mucosa": "No registrada",
+        "capillaryRefillTime": "No registrado"
+      },
+      "lastDiagnosticScore": "Sin registros previos",
+      "vitalSignsHistory": []
+    },
+    "cuadroHematico": {
+      "hasPreviousClinicalExam": true,
+      "clinicalRiskDisclaimerAccepted": null,
+      "hasCuadroHematico": true,
+      "file": null,
+      "fileName": "Captura de pantalla 2026-12-01 103546.png",
+      "fileSize": "",
+      "hematocrito": "25",
+      "hemoglobina": "8.2",
+      "leucocitos": "19000",
+      "plaquetas": "10000",
+      "observaciones": ""
+    },
+    "consultations": [
+      {
+        "id": "CON-7890",
+        "date": "1/12/2026",
+        "vet": "Isabela Cuartas",
+        "reason": "Apertura de expediente",
+        "diagnosis": "Evaluación inicial.",
+        "treatment": "Apertura de ficha clínica y anamnesis."
+      }
+    ],
+    "qpcrExams": [
+      {
+        "id": "SOL-20261201-162946-YWFS",
+        "examCode": "SOL-20261201-162946-YWFS",
+        "orderId": "SOL-20261201-162946-YWFS",
+        "testName": "CANI-360",
+        "category": "qpcr",
+        "requestCategory": "qpcr",
+        "date": "1/12/2026",
+        "requestedAt": "1/12/2026 - 16:29",
+        "sampleCollectionDate": "2026-11-29",
+        "sampleCollectionTime": "16:29",
+        "receivedAt": "Pendiente (en recepción)",
+        "status": "Solicitud creada",
+        "sampleType": "Sangre total con EDTA (2 ml), Orina estéril (3-5 ml), Materia fecal y/o LCR",
+        "doctor": "Isabela Cuartas",
+        "requestedBy": "Isabela Cuartas",
+        "resultSummary": "En cola de procesamiento molecular",
+        "methodology": "qPCR TaqMan multiplex en tiempo real",
+        "agents": [
+          {
+            "name": "Anaplasma spp",
+            "isPositive": false,
+            "result": "En análisis molecular",
+            "ct": "Pendiente",
+            "load": "En cola"
+          },
+          {
+            "name": "Babesia spp",
+            "isPositive": false,
+            "result": "En análisis molecular",
+            "ct": "Pendiente",
+            "load": "En cola"
+          },
+          {
+            "name": "Bartonella spp",
+            "isPositive": false,
+            "result": "En análisis molecular",
+            "ct": "Pendiente",
+            "load": "En cola"
+          },
+          {
+            "name": "Coronavirus canino",
+            "isPositive": false,
+            "result": "En análisis molecular",
+            "ct": "Pendiente",
+            "load": "En cola"
+          },
+          {
+            "name": "Dirofilaria immitis, D. striata, D. repens y Brugia pahangi",
+            "isPositive": false,
+            "result": "En análisis molecular",
+            "ct": "Pendiente",
+            "load": "En cola"
+          },
+          {
+            "name": "Ehrlichia spp",
+            "isPositive": false,
+            "result": "En análisis molecular",
+            "ct": "Pendiente",
+            "load": "En cola"
+          },
+          {
+            "name": "Hepatozoon spp",
+            "isPositive": false,
+            "result": "En análisis molecular",
+            "ct": "Pendiente",
+            "load": "En cola"
+          },
+          {
+            "name": "Leptospira spp",
+            "isPositive": false,
+            "result": "En análisis molecular",
+            "ct": "Pendiente",
+            "load": "En cola"
+          },
+          {
+            "name": "Mycoplasma spp",
+            "isPositive": false,
+            "result": "En análisis molecular",
+            "ct": "Pendiente",
+            "load": "En cola"
+          },
+          {
+            "name": "Parvovirus canino",
+            "isPositive": false,
+            "result": "En análisis molecular",
+            "ct": "Pendiente",
+            "load": "En cola"
+          },
+          {
+            "name": "Rickettsia spp",
+            "isPositive": false,
+            "result": "En análisis molecular",
+            "ct": "Pendiente",
+            "load": "En cola"
+          },
+          {
+            "name": "Toxoplasma gondii",
+            "isPositive": false,
+            "result": "En análisis molecular",
+            "ct": "Pendiente",
+            "load": "En cola"
+          },
+          {
+            "name": "Virus de Distemper canino",
+            "isPositive": false,
+            "result": "En análisis molecular",
+            "ct": "Pendiente",
+            "load": "En cola"
+          }
+        ],
+        "reportUrl": "#"
+      },
+      {
+        "id": "SOL-20261201-145626-0932",
+        "examCode": "SOL-20261201-145626-0932",
+        "orderId": "SOL-20261201-145626-0932",
+        "testName": "CANI-360",
+        "category": "qpcr",
+        "requestCategory": "qpcr",
+        "date": "1/12/2026",
+        "requestedAt": "1/12/2026 - 14:56",
+        "receivedAt": "Pendiente (en recepción)",
+        "status": "Solicitud creada",
+        "sampleType": "Sangre total con EDTA (2 ml), Orina estéril (3-5 ml), Materia fecal y/o LCR",
+        "doctor": "Isabela Cuartas",
+        "requestedBy": "Isabela Cuartas",
+        "resultSummary": "En cola de procesamiento molecular",
+        "methodology": "qPCR TaqMan multiplex en tiempo real",
+        "agents": [
+          {
+            "name": "Anaplasma spp",
+            "isPositive": false,
+            "result": "En análisis molecular",
+            "ct": "Pendiente",
+            "load": "En cola"
+          },
+          {
+            "name": "Babesia spp",
+            "isPositive": false,
+            "result": "En análisis molecular",
+            "ct": "Pendiente",
+            "load": "En cola"
+          },
+          {
+            "name": "Bartonella spp",
+            "isPositive": false,
+            "result": "En análisis molecular",
+            "ct": "Pendiente",
+            "load": "En cola"
+          },
+          {
+            "name": "Coronavirus canino",
+            "isPositive": false,
+            "result": "En análisis molecular",
+            "ct": "Pendiente",
+            "load": "En cola"
+          },
+          {
+            "name": "Dirofilaria immitis, D. striata, D. repens y Brugia pahangi",
+            "isPositive": false,
+            "result": "En análisis molecular",
+            "ct": "Pendiente",
+            "load": "En cola"
+          },
+          {
+            "name": "Ehrlichia spp",
+            "isPositive": false,
+            "result": "En análisis molecular",
+            "ct": "Pendiente",
+            "load": "En cola"
+          },
+          {
+            "name": "Hepatozoon spp",
+            "isPositive": false,
+            "result": "En análisis molecular",
+            "ct": "Pendiente",
+            "load": "En cola"
+          },
+          {
+            "name": "Leptospira spp",
+            "isPositive": false,
+            "result": "En análisis molecular",
+            "ct": "Pendiente",
+            "load": "En cola"
+          },
+          {
+            "name": "Mycoplasma spp",
+            "isPositive": false,
+            "result": "En análisis molecular",
+            "ct": "Pendiente",
+            "load": "En cola"
+          },
+          {
+            "name": "Parvovirus canino",
+            "isPositive": false,
+            "result": "En análisis molecular",
+            "ct": "Pendiente",
+            "load": "En cola"
+          },
+          {
+            "name": "Rickettsia spp",
+            "isPositive": false,
+            "result": "En análisis molecular",
+            "ct": "Pendiente",
+            "load": "En cola"
+          },
+          {
+            "name": "Toxoplasma gondii",
+            "isPositive": false,
+            "result": "En análisis molecular",
+            "ct": "Pendiente",
+            "load": "En cola"
+          },
+          {
+            "name": "Virus de Distemper canino",
+            "isPositive": false,
+            "result": "En análisis molecular",
+            "ct": "Pendiente",
+            "load": "En cola"
+          }
+        ],
+        "reportUrl": "#"
+      }
+    ],
+    "activeExamOrder": {
+      "id": "SOL-20261201-162946-YWFS",
+      "examCode": "SOL-20261201-162946-YWFS",
+      "solicitudCodigo": "SOL-20261201-162946-YWFS",
+      "keaRecordId": "5553b15b-edce-11f1-add6-8a0210cf10dd",
+      "keaInstanceId": "5553b15b-edce-11f1-add6-8a0210cf10dd",
+      "workflowStarted": true,
+      "testName": "CANI-360",
+      "category": "Biología Molecular Cuantitativa (qPCR)",
+      "requestCategory": "qpcr",
+      "sampleType": "Sangre total con EDTA (2 ml), Orina estéril (3-5 ml), Materia fecal y/o LCR",
+      "priority": "Normal (24-48h)",
+      "requestedBy": "Isabela Cuartas",
+      "doctor": "Isabela Cuartas",
+      "laboratory": "VetLab Central - Unidad de Genómica",
+      "targets": "Anaplasma spp, Babesia spp, Bartonella spp, Coronavirus canino, Dirofilaria immitis, D. striata, D. repens y Brugia pahangi, Ehrlichia spp, Hepatozoon spp, Leptospira spp, Mycoplasma spp, Parvovirus canino, Rickettsia spp, Toxoplasma gondii, Virus de Distemper canino",
+      "syndromes": [
+        "Cardiopulmonar & Endovascular",
+        "Síndrome Digestivo-Hepático",
+        "Síndrome Nefrológico"
+      ],
+      "findings": [
+        "Arritmias",
+        "Tos",
+        "Disnea",
+        "Soplo",
+        "Diarrea",
+        "Fiebre intermitente",
+        "Decaimiento",
+        "Anorexia",
+        "Vómito",
+        "Hematuria"
+      ],
+      "totalPrice": "$0",
+      "examType": "nuevo",
+      "previousExamCode": null,
+      "replacementCount": 0,
+      "additionalCost": 0,
+      "cuadroHematico": {
+        "hasPreviousClinicalExam": true,
+        "clinicalRiskDisclaimerAccepted": null,
+        "hasCuadroHematico": true,
+        "file": null,
+        "fileName": "Captura de pantalla 2026-12-01 103546.png",
+        "fileSize": "",
+        "hematocrito": "25",
+        "hemoglobina": "8.2",
+        "leucocitos": "19000",
+        "plaquetas": "10000",
+        "observaciones": ""
+      },
+      "historiaClinica": {
+        "hasHistoriaClinica": true,
+        "file": null,
+        "fileName": "Captura de pantalla 2026-11-27 141420.png",
+        "fileSize": "",
+        "notes": ""
+      },
+      "sampleCollectionDate": "2026-11-29",
+      "sampleCollectionTime": "16:29",
+      "consultationType": "Consulta",
+      "generalCondition": "Estable",
+      "requestedAt": "1/12/2026 - 16:29",
+      "currentStep": 0,
+      "steps": [
+        {
+          "label": "Solicitud creada",
+          "desc": "Orden médica generada en clínica",
+          "date": "1/12/2026 - 16:29",
+          "completed": true
+        },
+        {
+          "label": "Muestra recibida",
+          "desc": "Recepción y código de barras en laboratorio",
+          "date": "Pendiente",
+          "completed": false
+        },
+        {
+          "label": "En análisis qPCR",
+          "desc": "Extracción de ácidos nucleicos y amplificación en termociclador",
+          "date": "Pendiente",
+          "completed": false
+        },
+        {
+          "label": "Resultado enviado",
+          "desc": "Informe emitido y disponible para descarga",
+          "date": "Pendiente",
+          "completed": false
+        }
+      ],
+      "keaEstado": "Orden creada",
+      "keaVisibleStatus": "Solicitud creada",
+      "isCancelled": false,
+      "keaCodigoMuestra": null
+    },
+    "createdAt": "2026-12-01T19:49:57.890Z",
+    "fullName": "Dorilocos Rua",
+    "otherSpecies": "",
+    "age": "1 año, 6 meses",
+    "microchip": "Sin microchip",
+    "source": "Kea Tools DB",
+    "clinicalExams": [],
+    "microbiotaExams": [],
+    "documents": [],
+    "clinicalDocuments": [],
+    "auditHistory": [],
+    "historiaClinica": {
+      "hasHistoriaClinica": true,
+      "file": null,
+      "fileName": "Captura de pantalla 2026-11-27 141420.png",
+      "fileSize": "",
+      "notes": ""
+    },
+    "sampleStatus": "Solicitud creada",
+    "lastKeaStatus": "activo"
+  },
+  {
+    "id": "PAC-037508-901",
+    "keaRecordId": 45,
+    "name": "cachito",
+    "lastName": "Hernandez",
+    "fullName": "cachito Hernandez",
+    "avatar": "🐕",
+    "species": "Canino",
+    "otherSpecies": "",
+    "breed": "Pastor Alemán",
+    "sex": "Hembra",
+    "birthDate": "2024-06-11",
+    "age": "2 años, 6 meses",
+    "weight": "40 kg",
+    "clinicNit": "123456789",
+    "nit": "123456789",
+    "clinicId": "kea-vet-123456789",
+    "sedeId": "sede-principal-80",
+    "sedeNombre": "Sede Principal - Calle 80",
+    "codigoSedeNit": "#nit-123456789",
+    "microchip": "Sin microchip",
+    "owner": {
+      "name": "Karla Hernandez",
+      "firstName": "Karla",
+      "lastName": "Hernandez",
+      "phone": "321012547",
+      "email": "karlahernandez@gmail.com",
+      "city": "Manizales",
+      "department": "Caldas",
+      "address": "Cra 15 # 85-30",
+      "documentType": "CC",
+      "documentNumber": "1204456854",
+      "stratum": 3,
+      "hasVetPlus": false,
+      "vetPlusCode": "",
+      "code": "PROP-1204456854"
+    },
+    "riskFactors": {
+      "habitat": "Exterior",
+      "recentTravel": false,
+      "lastVisitedCountry": "Ninguno",
+      "livesWithOtherAnimals": false,
+      "ruralAccess": false,
+      "housingArea": "Urbana",
+      "housingType": "Apartamento",
+      "otherHousingType": "",
+      "cohabitingSpecies": [],
+      "recentTravelDetails": "",
+      "parasiteExposure": false,
+      "outdoorWater": false,
+      "coastalRescue": false,
+      "coastalRescueLocation": "",
+      "otherRiskFactors": ""
+    },
+    "medicalAdmission": {
+      "isAsymptomatic": true,
+      "symptoms": [],
+      "bodyCondition": "3/5",
+      "generalCondition": "Estable",
+      "physicalFindings": "Condición corporal 3/5, Estable.",
+      "cuadroHematico": {
+        "hasPreviousClinicalExam": true,
+        "clinicalRiskDisclaimerAccepted": null,
+        "hasCuadroHematico": false,
+        "file": null,
+        "fileName": "",
+        "fileSize": "",
+        "hematocrito": "",
+        "hemoglobina": "",
+        "leucocitos": "",
+        "plaquetas": "",
+        "observaciones": ""
+      },
+      "historiaClinica": {
+        "hasHistoriaClinica": false,
+        "file": null,
+        "fileName": "",
+        "fileSize": "",
+        "notes": ""
+      }
+    },
+    "status": "activo",
+    "isSterilized": true,
+    "hasAllergies": false,
+    "allergies": "",
+    "attendingVet": "Dr. Alejandro Morales",
+    "lastVisit": "2/12/2026",
+    "source": "Kea Tools DB",
+    "healthMetrics": {
+      "weightHistory": [
+        {
+          "date": "30/11/2026",
+          "weight": "40 kg"
+        }
+      ],
+      "vitalSignsHistory": [],
+      "vitalSigns": {
+        "heartRate": "No registrada",
+        "temperature": "No registrada",
+        "respiratoryRate": "No registrada",
+        "mucosa": "No registrada"
+      }
+    },
+    "activeExamOrder": {
+      "id": "SOL-20261130-154238-GQBX",
+      "examCode": "SOL-20261130-154238-GQBX",
+      "solicitudCodigo": "SOL-20261201-094315-EKJU",
+      "keaRecordId": 89,
+      "testName": "VECTOR PLUS",
+      "category": "Biología Molecular Cuantitativa (qPCR)",
+      "requestCategory": "qpcr",
+      "sampleType": "Sangre total con EDTA (2 ml), Orina estéril (3-5 ml)",
+      "priority": "Normal (24-48h)",
+      "requestedBy": "Isabela Cuartas",
+      "doctor": "Isabela Cuartas",
+      "laboratory": "VetLab Central - Unidad de Genómica",
+      "targets": "Anaplasma spp, Babesia spp, Bartonella spp, Dirofilaria immitis, D. striata, D. repens y Brugia pahangi, Ehrlichia spp, Hepatozoon spp, Mycoplasma spp, Rickettsia spp, Toxoplasma gondii, Wolbachia spp",
+      "syndromes": [
+        "Síndrome Nefrológico",
+        "Dermatológico / Cutáneo (Piel)",
+        "Infeccioso General / Fiebre"
+      ],
+      "findings": [
+        "Proteinuria",
+        "Hipertensión renal",
+        "Vasculitis cutánea",
+        "Equimosis",
+        "Pápulas / Costras",
+        "Edema subcutáneo",
+        "Lesiones cutáneas",
+        "Hematuria",
+        "Letargia urémica",
+        "Prurito",
+        "Anorexia",
+        "Decaimiento",
+        "Vómito"
+      ],
+      "totalPrice": "$234.000",
+      "examType": "nuevo",
+      "previousExamCode": null,
+      "replacementCount": 0,
+      "additionalCost": 0,
+      "cuadroHematico": {
+        "hasPreviousClinicalExam": true,
+        "clinicalRiskDisclaimerAccepted": null,
+        "hasCuadroHematico": false,
+        "file": null,
+        "fileName": "",
+        "fileSize": "",
+        "hematocrito": "",
+        "hemoglobina": "",
+        "leucocitos": "",
+        "plaquetas": "",
+        "observaciones": ""
+      },
+      "historiaClinica": {
+        "hasHistoriaClinica": false,
+        "file": null,
+        "fileName": "",
+        "fileSize": "",
+        "notes": ""
+      },
+      "requestedAt": "30/11/2026 - 15:42",
+      "currentStep": 0,
+      "steps": [
+        {
+          "label": "Solicitud creada",
+          "desc": "Orden médica generada en clínica",
+          "date": "30/11/2026 - 15:42",
+          "completed": true
+        },
+        {
+          "label": "Muestra recibida",
+          "desc": "Recepción y código de barras en laboratorio",
+          "date": "Pendiente",
+          "completed": false
+        },
+        {
+          "label": "En análisis qPCR",
+          "desc": "Extracción de ácidos nucleicos y amplificación en termociclador",
+          "date": "Pendiente",
+          "completed": false
+        },
+        {
+          "label": "Resultado enviado",
+          "desc": "Informe emitido y disponible para descarga",
+          "date": "Pendiente",
+          "completed": false
+        }
+      ],
+      "keaEstado": "Orden creada",
+      "keaVisibleStatus": "Solicitud creada",
+      "isCancelled": false,
+      "keaCodigoMuestra": null
+    },
+    "consultations": [],
+    "qpcrExams": [
+      {
+        "id": "SOL-20261130-154238-GQBX",
+        "examCode": "SOL-20261130-154238-GQBX",
+        "orderId": "SOL-20261130-154238-GQBX",
+        "testName": "VECTOR PLUS",
+        "category": "qpcr",
+        "requestCategory": "qpcr",
+        "date": "30/11/2026",
+        "requestedAt": "30/11/2026 - 15:42",
+        "receivedAt": "Pendiente (en recepción)",
+        "status": "Solicitud creada",
+        "sampleType": "Sangre total con EDTA (2 ml), Orina estéril (3-5 ml)",
+        "doctor": "Isabela Cuartas",
+        "requestedBy": "Isabela Cuartas",
+        "resultSummary": "En cola de procesamiento molecular",
+        "methodology": "qPCR TaqMan multiplex en tiempo real",
+        "agents": [
+          {
+            "name": "Anaplasma spp",
+            "isPositive": false,
+            "result": "En análisis molecular",
+            "ct": "Pendiente",
+            "load": "En cola"
+          },
+          {
+            "name": "Babesia spp",
+            "isPositive": false,
+            "result": "En análisis molecular",
+            "ct": "Pendiente",
+            "load": "En cola"
+          },
+          {
+            "name": "Bartonella spp",
+            "isPositive": false,
+            "result": "En análisis molecular",
+            "ct": "Pendiente",
+            "load": "En cola"
+          },
+          {
+            "name": "Dirofilaria immitis, D. striata, D. repens y Brugia pahangi",
+            "isPositive": false,
+            "result": "En análisis molecular",
+            "ct": "Pendiente",
+            "load": "En cola"
+          },
+          {
+            "name": "Ehrlichia spp",
+            "isPositive": false,
+            "result": "En análisis molecular",
+            "ct": "Pendiente",
+            "load": "En cola"
+          },
+          {
+            "name": "Hepatozoon spp",
+            "isPositive": false,
+            "result": "En análisis molecular",
+            "ct": "Pendiente",
+            "load": "En cola"
+          },
+          {
+            "name": "Mycoplasma spp",
+            "isPositive": false,
+            "result": "En análisis molecular",
+            "ct": "Pendiente",
+            "load": "En cola"
+          },
+          {
+            "name": "Rickettsia spp",
+            "isPositive": false,
+            "result": "En análisis molecular",
+            "ct": "Pendiente",
+            "load": "En cola"
+          },
+          {
+            "name": "Toxoplasma gondii",
+            "isPositive": false,
+            "result": "En análisis molecular",
+            "ct": "Pendiente",
+            "load": "En cola"
+          },
+          {
+            "name": "Wolbachia spp",
+            "isPositive": false,
+            "result": "En análisis molecular",
+            "ct": "Pendiente",
+            "load": "En cola"
+          }
+        ],
+        "reportUrl": "#"
+      }
+    ],
+    "clinicalExams": [],
+    "microbiotaExams": [],
+    "documents": [],
+    "clinicalDocuments": [],
+    "auditHistory": [],
+    "cuadroHematico": {
+      "hasPreviousClinicalExam": true,
+      "clinicalRiskDisclaimerAccepted": null,
+      "hasCuadroHematico": false,
+      "file": null,
+      "fileName": "",
+      "fileSize": "",
+      "hematocrito": "",
+      "hemoglobina": "",
+      "leucocitos": "",
+      "plaquetas": "",
+      "observaciones": ""
+    },
+    "historiaClinica": {
+      "hasHistoriaClinica": false,
+      "file": null,
+      "fileName": "",
+      "fileSize": "",
+      "notes": ""
+    },
+    "sampleStatus": "Solicitud creada",
+    "lastKeaStatus": "activo"
+  },
+  {
+    "id": "PAC-633679-912",
+    "keaRecordId": 44,
+    "name": "Toby",
+    "lastName": "Gomez",
+    "fullName": "Toby Gomez",
+    "avatar": "🐕",
+    "species": "Canino",
+    "otherSpecies": "",
+    "breed": "Beagle",
+    "sex": "Macho",
+    "birthDate": "2023-05-10",
+    "age": "3 años, 7 meses",
+    "weight": "11 kg",
+    "clinicNit": "900000001",
+    "nit": "900000001",
+    "clinicId": "kea-vet-900000001",
+    "sedeId": "sede-principal-80",
+    "sedeNombre": "Sede Principal - Calle 80",
+    "codigoSedeNit": "#nit-900000001",
+    "microchip": "Sin microchip",
+    "owner": {
+      "name": "Carlos Mario Gomez Sanchez",
+      "firstName": "Carlos Mario",
+      "lastName": "Gomez Sanchez",
+      "phone": "3157894561",
+      "email": "carlos.mario@example.com",
+      "city": "Medellín",
+      "department": "Antioquia",
+      "address": "Calle 10 # 43-20",
+      "documentType": "CC",
+      "documentNumber": "10237870",
+      "stratum": 3,
+      "hasVetPlus": false,
+      "vetPlusCode": "",
+      "code": "PROP-10237870"
+    },
+    "riskFactors": {
+      "habitat": "",
+      "recentTravel": false,
+      "lastVisitedCountry": "Ninguno",
+      "livesWithOtherAnimals": null,
+      "ruralAccess": false
+    },
+    "medicalAdmission": {
+      "isAsymptomatic": false,
+      "symptoms": [],
+      "bodyCondition": "3/5",
+      "generalCondition": "Estable",
+      "physicalFindings": "Condición corporal 3/5, Estable.",
+      "cuadroHematico": null,
+      "historiaClinica": null
+    },
+    "status": "activo",
+    "isSterilized": false,
+    "hasAllergies": false,
+    "allergies": "",
+    "attendingVet": "Dr. Alejandro Morales",
+    "lastVisit": "2/12/2026",
+    "source": "Kea Tools DB",
+    "healthMetrics": {
+      "weightHistory": [
+        {
+          "date": "30/11/2026",
+          "weight": "11 kg"
+        }
+      ],
+      "vitalSignsHistory": [],
+      "vitalSigns": {
+        "heartRate": "No registrada",
+        "temperature": "No registrada",
+        "respiratoryRate": "No registrada",
+        "mucosa": "No registrada"
+      }
+    },
+    "activeExamOrder": null,
+    "consultations": [],
+    "qpcrExams": [],
+    "clinicalExams": [],
+    "microbiotaExams": [],
+    "documents": [],
+    "clinicalDocuments": [],
+    "auditHistory": [],
+    "lastKeaStatus": "activo"
+  },
+  {
+    "id": "PAC-299055-385",
+    "keaRecordId": 43,
+    "name": "Cascade",
+    "lastName": "Test 4",
+    "fullName": "Cascade Test 4",
+    "avatar": "🐕",
+    "species": "Canino",
+    "otherSpecies": "",
+    "breed": "Mestizo",
+    "sex": "Macho",
+    "birthDate": "2024-01-01",
+    "age": "2 años, 12 meses",
+    "weight": "10 kg",
+    "clinicNit": "900000001",
+    "nit": "900000001",
+    "clinicId": "kea-vet-900000001",
+    "sedeId": "sede-principal-80",
+    "sedeNombre": "Sede Principal - Calle 80",
+    "codigoSedeNit": "#nit-900000001",
+    "microchip": "Sin microchip",
+    "owner": {
+      "name": "Propietario PRUEBA Uno PRUEBA",
+      "firstName": "Propietario PRUEBA Uno",
+      "lastName": "PRUEBA",
+      "phone": "3054726080",
+      "email": "mateoorozco@kea.tools",
+      "city": "Medellín",
+      "department": "Antioquia",
+      "address": "",
+      "documentType": "CC",
+      "documentNumber": "1000000001",
+      "stratum": "3",
+      "hasVetPlus": false,
+      "vetPlusCode": "",
+      "code": "PROP-PRUEBA-01"
+    },
+    "riskFactors": {
+      "habitat": "",
+      "recentTravel": false,
+      "lastVisitedCountry": "Ninguno",
+      "livesWithOtherAnimals": null,
+      "ruralAccess": false
+    },
+    "medicalAdmission": {
+      "isAsymptomatic": false,
+      "symptoms": [],
+      "bodyCondition": "3/5",
+      "generalCondition": "Estable",
+      "physicalFindings": "Condición corporal 3/5, Estable.",
+      "cuadroHematico": null,
+      "historiaClinica": null
+    },
+    "status": "activo",
+    "isSterilized": false,
+    "hasAllergies": false,
+    "allergies": "",
+    "attendingVet": "Dr. Alejandro Morales",
+    "lastVisit": "2/12/2026",
+    "source": "Kea Tools DB",
+    "healthMetrics": {
+      "weightHistory": [
+        {
+          "date": "30/11/2026",
+          "weight": "10 kg"
+        }
+      ],
+      "vitalSignsHistory": [],
+      "vitalSigns": {
+        "heartRate": "No registrada",
+        "temperature": "No registrada",
+        "respiratoryRate": "No registrada",
+        "mucosa": "No registrada"
+      }
+    },
+    "activeExamOrder": null,
+    "consultations": [],
+    "qpcrExams": [],
+    "clinicalExams": [],
+    "microbiotaExams": [],
+    "documents": [],
+    "clinicalDocuments": [],
+    "auditHistory": [],
+    "lastKeaStatus": "activo"
+  },
+  {
+    "id": "PAC-116059-460",
+    "keaRecordId": 42,
+    "name": "Maxi",
+    "lastName": "",
+    "fullName": "Maxi",
+    "avatar": "🐕",
+    "species": "Canino",
+    "otherSpecies": "",
+    "breed": "Golden Retriever",
+    "sex": "Macho",
+    "birthDate": "2024-02-15",
+    "age": "2 años, 10 meses",
+    "weight": "14 kg",
+    "clinicNit": "900000001",
+    "nit": "900000001",
+    "clinicId": "kea-vet-900000001",
+    "sedeId": "sede-principal-80",
+    "sedeNombre": "Sede Principal - Calle 80",
+    "codigoSedeNit": "#nit-900000001",
+    "microchip": "Sin microchip",
+    "owner": {
+      "name": "Laura Restrepo",
+      "firstName": "Laura",
+      "lastName": "Restrepo",
+      "phone": "3129876543",
+      "email": "laura.restrepo@test.com",
+      "city": "Bogotá",
+      "department": "Bogotá D.C.",
+      "address": "",
+      "documentType": "CC",
+      "documentNumber": "10999508",
+      "stratum": "3",
+      "hasVetPlus": false,
+      "vetPlusCode": "",
+      "code": "PROP-10999508"
+    },
+    "riskFactors": {
+      "habitat": "",
+      "recentTravel": false,
+      "lastVisitedCountry": "Ninguno",
+      "livesWithOtherAnimals": null,
+      "ruralAccess": false
+    },
+    "medicalAdmission": {
+      "isAsymptomatic": false,
+      "symptoms": [],
+      "bodyCondition": "3/5",
+      "generalCondition": "Estable",
+      "physicalFindings": "Condición corporal 3/5, Estable.",
+      "cuadroHematico": null,
+      "historiaClinica": null
+    },
+    "status": "activo",
+    "isSterilized": false,
+    "hasAllergies": false,
+    "allergies": "",
+    "attendingVet": "Dr. Alejandro Morales",
+    "lastVisit": "2/12/2026",
+    "source": "Kea Tools DB",
+    "healthMetrics": {
+      "weightHistory": [
+        {
+          "date": "30/11/2026",
+          "weight": "14 kg"
+        }
+      ],
+      "vitalSignsHistory": [],
+      "vitalSigns": {
+        "heartRate": "No registrada",
+        "temperature": "No registrada",
+        "respiratoryRate": "No registrada",
+        "mucosa": "No registrada"
+      }
+    },
+    "activeExamOrder": null,
+    "consultations": [],
+    "qpcrExams": [],
+    "clinicalExams": [],
+    "microbiotaExams": [],
+    "documents": [],
+    "clinicalDocuments": [],
+    "auditHistory": [],
+    "lastKeaStatus": "activo"
+  },
+  {
+    "id": "PAC-T693067",
+    "keaRecordId": 41,
+    "name": "Rocky",
+    "lastName": "Test Extra",
+    "fullName": "Rocky Test Extra",
+    "avatar": "🐕",
+    "species": "Canino",
+    "otherSpecies": "",
+    "breed": "Labrador",
+    "sex": "Macho",
+    "birthDate": "2023-01-01",
+    "age": "3 años, 12 meses",
+    "weight": "12 kg",
+    "clinicNit": "900000001",
+    "nit": "900000001",
+    "clinicId": "kea-vet-900000001",
+    "sedeId": "sede-principal-80",
+    "sedeNombre": "Sede Principal - Calle 80",
+    "codigoSedeNit": "#nit-900000001",
+    "microchip": "Sin microchip",
+    "owner": {
+      "name": "Carlos Perez",
+      "firstName": "Carlos",
+      "lastName": "Perez",
+      "phone": "3101234567",
+      "email": "carlos@ejemplo.com",
+      "city": "Bogotá",
+      "department": "Bogotá D.C.",
+      "address": "Calle 123 # 45-67",
+      "documentType": "CC",
+      "documentNumber": "693067",
+      "stratum": 3,
+      "hasVetPlus": false,
+      "vetPlusCode": "",
+      "code": "PROP-693067"
+    },
+    "riskFactors": {
+      "habitat": "",
+      "recentTravel": false,
+      "lastVisitedCountry": "Ninguno",
+      "livesWithOtherAnimals": null,
+      "ruralAccess": false
+    },
+    "medicalAdmission": {
+      "isAsymptomatic": false,
+      "symptoms": [
+        "Fiebre, decaimiento"
+      ],
+      "bodyCondition": "3/5",
+      "generalCondition": "Estable",
+      "physicalFindings": "Condición corporal 3/5, Estable.",
+      "cuadroHematico": null,
+      "historiaClinica": null
+    },
+    "status": "activo",
+    "isSterilized": false,
+    "hasAllergies": false,
+    "allergies": "",
+    "attendingVet": "Dr. Alejandro Morales",
+    "lastVisit": "2/12/2026",
+    "source": "Kea Tools DB",
+    "healthMetrics": {
+      "weightHistory": [
+        {
+          "date": "30/11/2026",
+          "weight": "12 kg"
+        }
+      ],
+      "vitalSignsHistory": [],
+      "vitalSigns": {
+        "heartRate": "No registrada",
+        "temperature": "No registrada",
+        "respiratoryRate": "No registrada",
+        "mucosa": "No registrada"
+      }
+    },
+    "activeExamOrder": null,
+    "consultations": [],
+    "qpcrExams": [],
+    "clinicalExams": [],
+    "microbiotaExams": [],
+    "documents": [],
+    "clinicalDocuments": [],
+    "auditHistory": [],
+    "lastKeaStatus": "activo"
+  },
+  {
+    "id": "PAC-T758341",
+    "keaRecordId": 40,
+    "name": "Rocky",
+    "lastName": "Test",
+    "fullName": "Rocky Test",
+    "avatar": "🐕",
+    "species": "Canino",
+    "otherSpecies": "",
+    "breed": "Labrador",
+    "sex": "Macho",
+    "birthDate": "2023-01-01",
+    "age": "3 años, 12 meses",
+    "weight": "12 kg",
+    "clinicNit": "900000001",
+    "nit": "900000001",
+    "clinicId": "kea-vet-900000001",
+    "sedeId": "sede-principal-80",
+    "sedeNombre": "Sede Principal - Calle 80",
+    "codigoSedeNit": "#nit-900000001",
+    "microchip": "Sin microchip",
+    "owner": {
+      "name": "Carlos Actualizado Perez",
+      "firstName": "Carlos Actualizado",
+      "lastName": "Perez",
+      "phone": "3101234567",
+      "email": "carlos@ejemplo.com",
+      "city": "Bogotá",
+      "department": "Bogotá D.C.",
+      "address": "",
+      "documentType": "CC",
+      "documentNumber": "758341",
+      "stratum": "3",
+      "hasVetPlus": false,
+      "vetPlusCode": "",
+      "code": "PROP-758341"
+    },
+    "riskFactors": {
+      "habitat": "",
+      "recentTravel": false,
+      "lastVisitedCountry": "Ninguno",
+      "livesWithOtherAnimals": null,
+      "ruralAccess": false
+    },
+    "medicalAdmission": {
+      "isAsymptomatic": false,
+      "symptoms": [],
+      "bodyCondition": "3/5",
+      "generalCondition": "Estable",
+      "physicalFindings": "Condición corporal 3/5, Estable.",
+      "cuadroHematico": null,
+      "historiaClinica": null
+    },
+    "status": "activo",
+    "isSterilized": false,
+    "hasAllergies": false,
+    "allergies": "",
+    "attendingVet": "Dr. Alejandro Morales",
+    "lastVisit": "2/12/2026",
+    "source": "Kea Tools DB",
+    "healthMetrics": {
+      "weightHistory": [
+        {
+          "date": "30/11/2026",
+          "weight": "12 kg"
+        }
+      ],
+      "vitalSignsHistory": [],
+      "vitalSigns": {
+        "heartRate": "No registrada",
+        "temperature": "No registrada",
+        "respiratoryRate": "No registrada",
+        "mucosa": "No registrada"
+      }
+    },
+    "activeExamOrder": null,
+    "consultations": [],
+    "qpcrExams": [],
+    "clinicalExams": [],
+    "microbiotaExams": [],
+    "documents": [],
+    "clinicalDocuments": [],
+    "auditHistory": [],
+    "lastKeaStatus": "activo"
+  },
+  {
+    "id": "PAC-TEST-5694",
+    "keaRecordId": 38,
+    "name": "Prueba",
+    "lastName": "User 1 Gomez",
+    "fullName": "Prueba User 1 Gomez",
+    "avatar": "🐕",
+    "species": "Canino",
+    "otherSpecies": "",
+    "breed": "Labrador",
+    "sex": "Macho",
+    "birthDate": "2023-05-10",
+    "age": "3 años, 7 meses",
+    "weight": "25 kg",
+    "clinicNit": "900000001",
+    "nit": "900000001",
+    "clinicId": "kea-vet-900000001",
+    "sedeId": "sede-principal-80",
+    "sedeNombre": "Sede Principal - Calle 80",
+    "codigoSedeNit": "#nit-900000001",
+    "microchip": "Sin microchip",
+    "owner": {
+      "name": "Laura Gomez",
+      "firstName": "Laura",
+      "lastName": "Gomez",
+      "phone": "3123459999",
+      "email": "laura@example.com",
+      "city": "Bogotá",
+      "department": "Bogotá D.C.",
+      "address": "Cra 15 # 85-30",
+      "documentType": "CC",
+      "documentNumber": "1098765432",
+      "stratum": 4,
+      "hasVetPlus": false,
+      "vetPlusCode": "",
+      "code": "PROP-1098765432"
+    },
+    "riskFactors": {
+      "habitat": "",
+      "recentTravel": false,
+      "lastVisitedCountry": "Ninguno",
+      "livesWithOtherAnimals": null,
+      "ruralAccess": false
+    },
+    "medicalAdmission": {
+      "isAsymptomatic": true,
+      "symptoms": [],
+      "bodyCondition": "3/5",
+      "generalCondition": "Estable",
+      "physicalFindings": "Condición corporal 3/5, Estable.",
+      "cuadroHematico": null,
+      "historiaClinica": null
+    },
+    "status": "activo",
+    "isSterilized": false,
+    "hasAllergies": false,
+    "allergies": "",
+    "attendingVet": "Dr. Alejandro Morales",
+    "lastVisit": "2/12/2026",
+    "source": "Kea Tools DB",
+    "healthMetrics": {
+      "weightHistory": [
+        {
+          "date": "30/11/2026",
+          "weight": "25 kg"
+        }
+      ],
+      "vitalSignsHistory": [],
+      "vitalSigns": {
+        "heartRate": "No registrada",
+        "temperature": "No registrada",
+        "respiratoryRate": "No registrada",
+        "mucosa": "No registrada"
+      }
+    },
+    "activeExamOrder": null,
+    "consultations": [],
+    "qpcrExams": [],
+    "clinicalExams": [],
+    "microbiotaExams": [],
+    "documents": [],
+    "clinicalDocuments": [],
+    "auditHistory": [],
+    "lastKeaStatus": "activo"
+  },
+  {
+    "id": "PAC-TEST-9626",
+    "keaRecordId": 37,
+    "name": "Pelusa",
+    "lastName": "Test 9626",
+    "fullName": "Pelusa Test 9626",
+    "avatar": "🐕",
+    "species": "Canino",
+    "otherSpecies": "",
+    "breed": "Poodle",
+    "sex": "Macho",
+    "birthDate": "2024-01-01",
+    "age": "2 años, 12 meses",
+    "weight": "6.5 kg",
+    "clinicNit": "900000001",
+    "nit": "900000001",
+    "clinicId": "kea-vet-900000001",
+    "sedeId": "sede-principal-80",
+    "sedeNombre": "Sede Principal - Calle 80",
+    "codigoSedeNit": "#nit-900000001",
+    "microchip": "9810200001",
+    "owner": {
+      "name": "Tutor Test Prueba",
+      "firstName": "Tutor Test",
+      "lastName": "Prueba",
+      "phone": "3101234567",
+      "email": "tutor.test@correo.com",
+      "city": "Bogotá",
+      "department": "Bogotá D.C.",
+      "address": "Calle 100 # 15-20",
+      "documentType": "CC",
+      "documentNumber": "10009626",
+      "stratum": 3,
+      "hasVetPlus": false,
+      "vetPlusCode": "",
+      "code": "PROP-TEST-9626"
+    },
+    "riskFactors": {
+      "habitat": "",
+      "recentTravel": false,
+      "lastVisitedCountry": "Ninguno",
+      "livesWithOtherAnimals": null,
+      "ruralAccess": false
+    },
+    "medicalAdmission": {
+      "isAsymptomatic": false,
+      "symptoms": [
+        "Fiebre, Letargia"
+      ],
+      "bodyCondition": "3/5",
+      "generalCondition": "Estable",
+      "physicalFindings": "Condición corporal 3/5, Estable.",
+      "cuadroHematico": null,
+      "historiaClinica": null
+    },
+    "status": "activo",
+    "isSterilized": false,
+    "hasAllergies": false,
+    "allergies": "",
+    "attendingVet": "Dr. Alejandro Morales",
+    "lastVisit": "2/12/2026",
+    "source": "Kea Tools DB",
+    "healthMetrics": {
+      "weightHistory": [
+        {
+          "date": "30/11/2026",
+          "weight": "6.5 kg"
+        }
+      ],
+      "vitalSignsHistory": [],
+      "vitalSigns": {
+        "heartRate": "No registrada",
+        "temperature": "No registrada",
+        "respiratoryRate": "No registrada",
+        "mucosa": "No registrada"
+      }
+    },
+    "activeExamOrder": null,
+    "consultations": [],
+    "qpcrExams": [],
+    "clinicalExams": [],
+    "microbiotaExams": [],
+    "documents": [],
+    "clinicalDocuments": [],
+    "auditHistory": [],
+    "lastKeaStatus": "activo"
+  },
+  {
+    "id": "PAC-542136",
+    "keaRecordId": 36,
+    "name": "Mote",
+    "lastName": "Gonzales",
+    "fullName": "Mote Gonzales",
+    "avatar": "🐕",
+    "species": "Canino",
+    "otherSpecies": "",
+    "breed": "Bulldog Francés",
+    "sex": "Macho",
+    "birthDate": "2025-06-09",
+    "age": "1 año, 6 meses",
+    "weight": "4.5 kg",
+    "clinicNit": "123456789",
+    "nit": "123456789",
+    "clinicId": "kea-vet-123456789",
+    "sedeId": "sede-principal-80",
+    "sedeNombre": "Sede Principal - Calle 80",
+    "codigoSedeNit": "#nit-123456789",
+    "microchip": "Sin microchip",
+    "owner": {
+      "name": "Propietario PRUEBA Uno PRUEBA",
+      "firstName": "Propietario PRUEBA Uno",
+      "lastName": "PRUEBA",
+      "phone": "3054726080",
+      "email": "mateoorozco@kea.tools",
+      "city": "Medellín",
+      "department": "Antioquia",
+      "address": "",
+      "documentType": "CC",
+      "documentNumber": "1000000001",
+      "stratum": "3",
+      "hasVetPlus": false,
+      "vetPlusCode": "",
+      "code": "PROP-PRUEBA-01"
+    },
+    "riskFactors": {
+      "habitat": "Exterior",
+      "recentTravel": false,
+      "lastVisitedCountry": "Ninguno",
+      "livesWithOtherAnimals": false,
+      "ruralAccess": false,
+      "housingArea": "Urbana",
+      "housingType": "Casa cerrada (sin patio)",
+      "otherHousingType": "",
+      "cohabitingSpecies": [],
+      "recentTravelDetails": "",
+      "parasiteExposure": false,
+      "outdoorWater": false,
+      "coastalRescue": false,
+      "coastalRescueLocation": "",
+      "otherRiskFactors": ""
+    },
+    "medicalAdmission": {
+      "isAsymptomatic": true,
+      "symptoms": [],
+      "bodyCondition": "3/5",
+      "generalCondition": "Estable",
+      "physicalFindings": "Condición corporal 3/5, Estable.",
+      "cuadroHematico": {
+        "hasPreviousClinicalExam": true,
+        "clinicalRiskDisclaimerAccepted": null,
+        "hasCuadroHematico": false,
+        "file": null,
+        "fileName": "",
+        "fileSize": "",
+        "hematocrito": "",
+        "hemoglobina": "",
+        "leucocitos": "",
+        "plaquetas": "",
+        "observaciones": ""
+      },
+      "historiaClinica": {
+        "hasHistoriaClinica": false,
+        "file": null,
+        "fileName": "",
+        "fileSize": "",
+        "notes": ""
+      }
+    },
+    "status": "activo",
+    "isSterilized": true,
+    "hasAllergies": false,
+    "allergies": "",
+    "attendingVet": "Dr. Alejandro Morales",
+    "lastVisit": "2/12/2026",
+    "source": "Kea Tools DB",
+    "healthMetrics": {
+      "weightHistory": [
+        {
+          "date": "30/11/2026",
+          "weight": "4.5 kg"
+        }
+      ],
+      "vitalSignsHistory": [],
+      "vitalSigns": {
+        "heartRate": "No registrada",
+        "temperature": "No registrada",
+        "respiratoryRate": "No registrada",
+        "mucosa": "No registrada"
+      }
+    },
+    "activeExamOrder": {
+      "id": "SOL-20261201-095928-9B23",
+      "examCode": "SOL-20261201-095928-9B23",
+      "solicitudCodigo": "SOL-20261201-095928-9B23",
+      "keaRecordId": "cff21734-ed97-11f1-add6-8a0210cf10dd",
+      "keaInstanceId": "cff21734-ed97-11f1-add6-8a0210cf10dd",
+      "workflowStarted": true,
+      "testName": "VECTOR PLUS",
+      "category": "Biología Molecular Cuantitativa (qPCR)",
+      "requestCategory": "qpcr",
+      "sampleType": "Sangre total con EDTA (2 ml), Orina estéril (3-5 ml)",
+      "priority": "Normal (24-48h)",
+      "requestedBy": "Isabela Cuartas",
+      "doctor": "Isabela Cuartas",
+      "laboratory": "VetLab Central - Unidad de Genómica",
+      "targets": "Anaplasma spp, Babesia spp, Bartonella spp, Dirofilaria immitis, D. striata, D. repens y Brugia pahangi, Ehrlichia spp, Hepatozoon spp, Mycoplasma spp, Rickettsia spp, Toxoplasma gondii, Wolbachia spp",
+      "syndromes": [
+        "Cardiopulmonar & Endovascular",
+        "Síndrome Digestivo-Hepático",
+        "Dermatológico / Cutáneo (Piel)"
+      ],
+      "findings": [
+        "Arritmias",
+        "Tos",
+        "Disnea",
+        "Anorexia",
+        "Petequias",
+        "Vómito",
+        "Alopecia",
+        "Prurito",
+        "Decaimiento",
+        "Dermatitis",
+        "Ictericia",
+        "Soplo",
+        "Equimosis",
+        "Eritema",
+        "Diarrea"
+      ],
+      "totalPrice": "$234.000",
+      "examType": "nuevo",
+      "previousExamCode": null,
+      "replacementCount": 0,
+      "additionalCost": 0,
+      "cuadroHematico": {
+        "hasPreviousClinicalExam": true,
+        "clinicalRiskDisclaimerAccepted": null,
+        "hasCuadroHematico": false,
+        "file": null,
+        "fileName": "",
+        "fileSize": "",
+        "hematocrito": "",
+        "hemoglobina": "",
+        "leucocitos": "",
+        "plaquetas": "",
+        "observaciones": ""
+      },
+      "historiaClinica": {
+        "hasHistoriaClinica": false,
+        "file": null,
+        "fileName": "",
+        "fileSize": "",
+        "notes": ""
+      },
+      "requestedAt": "1/12/2026 - 09:59",
+      "currentStep": 0,
+      "steps": [
+        {
+          "label": "Solicitud creada",
+          "desc": "Orden médica generada en clínica",
+          "date": "1/12/2026 - 09:59",
+          "completed": true
+        },
+        {
+          "label": "Muestra recibida",
+          "desc": "Recepción y código de barras en laboratorio",
+          "date": "Pendiente",
+          "completed": false
+        },
+        {
+          "label": "En análisis qPCR",
+          "desc": "Extracción de ácidos nucleicos y amplificación en termociclador",
+          "date": "Pendiente",
+          "completed": false
+        },
+        {
+          "label": "Resultado enviado",
+          "desc": "Informe emitido y disponible para descarga",
+          "date": "Pendiente",
+          "completed": false
+        }
+      ],
+      "keaEstado": "Orden creada",
+      "keaVisibleStatus": "Solicitud creada",
+      "isCancelled": false,
+      "keaCodigoMuestra": null
+    },
+    "consultations": [],
+    "qpcrExams": [
+      {
+        "id": "SOL-20261201-095928-9B23",
+        "examCode": "SOL-20261201-095928-9B23",
+        "orderId": "SOL-20261201-095928-9B23",
+        "testName": "VECTOR PLUS",
+        "category": "qpcr",
+        "requestCategory": "qpcr",
+        "date": "1/12/2026",
+        "requestedAt": "1/12/2026 - 09:59",
+        "receivedAt": "Pendiente (en recepción)",
+        "status": "Solicitud creada",
+        "sampleType": "Sangre total con EDTA (2 ml), Orina estéril (3-5 ml)",
+        "doctor": "Isabela Cuartas",
+        "requestedBy": "Isabela Cuartas",
+        "resultSummary": "En cola de procesamiento molecular",
+        "methodology": "qPCR TaqMan multiplex en tiempo real",
+        "agents": [
+          {
+            "name": "Anaplasma spp",
+            "isPositive": false,
+            "result": "En análisis molecular",
+            "ct": "Pendiente",
+            "load": "En cola"
+          },
+          {
+            "name": "Babesia spp",
+            "isPositive": false,
+            "result": "En análisis molecular",
+            "ct": "Pendiente",
+            "load": "En cola"
+          },
+          {
+            "name": "Bartonella spp",
+            "isPositive": false,
+            "result": "En análisis molecular",
+            "ct": "Pendiente",
+            "load": "En cola"
+          },
+          {
+            "name": "Dirofilaria immitis, D. striata, D. repens y Brugia pahangi",
+            "isPositive": false,
+            "result": "En análisis molecular",
+            "ct": "Pendiente",
+            "load": "En cola"
+          },
+          {
+            "name": "Ehrlichia spp",
+            "isPositive": false,
+            "result": "En análisis molecular",
+            "ct": "Pendiente",
+            "load": "En cola"
+          },
+          {
+            "name": "Hepatozoon spp",
+            "isPositive": false,
+            "result": "En análisis molecular",
+            "ct": "Pendiente",
+            "load": "En cola"
+          },
+          {
+            "name": "Mycoplasma spp",
+            "isPositive": false,
+            "result": "En análisis molecular",
+            "ct": "Pendiente",
+            "load": "En cola"
+          },
+          {
+            "name": "Rickettsia spp",
+            "isPositive": false,
+            "result": "En análisis molecular",
+            "ct": "Pendiente",
+            "load": "En cola"
+          },
+          {
+            "name": "Toxoplasma gondii",
+            "isPositive": false,
+            "result": "En análisis molecular",
+            "ct": "Pendiente",
+            "load": "En cola"
+          },
+          {
+            "name": "Wolbachia spp",
+            "isPositive": false,
+            "result": "En análisis molecular",
+            "ct": "Pendiente",
+            "load": "En cola"
+          }
+        ],
+        "reportUrl": "#"
+      }
+    ],
+    "clinicalExams": [],
+    "microbiotaExams": [],
+    "documents": [],
+    "clinicalDocuments": [],
+    "auditHistory": [],
+    "cuadroHematico": {
+      "hasPreviousClinicalExam": true,
+      "clinicalRiskDisclaimerAccepted": null,
+      "hasCuadroHematico": false,
+      "file": null,
+      "fileName": "",
+      "fileSize": "",
+      "hematocrito": "",
+      "hemoglobina": "",
+      "leucocitos": "",
+      "plaquetas": "",
+      "observaciones": ""
+    },
+    "historiaClinica": {
+      "hasHistoriaClinica": false,
+      "file": null,
+      "fileName": "",
+      "fileSize": "",
+      "notes": ""
+    },
+    "sampleStatus": "Solicitud creada",
+    "lastKeaStatus": "activo"
+  },
+  {
+    "id": "PAC-CC-900000010-PRUEBA-OSD-CARLOS-B",
+    "keaRecordId": 34,
+    "name": "Prueba",
+    "lastName": "OSD Carlos B",
+    "fullName": "Prueba OSD Carlos B",
+    "avatar": "🐕",
+    "species": "Canino",
+    "otherSpecies": "",
+    "breed": "Labrador",
+    "sex": "Macho",
+    "birthDate": "2022-05-10",
+    "age": "4 años, 7 meses",
+    "weight": "Sin registrar",
+    "clinicNit": "900000001",
+    "nit": "900000001",
+    "clinicId": "kea-vet-900000001",
+    "sedeId": "sede-principal-80",
+    "sedeNombre": "Sede Principal - Calle 80",
+    "codigoSedeNit": "#nit-900000001",
+    "microchip": "Sin microchip",
+    "owner": {
+      "name": "Propietario PRUEBA OSD Carlos B",
+      "firstName": "Propietario PRUEBA OSD",
+      "lastName": "Carlos B",
+      "phone": "3246204289",
+      "email": "analistadedatos@osdiagnostic.com",
+      "city": "Bogotá",
+      "department": "Bogotá D.C.",
+      "address": "Calle de prueba # 1-23",
+      "documentType": "CC",
+      "documentNumber": "900000010",
+      "stratum": 3,
+      "hasVetPlus": false,
+      "vetPlusCode": "",
+      "code": "CC-900000010"
+    },
+    "riskFactors": {
+      "habitat": "",
+      "recentTravel": false,
+      "lastVisitedCountry": "Ninguno",
+      "livesWithOtherAnimals": null,
+      "ruralAccess": false
+    },
+    "medicalAdmission": {
+      "isAsymptomatic": false,
+      "symptoms": [],
+      "bodyCondition": "3/5",
+      "generalCondition": "Estable",
+      "physicalFindings": "Condición corporal 3/5, Estable.",
+      "cuadroHematico": null,
+      "historiaClinica": null
+    },
+    "status": "activo",
+    "isSterilized": false,
+    "hasAllergies": false,
+    "allergies": "",
+    "attendingVet": "Dr. Alejandro Morales",
+    "lastVisit": "2/12/2026",
+    "source": "Kea Tools DB",
+    "healthMetrics": {
+      "weightHistory": [
+        {
+          "date": "30/11/2026",
+          "weight": "Sin registrar"
+        }
+      ],
+      "vitalSignsHistory": [],
+      "vitalSigns": {
+        "heartRate": "No registrada",
+        "temperature": "No registrada",
+        "respiratoryRate": "No registrada",
+        "mucosa": "No registrada"
+      }
+    },
+    "activeExamOrder": null,
+    "consultations": [],
+    "qpcrExams": [],
+    "clinicalExams": [],
+    "microbiotaExams": [],
+    "documents": [],
+    "clinicalDocuments": [],
+    "auditHistory": [],
+    "lastKeaStatus": "activo"
+  },
+  {
+    "id": "PAC-CC-900000009-PRUEBA-OSD-CARLOS",
+    "keaRecordId": 33,
+    "name": "Prueba",
+    "lastName": "OSD Carlos",
+    "fullName": "Prueba OSD Carlos",
+    "avatar": "🐕",
+    "species": "Canino",
+    "otherSpecies": "",
+    "breed": "Labrador",
+    "sex": "Macho",
+    "birthDate": "2022-05-10",
+    "age": "4 años, 7 meses",
+    "weight": "Sin registrar",
+    "clinicNit": "900000001",
+    "nit": "900000001",
+    "clinicId": "kea-vet-900000001",
+    "sedeId": "sede-principal-80",
+    "sedeNombre": "Sede Principal - Calle 80",
+    "codigoSedeNit": "#nit-900000001",
+    "microchip": "Sin microchip",
+    "owner": {
+      "name": "Propietario PRUEBA OSD Carlos",
+      "firstName": "Propietario PRUEBA OSD",
+      "lastName": "Carlos",
+      "phone": "3246204289",
+      "email": "analistadedatos@osdiagnostic.com",
+      "city": "Bogotá",
+      "department": "Bogotá D.C.",
+      "address": "Calle de prueba # 1-23",
+      "documentType": "CC",
+      "documentNumber": "900000009",
+      "stratum": 3,
+      "hasVetPlus": false,
+      "vetPlusCode": "",
+      "code": "CC-900000009"
+    },
+    "riskFactors": {
+      "habitat": "",
+      "recentTravel": false,
+      "lastVisitedCountry": "Ninguno",
+      "livesWithOtherAnimals": null,
+      "ruralAccess": false
+    },
+    "medicalAdmission": {
+      "isAsymptomatic": false,
+      "symptoms": [],
+      "bodyCondition": "3/5",
+      "generalCondition": "Estable",
+      "physicalFindings": "Condición corporal 3/5, Estable.",
+      "cuadroHematico": null,
+      "historiaClinica": null
+    },
+    "status": "activo",
+    "isSterilized": false,
+    "hasAllergies": false,
+    "allergies": "",
+    "attendingVet": "Dr. Alejandro Morales",
+    "lastVisit": "2/12/2026",
+    "source": "Kea Tools DB",
+    "healthMetrics": {
+      "weightHistory": [
+        {
+          "date": "30/11/2026",
+          "weight": "Sin registrar"
+        }
+      ],
+      "vitalSignsHistory": [],
+      "vitalSigns": {
+        "heartRate": "No registrada",
+        "temperature": "No registrada",
+        "respiratoryRate": "No registrada",
+        "mucosa": "No registrada"
+      }
+    },
+    "activeExamOrder": null,
+    "consultations": [],
+    "qpcrExams": [],
+    "clinicalExams": [],
+    "microbiotaExams": [],
+    "documents": [],
+    "clinicalDocuments": [],
+    "auditHistory": [],
+    "lastKeaStatus": "activo"
+  },
+  {
+    "id": "PAC-TEST-9097",
+    "keaRecordId": 32,
+    "name": "Firulais",
+    "lastName": "Integracion 2",
+    "fullName": "Firulais Integracion 2",
+    "avatar": "🐕",
+    "species": "Canino",
+    "otherSpecies": "",
+    "breed": "Labrador",
+    "sex": "Macho",
+    "birthDate": "2026-11-27",
+    "age": "1 mes",
+    "weight": "22 kg",
+    "clinicNit": "900000001",
+    "nit": "900000001",
+    "clinicId": "kea-vet-900000001",
+    "sedeId": "sede-principal-80",
+    "sedeNombre": "Sede Principal - Calle 80",
+    "codigoSedeNit": "#nit-900000001",
+    "microchip": "Sin microchip",
+    "owner": {
+      "name": "Tutor Prueba Integracion",
+      "firstName": "Tutor",
+      "lastName": "Prueba Integracion",
+      "phone": "3101234567",
+      "email": "tutor@test.com",
+      "city": "Bogotá",
+      "department": "Bogotá D.C.",
+      "address": "Calle 100 # 15-20",
+      "documentType": "CC",
+      "documentNumber": "9988776655",
+      "stratum": 3,
+      "hasVetPlus": false,
+      "vetPlusCode": "",
+      "code": "PROP-9988776655"
+    },
+    "riskFactors": {
+      "habitat": "",
+      "recentTravel": false,
+      "lastVisitedCountry": "Ninguno",
+      "livesWithOtherAnimals": null,
+      "ruralAccess": false
+    },
+    "medicalAdmission": {
+      "isAsymptomatic": true,
+      "symptoms": [],
+      "bodyCondition": "3/5",
+      "generalCondition": "Estable",
+      "physicalFindings": "Condición corporal 3/5, Estable.",
+      "cuadroHematico": null,
+      "historiaClinica": null
+    },
+    "status": "activo",
+    "isSterilized": false,
+    "hasAllergies": false,
+    "allergies": "",
+    "attendingVet": "Dr. Alejandro Morales",
+    "lastVisit": "2/12/2026",
+    "source": "Kea Tools DB",
+    "healthMetrics": {
+      "weightHistory": [
+        {
+          "date": "30/11/2026",
+          "weight": "22 kg"
+        }
+      ],
+      "vitalSignsHistory": [],
+      "vitalSigns": {
+        "heartRate": "No registrada",
+        "temperature": "No registrada",
+        "respiratoryRate": "No registrada",
+        "mucosa": "No registrada"
+      }
+    },
+    "activeExamOrder": null,
+    "consultations": [],
+    "qpcrExams": [],
+    "clinicalExams": [],
+    "microbiotaExams": [],
+    "documents": [],
+    "clinicalDocuments": [],
+    "auditHistory": [],
+    "lastKeaStatus": "activo"
+  },
+  {
+    "id": "PAC-TEST-0002",
+    "keaRecordId": 31,
+    "name": "Firulais",
+    "lastName": "Test 2",
+    "fullName": "Firulais Test 2",
+    "avatar": "🐕",
+    "species": "Canino",
+    "otherSpecies": "",
+    "breed": "Mestizo",
+    "sex": "Macho",
+    "birthDate": "2023-01-01",
+    "age": "3 años, 12 meses",
+    "weight": "15 kg",
+    "clinicNit": "900000001",
+    "nit": "900000001",
+    "clinicId": "kea-vet-900000001",
+    "sedeId": "sede-principal-80",
+    "sedeNombre": "Sede Principal - Calle 80",
+    "codigoSedeNit": "#nit-900000001",
+    "microchip": "Sin microchip",
+    "owner": {
+      "name": "Tutor Prueba Integracion",
+      "firstName": "Tutor",
+      "lastName": "Prueba Integracion",
+      "phone": "3101234567",
+      "email": "tutor@test.com",
+      "city": "Bogotá",
+      "department": "Bogotá D.C.",
+      "address": "Calle 100 # 15-20",
+      "documentType": "CC",
+      "documentNumber": "9988776655",
+      "stratum": 3,
+      "hasVetPlus": false,
+      "vetPlusCode": "",
+      "code": "PROP-9988776655"
+    },
+    "riskFactors": {
+      "habitat": "",
+      "recentTravel": false,
+      "lastVisitedCountry": "Ninguno",
+      "livesWithOtherAnimals": null,
+      "ruralAccess": false
+    },
+    "medicalAdmission": {
+      "isAsymptomatic": false,
+      "symptoms": [],
+      "bodyCondition": "3/5",
+      "generalCondition": "Estable",
+      "physicalFindings": "Condición corporal 3/5, Estable.",
+      "cuadroHematico": null,
+      "historiaClinica": null
+    },
+    "status": "activo",
+    "isSterilized": false,
+    "hasAllergies": false,
+    "allergies": "",
+    "attendingVet": "Dr. Alejandro Morales",
+    "lastVisit": "2/12/2026",
+    "source": "Kea Tools DB",
+    "healthMetrics": {
+      "weightHistory": [
+        {
+          "date": "30/11/2026",
+          "weight": "15 kg"
+        }
+      ],
+      "vitalSignsHistory": [],
+      "vitalSigns": {
+        "heartRate": "No registrada",
+        "temperature": "No registrada",
+        "respiratoryRate": "No registrada",
+        "mucosa": "No registrada"
+      }
+    },
+    "activeExamOrder": null,
+    "consultations": [],
+    "qpcrExams": [],
+    "clinicalExams": [],
+    "microbiotaExams": [],
+    "documents": [],
+    "clinicalDocuments": [],
+    "auditHistory": [],
+    "lastKeaStatus": "activo"
+  },
+  {
+    "id": "PAC-TEST-0001",
+    "keaRecordId": 30,
+    "name": "Firulais",
+    "lastName": "Test",
+    "fullName": "Firulais Test",
+    "avatar": "🐕",
+    "species": "Canino",
+    "otherSpecies": "",
+    "breed": "Mestizo",
+    "sex": "Macho",
+    "birthDate": "2023-01-01",
+    "age": "3 años, 12 meses",
+    "weight": "15 kg",
+    "clinicNit": "900000001",
+    "nit": "900000001",
+    "clinicId": "kea-vet-900000001",
+    "sedeId": "sede-principal-80",
+    "sedeNombre": "Sede Principal - Calle 80",
+    "codigoSedeNit": "#nit-900000001",
+    "microchip": "Sin microchip",
+    "owner": {
+      "name": "Tutor Prueba Integracion",
+      "firstName": "Tutor",
+      "lastName": "Prueba Integracion",
+      "phone": "3101234567",
+      "email": "tutor@test.com",
+      "city": "Bogotá",
+      "department": "Bogotá D.C.",
+      "address": "Calle 100 # 15-20",
+      "documentType": "CC",
+      "documentNumber": "9988776655",
+      "stratum": 3,
+      "hasVetPlus": false,
+      "vetPlusCode": "",
+      "code": "PROP-9988776655"
+    },
+    "riskFactors": {
+      "habitat": "",
+      "recentTravel": false,
+      "lastVisitedCountry": "Ninguno",
+      "livesWithOtherAnimals": null,
+      "ruralAccess": false
+    },
+    "medicalAdmission": {
+      "isAsymptomatic": false,
+      "symptoms": [],
+      "bodyCondition": "3/5",
+      "generalCondition": "Estable",
+      "physicalFindings": "Condición corporal 3/5, Estable.",
+      "cuadroHematico": null,
+      "historiaClinica": null
+    },
+    "status": "activo",
+    "isSterilized": false,
+    "hasAllergies": false,
+    "allergies": "",
+    "attendingVet": "TP-PRUEBA-01",
+    "lastVisit": "2/12/2026",
+    "source": "Kea Tools DB",
+    "healthMetrics": {
+      "weightHistory": [
+        {
+          "date": "30/11/2026",
+          "weight": "15 kg"
+        }
+      ],
+      "vitalSignsHistory": [],
+      "vitalSigns": {
+        "heartRate": "No registrada",
+        "temperature": "No registrada",
+        "respiratoryRate": "No registrada",
+        "mucosa": "No registrada"
+      }
+    },
+    "activeExamOrder": {
+      "id": "SOL-20261202-145102-8H2R",
+      "examCode": "SOL-20261202-145102-8H2R",
+      "solicitudCodigo": "SOL-20261202-145102-8H2R",
+      "keaRecordId": 106,
+      "keaEstado": "Orden creada",
+      "keaVisibleStatus": "Solicitud creada",
+      "keaCodigoMuestra": null,
+      "isCancelled": false,
+      "testName": "qPCR · PKE-009",
+      "category": "Biología Molecular Cuantitativa (qPCR)",
+      "requestCategory": "qpcr",
+      "sampleType": "edta, suero, orina, materia_fecal",
+      "priority": "Normal (24-48h)",
+      "requestedBy": "TP-PRUEBA-01",
+      "targets": "62; 67; 65; 68; 66; 62; 67; 65; 68; 66",
+      "requestedAt": "2/12/2026 - 14:51",
+      "currentStep": 0,
+      "steps": [
+        {
+          "label": "Solicitud creada",
+          "desc": "Orden médica generada en clínica",
+          "date": "2/12/2026 - 14:51",
+          "completed": true
+        },
+        {
+          "label": "Muestra recibida",
+          "desc": "Recepción y código de barras en laboratorio",
+          "date": "Pendiente",
+          "completed": false
+        },
+        {
+          "label": "En análisis qPCR",
+          "desc": "Extracción de ácidos nucleicos y amplificación en termociclador",
+          "date": "Pendiente",
+          "completed": false
+        },
+        {
+          "label": "Resultado enviado",
+          "desc": "Informe emitido y disponible para descarga",
+          "date": "Pendiente",
+          "completed": false
+        }
+      ]
+    },
+    "consultations": [],
+    "qpcrExams": [],
+    "clinicalExams": [],
+    "microbiotaExams": [],
+    "documents": [],
+    "clinicalDocuments": [],
+    "auditHistory": [],
+    "sampleStatus": "Solicitud creada",
+    "lastKeaStatus": "activo"
+  },
+  {
+    "id": "PAC-INT-6725",
+    "keaRecordId": 29,
+    "name": "Mascota",
+    "lastName": "Integrada",
+    "fullName": "Mascota Integrada",
+    "avatar": "🐕",
+    "species": "Canino",
+    "otherSpecies": "",
+    "breed": "Poodle",
+    "sex": "Macho",
+    "birthDate": "2024-01-01",
+    "age": "2 años, 12 meses",
+    "weight": "10 kg",
+    "clinicNit": "900000001",
+    "nit": "900000001",
+    "clinicId": "kea-vet-900000001",
+    "sedeId": "sede-principal-80",
+    "sedeNombre": "Sede Principal - Calle 80",
+    "codigoSedeNit": "#nit-900000001",
+    "microchip": "Sin microchip",
+    "owner": {
+      "name": "Tutor Integrado Exitoso",
+      "firstName": "Tutor Integrado",
+      "lastName": "Exitoso",
+      "phone": "3109876543",
+      "email": "tutor@ejemplo.com",
+      "city": "Bogotá",
+      "department": "Bogotá D.C.",
+      "address": "",
+      "documentType": "CC",
+      "documentNumber": "1098765432",
+      "stratum": 3,
+      "hasVetPlus": false,
+      "vetPlusCode": "",
+      "code": "PROP-INT-6230"
+    },
+    "riskFactors": {
+      "habitat": "",
+      "recentTravel": false,
+      "lastVisitedCountry": "Ninguno",
+      "livesWithOtherAnimals": null,
+      "ruralAccess": false
+    },
+    "medicalAdmission": {
+      "isAsymptomatic": false,
+      "symptoms": [],
+      "bodyCondition": "3/5",
+      "generalCondition": "Estable",
+      "physicalFindings": "Condición corporal 3/5, Estable.",
+      "cuadroHematico": null,
+      "historiaClinica": null
+    },
+    "status": "inactivo",
+    "isSterilized": false,
+    "hasAllergies": false,
+    "allergies": "",
+    "attendingVet": "Dr. Alejandro Morales",
+    "lastVisit": "2/12/2026",
+    "source": "Kea Tools DB",
+    "healthMetrics": {
+      "weightHistory": [
+        {
+          "date": "30/11/2026",
+          "weight": "10 kg"
+        }
+      ],
+      "vitalSignsHistory": [],
+      "vitalSigns": {
+        "heartRate": "No registrada",
+        "temperature": "No registrada",
+        "respiratoryRate": "No registrada",
+        "mucosa": "No registrada"
+      }
+    },
+    "activeExamOrder": null,
+    "consultations": [],
+    "qpcrExams": [],
+    "clinicalExams": [],
+    "microbiotaExams": [],
+    "documents": [],
+    "clinicalDocuments": [],
+    "auditHistory": [],
+    "lastKeaStatus": "inactivo"
+  },
+  {
+    "id": "PAC-TEST-2410",
+    "keaRecordId": 28,
+    "name": "Max",
+    "lastName": "de Prueba",
+    "fullName": "Max de Prueba",
+    "avatar": "🐕",
+    "species": "Canino",
+    "otherSpecies": "",
+    "breed": "Golden Retriever",
+    "sex": "Macho",
+    "birthDate": "2023-02-15",
+    "age": "3 años, 10 meses",
+    "weight": "24 kg",
+    "clinicNit": "900000001",
+    "nit": "900000001",
+    "clinicId": "kea-vet-900000001",
+    "sedeId": "sede-principal-80",
+    "sedeNombre": "Sede Principal - Calle 80",
+    "codigoSedeNit": "#nit-900000001",
+    "microchip": "Sin microchip",
+    "owner": {
+      "name": "Propietario PRUEBA Uno PRUEBA",
+      "firstName": "Propietario PRUEBA Uno",
+      "lastName": "PRUEBA",
+      "phone": "3054726080",
+      "email": "mateoorozco@kea.tools",
+      "city": "Medellín",
+      "department": "Antioquia",
+      "address": "",
+      "documentType": "CC",
+      "documentNumber": "1000000001",
+      "stratum": "3",
+      "hasVetPlus": false,
+      "vetPlusCode": "",
+      "code": "PROP-PRUEBA-01"
+    },
+    "riskFactors": {
+      "habitat": "",
+      "recentTravel": false,
+      "lastVisitedCountry": "Ninguno",
+      "livesWithOtherAnimals": null,
+      "ruralAccess": false
+    },
+    "medicalAdmission": {
+      "isAsymptomatic": false,
+      "symptoms": [
+        "Vómito, inapetencia"
+      ],
+      "bodyCondition": "3/5",
+      "generalCondition": "Estable",
+      "physicalFindings": "Condición corporal 3/5, Estable.",
+      "cuadroHematico": null,
+      "historiaClinica": null
+    },
+    "status": "inactivo",
+    "isSterilized": true,
+    "hasAllergies": false,
+    "allergies": "",
+    "attendingVet": "Dr. Alejandro Morales",
+    "lastVisit": "2/12/2026",
+    "source": "Kea Tools DB",
+    "healthMetrics": {
+      "weightHistory": [
+        {
+          "date": "30/11/2026",
+          "weight": "24 kg"
+        }
+      ],
+      "vitalSignsHistory": [],
+      "vitalSigns": {
+        "heartRate": "No registrada",
+        "temperature": "No registrada",
+        "respiratoryRate": "No registrada",
+        "mucosa": "No registrada"
+      }
+    },
+    "activeExamOrder": null,
+    "consultations": [],
+    "qpcrExams": [],
+    "clinicalExams": [],
+    "microbiotaExams": [],
+    "documents": [],
+    "clinicalDocuments": [],
+    "auditHistory": [],
+    "lastKeaStatus": "inactivo"
+  },
+  {
+    "id": "PAC-TEST-PAC-997",
+    "keaRecordId": 27,
+    "name": "Test",
+    "lastName": "Fallback Record",
+    "fullName": "Test Fallback Record",
+    "avatar": "🐕",
+    "species": "Canino",
+    "otherSpecies": "",
+    "breed": "Labrador",
+    "sex": "Macho",
+    "birthDate": "2022-05-10",
+    "age": "4 años, 7 meses",
+    "weight": "12.5 kg",
+    "clinicNit": "900000001",
+    "nit": "900000001",
+    "clinicId": "kea-vet-900000001",
+    "sedeId": "sede-principal-80",
+    "sedeNombre": "Sede Principal - Calle 80",
+    "codigoSedeNit": "#nit-900000001",
+    "microchip": "985141001234567",
+    "owner": {
+      "name": "Propietario PRUEBA Uno PRUEBA",
+      "firstName": "Propietario PRUEBA Uno",
+      "lastName": "PRUEBA",
+      "phone": "3054726080",
+      "email": "mateoorozco@kea.tools",
+      "city": "Medellín",
+      "department": "Antioquia",
+      "address": "",
+      "documentType": "CC",
+      "documentNumber": "1000000001",
+      "stratum": "3",
+      "hasVetPlus": false,
+      "vetPlusCode": "",
+      "code": "PROP-PRUEBA-01"
+    },
+    "riskFactors": {
+      "habitat": "",
+      "recentTravel": false,
+      "lastVisitedCountry": "Ninguno",
+      "livesWithOtherAnimals": null,
+      "ruralAccess": false
+    },
+    "medicalAdmission": {
+      "isAsymptomatic": false,
+      "symptoms": [
+        "Fiebre, letargia"
+      ],
+      "bodyCondition": "3/5",
+      "generalCondition": "Estable",
+      "physicalFindings": "Condición corporal 3/5, Estable.",
+      "cuadroHematico": null,
+      "historiaClinica": null
+    },
+    "status": "inactivo",
+    "isSterilized": true,
+    "hasAllergies": false,
+    "allergies": "",
+    "attendingVet": "Dr. Alejandro Morales",
+    "lastVisit": "2/12/2026",
+    "source": "Kea Tools DB",
+    "healthMetrics": {
+      "weightHistory": [
+        {
+          "date": "30/11/2026",
+          "weight": "12.5 kg"
+        }
+      ],
+      "vitalSignsHistory": [],
+      "vitalSigns": {
+        "heartRate": "No registrada",
+        "temperature": "No registrada",
+        "respiratoryRate": "No registrada",
+        "mucosa": "No registrada"
+      }
+    },
+    "activeExamOrder": null,
+    "consultations": [],
+    "qpcrExams": [],
+    "clinicalExams": [],
+    "microbiotaExams": [],
+    "documents": [],
+    "clinicalDocuments": [],
+    "auditHistory": [],
+    "lastKeaStatus": "inactivo"
+  },
+  {
+    "id": "PAC-TEST-PAC-999",
+    "keaRecordId": 26,
+    "name": "Test",
+    "lastName": "Patient Antigravity",
+    "fullName": "Test Patient Antigravity",
+    "avatar": "🐕",
+    "species": "Canino",
+    "otherSpecies": "",
+    "breed": "Golden Retriever",
+    "sex": "Macho",
+    "birthDate": "2023-01-01",
+    "age": "3 años, 12 meses",
+    "weight": "15 kg",
+    "clinicNit": "900319592",
+    "nit": "900319592",
+    "clinicId": "kea-vet-900319592",
+    "sedeId": "sede-principal-80",
+    "sedeNombre": "Sede Principal - Calle 80",
+    "codigoSedeNit": "#nit-900319592",
+    "microchip": "Sin microchip",
+    "owner": {
+      "name": "Mateo Orozco",
+      "firstName": "Mateo",
+      "lastName": "Orozco",
+      "phone": "3054726080",
+      "email": "mateoorozco@kea.tools",
+      "city": "Medellin",
+      "department": "Antioquia",
+      "address": "",
+      "documentType": "CC",
+      "documentNumber": "123456",
+      "stratum": 3,
+      "hasVetPlus": false,
+      "vetPlusCode": "",
+      "code": "CC-123456"
+    },
+    "riskFactors": {
+      "habitat": "",
+      "recentTravel": false,
+      "lastVisitedCountry": "Ninguno",
+      "livesWithOtherAnimals": null,
+      "ruralAccess": false
+    },
+    "medicalAdmission": {
+      "isAsymptomatic": false,
+      "symptoms": [],
+      "bodyCondition": "3/5",
+      "generalCondition": "Estable",
+      "physicalFindings": "Condición corporal 3/5, Estable.",
+      "cuadroHematico": null,
+      "historiaClinica": null
+    },
+    "status": "inactivo",
+    "isSterilized": false,
+    "hasAllergies": false,
+    "allergies": "",
+    "attendingVet": "Dr. Alejandro Morales",
+    "lastVisit": "2/12/2026",
+    "source": "Kea Tools DB",
+    "healthMetrics": {
+      "weightHistory": [
+        {
+          "date": "30/11/2026",
+          "weight": "15 kg"
+        }
+      ],
+      "vitalSignsHistory": [],
+      "vitalSigns": {
+        "heartRate": "No registrada",
+        "temperature": "No registrada",
+        "respiratoryRate": "No registrada",
+        "mucosa": "No registrada"
+      }
+    },
+    "activeExamOrder": null,
+    "consultations": [],
+    "qpcrExams": [],
+    "clinicalExams": [],
+    "microbiotaExams": [],
+    "documents": [],
+    "clinicalDocuments": [],
+    "auditHistory": [],
+    "lastKeaStatus": "inactivo"
+  },
+  {
+    "id": "PAC-CC-123456-NINA",
+    "keaRecordId": 25,
+    "name": "Niña",
+    "lastName": "",
+    "fullName": "Niña",
+    "avatar": "🐱",
+    "species": "Felino",
+    "otherSpecies": "",
+    "breed": "CRIOLLO",
+    "sex": "Hembra",
+    "birthDate": "2026-11-04",
+    "age": "1 mes",
+    "weight": "Sin registrar",
+    "clinicNit": "900319592",
+    "nit": "900319592",
+    "clinicId": "kea-vet-900319592",
+    "sedeId": "sede-principal-80",
+    "sedeNombre": "Sede Principal - Calle 80",
+    "codigoSedeNit": "#nit-900319592",
+    "microchip": "Sin microchip",
+    "owner": {
+      "name": "Mateo Orozco",
+      "firstName": "Mateo",
+      "lastName": "Orozco",
+      "phone": "3054726080",
+      "email": "mateoorozco@kea.tools",
+      "city": "Medellin",
+      "department": "Antioquia",
+      "address": "",
+      "documentType": "CC",
+      "documentNumber": "123456",
+      "stratum": 3,
+      "hasVetPlus": false,
+      "vetPlusCode": "",
+      "code": "CC-123456"
+    },
+    "riskFactors": {
+      "habitat": "",
+      "recentTravel": false,
+      "lastVisitedCountry": "Ninguno",
+      "livesWithOtherAnimals": null,
+      "ruralAccess": false
+    },
+    "medicalAdmission": {
+      "isAsymptomatic": false,
+      "symptoms": [],
+      "bodyCondition": "3/5",
+      "generalCondition": "Estable",
+      "physicalFindings": "Condición corporal 3/5, Estable.",
+      "cuadroHematico": null,
+      "historiaClinica": null
+    },
+    "status": "activo",
+    "isSterilized": true,
+    "hasAllergies": false,
+    "allergies": "",
+    "attendingVet": "Dr. Alejandro Morales",
+    "lastVisit": "2/12/2026",
+    "source": "Kea Tools DB",
+    "healthMetrics": {
+      "weightHistory": [
+        {
+          "date": "30/11/2026",
+          "weight": "Sin registrar"
+        }
+      ],
+      "vitalSignsHistory": [],
+      "vitalSigns": {
+        "heartRate": "No registrada",
+        "temperature": "No registrada",
+        "respiratoryRate": "No registrada",
+        "mucosa": "No registrada"
+      }
+    },
+    "activeExamOrder": null,
+    "consultations": [],
+    "qpcrExams": [],
+    "clinicalExams": [],
+    "microbiotaExams": [],
+    "documents": [],
+    "clinicalDocuments": [],
+    "auditHistory": [],
+    "lastKeaStatus": "activo"
+  },
+  {
+    "id": "PAC-0305",
+    "keaRecordId": 39,
+    "name": "Rocky Backend",
+    "lastName": "Sanchez",
+    "avatar": "🐕",
+    "species": "Canino",
+    "breed": "Labrador",
+    "sex": "Macho",
+    "birthDate": "2023-01-01",
+    "weight": "20 kg",
+    "clinicId": "kea-vet-900000001",
+    "clinicNit": "900000001",
+    "nit": "900000001",
+    "veterinaria": "900845129",
+    "codigoSedeNit": "#nit-900000001",
+    "sedeId": "sede-principal-80",
+    "sedeNombre": "Sede Principal - Calle 80",
+    "owner": {
+      "name": "Diego Sanchez",
+      "firstName": "Diego",
+      "lastName": "Sanchez",
+      "phone": "3156316784",
+      "email": "diego@test.com",
+      "city": "Bogotá",
+      "department": "Bogotá D.C.",
+      "address": "Calle 10 # 20-30",
+      "documentType": "CC",
+      "documentNumber": "1098606148",
+      "stratum": 3,
+      "hasVetPlus": false,
+      "vetPlusCode": "",
+      "code": "PROP-1098606148",
+      "document": "CC 1098606148",
+      "emergencyPhone": ""
+    },
+    "riskFactors": {
+      "habitat": "Interiores",
+      "recentTravel": false,
+      "lastVisitedCountry": "Ninguno",
+      "livesWithOtherAnimals": false,
+      "ruralAccess": false,
+      "housingArea": "",
+      "housingType": "",
+      "contactOutside": {
+        "hasContact": false,
+        "contactType": ""
+      },
+      "cohabitingSpecies": [],
+      "recentTravelDetails": "",
+      "parasiteExposure": false,
+      "outdoorWater": false,
+      "coastalRescue": false,
+      "coastalRescueLocation": "",
+      "otherRiskFactors": ""
+    },
+    "medicalAdmission": {
+      "isAsymptomatic": false,
+      "symptoms": [],
+      "bodyCondition": "3/5",
+      "generalCondition": "Bueno",
+      "physicalFindings": "",
+      "otherSymptoms": "",
+      "consultationType": "Consulta",
+      "vaccinationStatus": "No registrado",
+      "lastVaccinationDate": "",
+      "dewormingStatus": "No registrado",
+      "lastDewormingDate": "",
+      "preventionNotes": "",
+      "hasMicrochip": false,
+      "microchipNumber": "",
+      "hasTraveledAbroad": false,
+      "lastCountryVisited": "",
+      "cuadroHematico": null,
+      "historiaClinica": null
+    },
+    "status": "activo",
+    "isSterilized": false,
+    "hasAllergies": false,
+    "allergies": "",
+    "medicalBackground": "Sin antecedentes médicos previos reportados.",
+    "lastVisit": "2/12/2026",
+    "attendingVet": "Dr. Alejandro Morales",
+    "notes": "",
+    "healthMetrics": {
+      "weightHistory": [
+        {
+          "date": "30/11/2026",
+          "weight": "20 kg"
+        }
+      ],
+      "vitalSigns": {
+        "heartRate": "No registrada",
+        "temperature": "No registrada",
+        "respiratoryRate": "No registrada",
+        "mucosa": "No registrada",
+        "capillaryRefillTime": "No registrado"
+      },
+      "lastDiagnosticScore": "Sin registros previos",
+      "vitalSignsHistory": []
+    },
+    "cuadroHematico": null,
+    "consultations": [
+      {
+        "id": "CON-1984",
+        "date": "30/11/2026",
+        "vet": "Dr. Alejandro Morales",
+        "reason": "Apertura de expediente",
+        "diagnosis": "Evaluación inicial.",
+        "treatment": "Apertura de ficha clínica y anamnesis."
+      }
+    ],
+    "qpcrExams": [],
+    "activeExamOrder": null,
+    "createdAt": "2026-11-30T19:34:01.984Z",
+    "fullName": "Rocky Backend Sanchez",
+    "otherSpecies": "",
+    "age": "3 años, 12 meses",
+    "microchip": "Sin microchip",
+    "source": "Kea Tools DB",
+    "clinicalExams": [],
+    "microbiotaExams": [],
+    "documents": [],
+    "clinicalDocuments": [],
+    "auditHistory": [],
+    "lastKeaStatus": "activo"
+  },
+  {
+    "id": "PAC-542135",
+    "keaRecordId": 35,
+    "name": "Dori",
+    "lastName": "Rios",
+    "avatar": "🐕",
+    "species": "Canino",
+    "breed": "Criollo / Mestizo",
+    "sex": "Macho",
+    "birthDate": "2024-10-02",
+    "weight": "15 kg",
+    "clinicId": "kea-vet-123456789",
+    "clinicNit": "123456789",
+    "nit": "123456789",
+    "veterinaria": "900000214",
+    "codigoSedeNit": "#nit-123456789",
+    "sedeId": "sede-principal-80",
+    "sedeNombre": "Sede Principal - Calle 80",
+    "owner": {
+      "name": "Cristian Rios",
+      "firstName": "Cristian",
+      "lastName": "Rios",
+      "phone": "3101234567",
+      "email": "cristian@gmail.com",
+      "city": "Medellín",
+      "department": "Antioquia",
+      "address": "Cra 15 # 85-30",
+      "documentType": "C.C.",
+      "documentNumber": "1024154789",
+      "stratum": "Estrato 4",
+      "hasVetPlus": false,
+      "vetPlusCode": "",
+      "code": "PROP-1098606148",
+      "document": "C.C. 1024154789",
+      "emergencyPhone": "3149998877"
+    },
+    "riskFactors": {
+      "habitat": "Interiores",
+      "recentTravel": false,
+      "lastVisitedCountry": "Ninguno",
+      "livesWithOtherAnimals": true,
+      "ruralAccess": false,
       "housingArea": "Urbana",
       "housingType": "Casa con jardín / patio",
       "contactOutside": {
         "hasContact": false,
         "contactType": ""
       },
-      "livesWithOtherAnimals": true,
       "cohabitingSpecies": [
         "Felinos"
       ],
-      "recentTravel": false,
       "recentTravelDetails": "",
-      "ruralAccess": false,
       "parasiteExposure": false,
       "outdoorWater": false,
       "coastalRescue": true,
@@ -59,10 +2810,11 @@
     "medicalAdmission": {
       "isAsymptomatic": false,
       "symptoms": [],
-      "otherSymptoms": "",
+      "bodyCondition": "3/5",
+      "generalCondition": "Estable",
       "physicalFindings": "",
+      "otherSymptoms": "",
       "consultationType": "Consulta",
-      "generalCondition": "Bueno",
       "vaccinationStatus": "No registrado",
       "lastVaccinationDate": "",
       "dewormingStatus": "No registrado",
@@ -73,16 +2825,16 @@
       "hasTraveledAbroad": false,
       "lastCountryVisited": "",
       "cuadroHematico": {
-        "hasPreviousClinicalExam": false,
-        "clinicalRiskDisclaimerAccepted": true,
+        "hasPreviousClinicalExam": true,
+        "clinicalRiskDisclaimerAccepted": null,
         "hasCuadroHematico": false,
         "file": null,
         "fileName": "",
         "fileSize": "",
-        "hematocrito": "",
-        "hemoglobina": "",
-        "leucocitos": "",
-        "plaquetas": "",
+        "hematocrito": "26",
+        "hemoglobina": "12",
+        "leucocitos": "20000",
+        "plaquetas": "10000",
         "observaciones": "Sin examen clínico previo (Continuó bajo criterio y responsabilidad médica)"
       },
       "historiaClinica": {
@@ -98,7 +2850,7 @@
     "hasAllergies": false,
     "allergies": "",
     "medicalBackground": "Sin antecedentes médicos previos reportados.",
-    "lastVisit": "25/11/2026",
+    "lastVisit": "2/12/2026",
     "attendingVet": "Director Médico",
     "notes": "",
     "healthMetrics": {
@@ -115,19 +2867,20 @@
         "mucosa": "No registrada",
         "capillaryRefillTime": "No registrado"
       },
-      "lastDiagnosticScore": "Sin registros previos"
+      "lastDiagnosticScore": "Sin registros previos",
+      "vitalSignsHistory": []
     },
     "cuadroHematico": {
-      "hasPreviousClinicalExam": false,
-      "clinicalRiskDisclaimerAccepted": true,
+      "hasPreviousClinicalExam": true,
+      "clinicalRiskDisclaimerAccepted": null,
       "hasCuadroHematico": false,
       "file": null,
       "fileName": "",
       "fileSize": "",
-      "hematocrito": "",
-      "hemoglobina": "",
-      "leucocitos": "",
-      "plaquetas": "",
+      "hematocrito": "26",
+      "hemoglobina": "12",
+      "leucocitos": "20000",
+      "plaquetas": "10000",
       "observaciones": "Sin examen clínico previo (Continuó bajo criterio y responsabilidad médica)"
     },
     "consultations": [
@@ -141,6 +2894,98 @@
       }
     ],
     "qpcrExams": [
+      {
+        "id": "SOL-20261202-103824-XVDF",
+        "examCode": "SOL-20261202-103824-XVDF",
+        "orderId": "SOL-20261202-103824-XVDF",
+        "testName": "VECTOR PLUS",
+        "category": "qpcr",
+        "requestCategory": "qpcr",
+        "date": "2/12/2026",
+        "requestedAt": "2/12/2026 - 10:38",
+        "sampleCollectionDate": "2026-12-02",
+        "sampleCollectionTime": "10:38",
+        "receivedAt": "Pendiente (en recepción)",
+        "status": "Solicitud creada",
+        "sampleType": "Sangre total con EDTA (2 ml), Orina estéril (3-5 ml)",
+        "doctor": "Isabela Cuartas",
+        "requestedBy": "Isabela Cuartas",
+        "resultSummary": "En cola de procesamiento molecular",
+        "methodology": "qPCR TaqMan multiplex en tiempo real",
+        "agents": [
+          {
+            "name": "Anaplasma spp",
+            "isPositive": false,
+            "result": "En análisis molecular",
+            "ct": "Pendiente",
+            "load": "En cola"
+          },
+          {
+            "name": "Babesia spp",
+            "isPositive": false,
+            "result": "En análisis molecular",
+            "ct": "Pendiente",
+            "load": "En cola"
+          },
+          {
+            "name": "Bartonella spp",
+            "isPositive": false,
+            "result": "En análisis molecular",
+            "ct": "Pendiente",
+            "load": "En cola"
+          },
+          {
+            "name": "Dirofilaria immitis, D. striata, D. repens y Brugia pahangi",
+            "isPositive": false,
+            "result": "En análisis molecular",
+            "ct": "Pendiente",
+            "load": "En cola"
+          },
+          {
+            "name": "Ehrlichia spp",
+            "isPositive": false,
+            "result": "En análisis molecular",
+            "ct": "Pendiente",
+            "load": "En cola"
+          },
+          {
+            "name": "Hepatozoon spp",
+            "isPositive": false,
+            "result": "En análisis molecular",
+            "ct": "Pendiente",
+            "load": "En cola"
+          },
+          {
+            "name": "Mycoplasma spp",
+            "isPositive": false,
+            "result": "En análisis molecular",
+            "ct": "Pendiente",
+            "load": "En cola"
+          },
+          {
+            "name": "Rickettsia spp",
+            "isPositive": false,
+            "result": "En análisis molecular",
+            "ct": "Pendiente",
+            "load": "En cola"
+          },
+          {
+            "name": "Toxoplasma gondii",
+            "isPositive": false,
+            "result": "En análisis molecular",
+            "ct": "Pendiente",
+            "load": "En cola"
+          },
+          {
+            "name": "Wolbachia spp",
+            "isPositive": false,
+            "result": "En análisis molecular",
+            "ct": "Pendiente",
+            "load": "En cola"
+          }
+        ],
+        "reportUrl": "#"
+      },
       {
         "id": "SOL-20261125-150654-XWFS",
         "examCode": "SOL-20261125-150654-XWFS",
@@ -233,45 +3078,53 @@
       }
     ],
     "activeExamOrder": {
-      "id": "SOL-20261125-150654-XWFS",
-      "examCode": "SOL-20261125-150654-XWFS",
-      "solicitudCodigo": "SOL-20261125-150654-XWFS",
-      "keaRecordId": 26,
+      "id": "SOL-20261202-103824-XVDF",
+      "examCode": "SOL-20261202-103824-XVDF",
+      "solicitudCodigo": "SOL-20261202-103824-XVDF",
+      "keaRecordId": "6ae7d904-ee66-11f1-add6-8a0210cf10dd",
+      "keaInstanceId": "6ae7d904-ee66-11f1-add6-8a0210cf10dd",
+      "workflowStarted": true,
       "testName": "VECTOR PLUS",
       "category": "Biología Molecular Cuantitativa (qPCR)",
       "requestCategory": "qpcr",
       "sampleType": "Sangre total con EDTA (2 ml), Orina estéril (3-5 ml)",
       "priority": "Normal (24-48h)",
-      "requestedBy": "Director Médico",
-      "doctor": "Director Médico",
+      "requestedBy": "Isabela Cuartas",
+      "doctor": "Isabela Cuartas",
       "laboratory": "VetLab Central - Unidad de Genómica",
-      "targets": "Anaplasma spp, Babesia spp, Borrelia spp, Dirofilaria immitis, D. striata, D. repens y Brugia pahangi, Ehrlichia spp, Hepatozoon spp, Mycoplasma spp, Rickettsia spp, Toxoplasma gondii, Wolbachia spp",
+      "targets": "Anaplasma spp, Babesia spp, Bartonella spp, Dirofilaria immitis, D. striata, D. repens y Brugia pahangi, Ehrlichia spp, Hepatozoon spp, Mycoplasma spp, Rickettsia spp, Toxoplasma gondii, Wolbachia spp",
       "syndromes": [
-        "Hemotrópico/Sistémico"
+        "Cardiopulmonar & Endovascular",
+        "Síndrome Digestivo-Hepático",
+        "Síndrome Nefrológico"
       ],
       "findings": [
-        "Anemia",
-        "Fiebre",
-        "Decaimiento",
-        "Linfadenopatía",
-        "Trombocitopenia"
+        "Soplo",
+        "Ictericia",
+        "Tos",
+        "Disnea",
+        "Vómito",
+        "Anorexia",
+        "Hematuria",
+        "Diarrea",
+        "Letargia urémica"
       ],
-      "totalPrice": "$234.000",
+      "totalPrice": "$0",
       "examType": "nuevo",
       "previousExamCode": null,
-      "replacementCount": 1,
+      "replacementCount": 0,
       "additionalCost": 0,
       "cuadroHematico": {
-        "hasPreviousClinicalExam": false,
-        "clinicalRiskDisclaimerAccepted": true,
+        "hasPreviousClinicalExam": true,
+        "clinicalRiskDisclaimerAccepted": null,
         "hasCuadroHematico": false,
         "file": null,
         "fileName": "",
         "fileSize": "",
-        "hematocrito": "",
-        "hemoglobina": "",
-        "leucocitos": "",
-        "plaquetas": "",
+        "hematocrito": "26",
+        "hemoglobina": "12",
+        "leucocitos": "20000",
+        "plaquetas": "10000",
         "observaciones": "Sin examen clínico previo (Continuó bajo criterio y responsabilidad médica)"
       },
       "historiaClinica": {
@@ -281,13 +3134,17 @@
         "fileSize": "",
         "notes": ""
       },
-      "requestedAt": "25/11/2026 - 15:06",
+      "sampleCollectionDate": "2026-12-02",
+      "sampleCollectionTime": "10:38",
+      "consultationType": "Consulta",
+      "generalCondition": "Estable",
+      "requestedAt": "2/12/2026 - 10:38",
       "currentStep": 0,
       "steps": [
         {
           "label": "Solicitud creada",
           "desc": "Orden médica generada en clínica",
-          "date": "25/11/2026 - 15:06",
+          "date": "2/12/2026 - 10:38",
           "completed": true
         },
         {
@@ -303,18 +3160,16 @@
           "completed": false
         },
         {
-          "label": "Validación médica",
-          "desc": "Curvas de amplificación verificadas por patólogo molecular",
-          "date": "Pendiente",
-          "completed": false
-        },
-        {
           "label": "Resultado enviado",
           "desc": "Informe emitido y disponible para descarga",
           "date": "Pendiente",
           "completed": false
         }
-      ]
+      ],
+      "keaEstado": "En tránsito",
+      "keaVisibleStatus": "Solicitud creada",
+      "isCancelled": false,
+      "keaCodigoMuestra": "SOL-261202-7E4W"
     },
     "createdAt": "2026-11-25T17:29:16.299Z",
     "historiaClinica": {
@@ -323,7 +3178,19 @@
       "fileName": "",
       "fileSize": "",
       "notes": ""
-    }
+    },
+    "fullName": "rocky sanchez",
+    "otherSpecies": "",
+    "age": "2 años, 2 meses",
+    "microchip": "Sin microchip",
+    "source": "Kea Tools DB",
+    "clinicalExams": [],
+    "microbiotaExams": [],
+    "documents": [],
+    "clinicalDocuments": [],
+    "auditHistory": [],
+    "sampleStatus": "Solicitud creada",
+    "lastKeaStatus": "activo"
   },
   {
     "id": "PAC-CC-100021556-LUCAS",
@@ -337,7 +3204,7 @@
     "breed": "frespudel",
     "sex": "Hembra",
     "birthDate": "2025-11-01",
-    "age": "1 año, 1 mes",
+    "age": "1 año, 2 meses",
     "weight": "Sin registrar",
     "clinicNit": "900949599",
     "nit": "900949599",
@@ -352,7 +3219,15 @@
       "lastName": "",
       "phone": "+57 300 000 0000",
       "email": "tutor@ejemplo.com",
-      "city": "Bogotá"
+      "city": "Bogotá",
+      "department": "antioquia",
+      "address": "",
+      "documentType": "CC",
+      "documentNumber": "100054782",
+      "stratum": 3,
+      "hasVetPlus": false,
+      "vetPlusCode": "",
+      "code": "98542"
     },
     "riskFactors": {
       "habitat": "",
@@ -375,7 +3250,7 @@
     "hasAllergies": false,
     "allergies": "",
     "attendingVet": "Dr. Alejandro Morales",
-    "lastVisit": "24/11/2026",
+    "lastVisit": "2/12/2026",
     "source": "Kea Tools DB",
     "healthMetrics": {
       "weightHistory": [
@@ -399,7 +3274,8 @@
     "microbiotaExams": [],
     "documents": [],
     "clinicalDocuments": [],
-    "auditHistory": []
+    "auditHistory": [],
+    "lastKeaStatus": "activo"
   },
   {
     "id": "PAC-4968",
@@ -413,7 +3289,7 @@
     "breed": "Persa",
     "sex": "Hembra",
     "birthDate": "2026-08-04",
-    "age": "3 meses",
+    "age": "4 meses",
     "weight": "4.5 kg",
     "clinicNit": "123456789",
     "nit": "123456789",
@@ -423,19 +3299,39 @@
     "codigoSedeNit": "#nit-123456789",
     "microchip": "Sin microchip",
     "owner": {
-      "name": "PROP-PRUEBA-01",
+      "name": "Propietario PRUEBA Uno PRUEBA",
       "firstName": "PROP-PRUEBA-01",
       "lastName": "",
       "phone": "+57 300 000 0000",
       "email": "tutor@ejemplo.com",
-      "city": "Bogotá"
+      "city": "Bogotá",
+      "department": "Antioquia",
+      "address": "",
+      "documentType": "CC",
+      "documentNumber": "1000000001",
+      "stratum": "3",
+      "hasVetPlus": false,
+      "vetPlusCode": "",
+      "code": "PROP-PRUEBA-01"
     },
     "riskFactors": {
-      "habitat": "",
+      "habitat": "Interiores",
       "recentTravel": false,
       "lastVisitedCountry": "Ninguno",
-      "livesWithOtherAnimals": null,
-      "ruralAccess": false
+      "livesWithOtherAnimals": true,
+      "ruralAccess": true,
+      "housingArea": "Urbana",
+      "housingType": "Casa cerrada (sin patio)",
+      "otherHousingType": "",
+      "cohabitingSpecies": [
+        "Aves"
+      ],
+      "recentTravelDetails": "",
+      "parasiteExposure": false,
+      "outdoorWater": false,
+      "coastalRescue": false,
+      "coastalRescueLocation": "",
+      "otherRiskFactors": ""
     },
     "medicalAdmission": {
       "isAsymptomatic": true,
@@ -443,15 +3339,34 @@
       "bodyCondition": "3/5",
       "generalCondition": "Estable",
       "physicalFindings": "Condición corporal 3/5, Estable.",
-      "cuadroHematico": null,
-      "historiaClinica": null
+      "cuadroHematico": {
+        "hasPreviousClinicalExam": true,
+        "clinicalRiskDisclaimerAccepted": null,
+        "hasCuadroHematico": false,
+        "file": null,
+        "fileName": "",
+        "fileSize": "",
+        "hematocrito": "30",
+        "hemoglobina": "5.2",
+        "leucocitos": "32000",
+        "plaquetas": "40000",
+        "observaciones": ""
+      },
+      "historiaClinica": {
+        "hasHistoriaClinica": false,
+        "file": null,
+        "fileName": "",
+        "fileSize": "",
+        "notes": ""
+      },
+      "consultationType": "Urgencias"
     },
     "status": "activo",
     "isSterilized": false,
     "hasAllergies": false,
     "allergies": "",
     "attendingVet": "Dr. Alejandro Morales",
-    "lastVisit": "24/11/2026",
+    "lastVisit": "2/12/2026",
     "source": "Kea Tools DB",
     "healthMetrics": {
       "weightHistory": [
@@ -468,14 +3383,213 @@
         "mucosa": "No registrada"
       }
     },
-    "activeExamOrder": null,
+    "activeExamOrder": {
+      "id": "SOL-20261202-143709-PGET",
+      "examCode": "SOL-20261202-143709-PGET",
+      "solicitudCodigo": "SOL-20261202-143709-PGET",
+      "keaRecordId": "c3e44aec-ee87-11f1-add6-8a0210cf10dd",
+      "keaInstanceId": "c3e44aec-ee87-11f1-add6-8a0210cf10dd",
+      "workflowStarted": true,
+      "testName": "VECTOR PLUS",
+      "category": "Biología Molecular Cuantitativa (qPCR)",
+      "requestCategory": "qpcr",
+      "sampleType": "Sangre total con EDTA (2 ml), Orina estéril (3-5 ml)",
+      "priority": "Normal (24-48h)",
+      "requestedBy": "Isabela Cuartas",
+      "doctor": "Isabela Cuartas",
+      "laboratory": "VetLab Central - Unidad de Genómica",
+      "targets": "Hepatozoon spp., Anaplasma spp., Rickettsia spp., Wolbachia spp., Mycoplasma haemocanis / haemofelis, Bartonella spp., Mycoplasma spp., Babesia spp.",
+      "syndromes": [
+        "Cardiopulmonar & Endovascular",
+        "Dermatológico / Cutáneo (Piel)",
+        "Síndrome Digestivo-Hepático",
+        "Infeccioso General / Fiebre"
+      ],
+      "findings": [
+        "Soplo",
+        "Petequias",
+        "Eritema",
+        "Alopecia",
+        "Prurito",
+        "Ictericia",
+        "Tos",
+        "Disnea",
+        "Vómito",
+        "Fiebre",
+        "Anorexia",
+        "Dermatitis",
+        "Úlceras dérmicas"
+      ],
+      "totalPrice": "$0",
+      "examType": "nuevo",
+      "previousExamCode": null,
+      "replacementCount": 0,
+      "additionalCost": 0,
+      "cuadroHematico": {
+        "hasPreviousClinicalExam": true,
+        "clinicalRiskDisclaimerAccepted": null,
+        "hasCuadroHematico": false,
+        "file": null,
+        "fileName": "",
+        "fileSize": "",
+        "hematocrito": "30",
+        "hemoglobina": "5.2",
+        "leucocitos": "32000",
+        "plaquetas": "40000",
+        "observaciones": ""
+      },
+      "historiaClinica": {
+        "hasHistoriaClinica": false,
+        "file": null,
+        "fileName": "",
+        "fileSize": "",
+        "notes": ""
+      },
+      "sampleCollectionDate": "2026-12-02",
+      "sampleCollectionTime": "14:37",
+      "consultationType": "Urgencias",
+      "generalCondition": "Estable",
+      "keaEstado": "En tránsito",
+      "keaVisibleStatus": "Solicitud creada",
+      "isCancelled": false,
+      "requestedAt": "2/12/2026 - 14:37",
+      "currentStep": 0,
+      "steps": [
+        {
+          "label": "Solicitud creada",
+          "desc": "Orden médica generada en clínica",
+          "date": "2/12/2026 - 14:37",
+          "completed": true
+        },
+        {
+          "label": "Muestra recibida",
+          "desc": "Recepción y código de barras en laboratorio",
+          "date": "Pendiente",
+          "completed": false
+        },
+        {
+          "label": "En análisis qPCR",
+          "desc": "Extracción de ácidos nucleicos y amplificación en termociclador",
+          "date": "Pendiente",
+          "completed": false
+        },
+        {
+          "label": "Resultado enviado",
+          "desc": "Informe emitido y disponible para descarga",
+          "date": "Pendiente",
+          "completed": false
+        }
+      ],
+      "keaCodigoMuestra": "SOL-261202-Q1G5"
+    },
     "consultations": [],
-    "qpcrExams": [],
+    "qpcrExams": [
+      {
+        "id": "SOL-20261202-143709-PGET",
+        "examCode": "SOL-20261202-143709-PGET",
+        "orderId": "SOL-20261202-143709-PGET",
+        "testName": "VECTOR PLUS",
+        "category": "qpcr",
+        "requestCategory": "qpcr",
+        "date": "2/12/2026",
+        "requestedAt": "2/12/2026 - 14:37",
+        "sampleCollectionDate": "2026-12-02",
+        "sampleCollectionTime": "14:37",
+        "receivedAt": "Pendiente (en recepción)",
+        "status": "Solicitud creada",
+        "sampleType": "Sangre total con EDTA (2 ml), Orina estéril (3-5 ml)",
+        "doctor": "Isabela Cuartas",
+        "requestedBy": "Isabela Cuartas",
+        "resultSummary": "En cola de procesamiento molecular",
+        "methodology": "qPCR TaqMan multiplex en tiempo real",
+        "agents": [
+          {
+            "name": "Hepatozoon spp.",
+            "isPositive": false,
+            "result": "En análisis molecular",
+            "ct": "Pendiente",
+            "load": "En cola"
+          },
+          {
+            "name": "Anaplasma spp.",
+            "isPositive": false,
+            "result": "En análisis molecular",
+            "ct": "Pendiente",
+            "load": "En cola"
+          },
+          {
+            "name": "Rickettsia spp.",
+            "isPositive": false,
+            "result": "En análisis molecular",
+            "ct": "Pendiente",
+            "load": "En cola"
+          },
+          {
+            "name": "Wolbachia spp.",
+            "isPositive": false,
+            "result": "En análisis molecular",
+            "ct": "Pendiente",
+            "load": "En cola"
+          },
+          {
+            "name": "Mycoplasma haemocanis / haemofelis",
+            "isPositive": false,
+            "result": "En análisis molecular",
+            "ct": "Pendiente",
+            "load": "En cola"
+          },
+          {
+            "name": "Bartonella spp.",
+            "isPositive": false,
+            "result": "En análisis molecular",
+            "ct": "Pendiente",
+            "load": "En cola"
+          },
+          {
+            "name": "Mycoplasma spp.",
+            "isPositive": false,
+            "result": "En análisis molecular",
+            "ct": "Pendiente",
+            "load": "En cola"
+          },
+          {
+            "name": "Babesia spp.",
+            "isPositive": false,
+            "result": "En análisis molecular",
+            "ct": "Pendiente",
+            "load": "En cola"
+          }
+        ],
+        "reportUrl": "#"
+      }
+    ],
     "clinicalExams": [],
     "microbiotaExams": [],
     "documents": [],
     "clinicalDocuments": [],
-    "auditHistory": []
+    "auditHistory": [],
+    "cuadroHematico": {
+      "hasPreviousClinicalExam": true,
+      "clinicalRiskDisclaimerAccepted": null,
+      "hasCuadroHematico": false,
+      "file": null,
+      "fileName": "",
+      "fileSize": "",
+      "hematocrito": "30",
+      "hemoglobina": "5.2",
+      "leucocitos": "32000",
+      "plaquetas": "40000",
+      "observaciones": ""
+    },
+    "historiaClinica": {
+      "hasHistoriaClinica": false,
+      "file": null,
+      "fileName": "",
+      "fileSize": "",
+      "notes": ""
+    },
+    "sampleStatus": "Solicitud creada",
+    "lastKeaStatus": "activo"
   },
   {
     "id": "PAC-2644",
@@ -489,7 +3603,7 @@
     "breed": "Persa",
     "sex": "Hembra",
     "birthDate": "2026-08-09",
-    "age": "3 meses",
+    "age": "4 meses",
     "weight": "4.5 kg",
     "clinicNit": "123456789",
     "nit": "123456789",
@@ -499,12 +3613,20 @@
     "codigoSedeNit": "#nit-123456789",
     "microchip": "Sin microchip",
     "owner": {
-      "name": "PROP-PRUEBA-01",
+      "name": "Propietario PRUEBA Uno PRUEBA",
       "firstName": "PROP-PRUEBA-01",
       "lastName": "",
       "phone": "+57 300 000 0000",
       "email": "tutor@ejemplo.com",
-      "city": "Bogotá"
+      "city": "Bogotá",
+      "department": "Antioquia",
+      "address": "",
+      "documentType": "CC",
+      "documentNumber": "1000000001",
+      "stratum": "3",
+      "hasVetPlus": false,
+      "vetPlusCode": "",
+      "code": "PROP-PRUEBA-01"
     },
     "riskFactors": {
       "habitat": "",
@@ -527,7 +3649,7 @@
     "hasAllergies": false,
     "allergies": "",
     "attendingVet": "Dr. Alejandro Morales",
-    "lastVisit": "24/11/2026",
+    "lastVisit": "2/12/2026",
     "source": "Kea Tools DB",
     "healthMetrics": {
       "weightHistory": [
@@ -551,7 +3673,8 @@
     "microbiotaExams": [],
     "documents": [],
     "clinicalDocuments": [],
-    "auditHistory": []
+    "auditHistory": [],
+    "lastKeaStatus": "activo"
   },
   {
     "id": "PAC-1974",
@@ -565,7 +3688,7 @@
     "breed": "Beagle",
     "sex": "Macho",
     "birthDate": "2026-11-11",
-    "age": "0 meses",
+    "age": "1 mes",
     "weight": "5 kg",
     "clinicNit": "123456789",
     "nit": "123456789",
@@ -575,12 +3698,20 @@
     "codigoSedeNit": "#nit-123456789",
     "microchip": "Sin microchip",
     "owner": {
-      "name": "PROP-PRUEBA-01",
+      "name": "Propietario PRUEBA Uno PRUEBA",
       "firstName": "PROP-PRUEBA-01",
       "lastName": "",
       "phone": "+57 300 000 0000",
       "email": "tutor@ejemplo.com",
-      "city": "Bogotá"
+      "city": "Bogotá",
+      "department": "Antioquia",
+      "address": "",
+      "documentType": "CC",
+      "documentNumber": "1000000001",
+      "stratum": "3",
+      "hasVetPlus": false,
+      "vetPlusCode": "",
+      "code": "PROP-PRUEBA-01"
     },
     "riskFactors": {
       "habitat": "",
@@ -603,7 +3734,7 @@
     "hasAllergies": false,
     "allergies": "",
     "attendingVet": "Dr. Alejandro Morales",
-    "lastVisit": "24/11/2026",
+    "lastVisit": "2/12/2026",
     "source": "Kea Tools DB",
     "healthMetrics": {
       "weightHistory": [
@@ -627,7 +3758,8 @@
     "microbiotaExams": [],
     "documents": [],
     "clinicalDocuments": [],
-    "auditHistory": []
+    "auditHistory": [],
+    "lastKeaStatus": "inactivo"
   },
   {
     "id": "PAC-6238",
@@ -641,7 +3773,7 @@
     "breed": "Poodle (Caniche)",
     "sex": "Macho",
     "birthDate": "2026-08-09",
-    "age": "3 meses",
+    "age": "4 meses",
     "weight": "4.2 kg",
     "clinicNit": "123456789",
     "nit": "123456789",
@@ -651,12 +3783,20 @@
     "codigoSedeNit": "#nit-123456789",
     "microchip": "Sin microchip",
     "owner": {
-      "name": "PROP-PRUEBA-01",
+      "name": "Propietario PRUEBA Uno PRUEBA",
       "firstName": "PROP-PRUEBA-01",
       "lastName": "",
       "phone": "+57 300 000 0000",
       "email": "tutor@ejemplo.com",
-      "city": "Bogotá"
+      "city": "Bogotá",
+      "department": "Antioquia",
+      "address": "",
+      "documentType": "CC",
+      "documentNumber": "1000000001",
+      "stratum": "3",
+      "hasVetPlus": false,
+      "vetPlusCode": "",
+      "code": "PROP-PRUEBA-01"
     },
     "riskFactors": {
       "habitat": "",
@@ -679,7 +3819,7 @@
     "hasAllergies": false,
     "allergies": "",
     "attendingVet": "Dr. Alejandro Morales",
-    "lastVisit": "24/11/2026",
+    "lastVisit": "2/12/2026",
     "source": "Kea Tools DB",
     "healthMetrics": {
       "weightHistory": [
@@ -703,7 +3843,8 @@
     "microbiotaExams": [],
     "documents": [],
     "clinicalDocuments": [],
-    "auditHistory": []
+    "auditHistory": [],
+    "lastKeaStatus": "activo"
   },
   {
     "id": "PAC-1402",
@@ -717,7 +3858,7 @@
     "breed": "Golden Retriever",
     "sex": "Macho",
     "birthDate": "2026-08-05",
-    "age": "3 meses",
+    "age": "4 meses",
     "weight": "4.2 kg",
     "clinicNit": "123456789",
     "nit": "123456789",
@@ -727,12 +3868,20 @@
     "codigoSedeNit": "#nit-123456789",
     "microchip": "Sin microchip",
     "owner": {
-      "name": "PROP-PRUEBA-01",
+      "name": "Propietario PRUEBA Uno PRUEBA",
       "firstName": "PROP-PRUEBA-01",
       "lastName": "",
       "phone": "+57 300 000 0000",
       "email": "tutor@ejemplo.com",
-      "city": "Bogotá"
+      "city": "Bogotá",
+      "department": "Antioquia",
+      "address": "",
+      "documentType": "CC",
+      "documentNumber": "1000000001",
+      "stratum": "3",
+      "hasVetPlus": false,
+      "vetPlusCode": "",
+      "code": "PROP-PRUEBA-01"
     },
     "riskFactors": {
       "habitat": "",
@@ -755,7 +3904,7 @@
     "hasAllergies": false,
     "allergies": "",
     "attendingVet": "Dr. Alejandro Morales",
-    "lastVisit": "24/11/2026",
+    "lastVisit": "2/12/2026",
     "source": "Kea Tools DB",
     "healthMetrics": {
       "weightHistory": [
@@ -779,7 +3928,8 @@
     "microbiotaExams": [],
     "documents": [],
     "clinicalDocuments": [],
-    "auditHistory": []
+    "auditHistory": [],
+    "lastKeaStatus": "activo"
   },
   {
     "id": "PAC-4082",
@@ -793,7 +3943,7 @@
     "breed": "Beagle",
     "sex": "Macho",
     "birthDate": "2022-05-10",
-    "age": "4 años, 6 meses",
+    "age": "4 años, 7 meses",
     "weight": "12.5 kg",
     "clinicNit": "123456789",
     "nit": "123456789",
@@ -803,12 +3953,20 @@
     "codigoSedeNit": "#nit-123456789",
     "microchip": "Sin microchip",
     "owner": {
-      "name": "PROP-PRUEBA-01",
+      "name": "Propietario PRUEBA Uno PRUEBA",
       "firstName": "PROP-PRUEBA-01",
       "lastName": "",
       "phone": "+57 300 000 0000",
       "email": "tutor@ejemplo.com",
-      "city": "Bogotá"
+      "city": "Bogotá",
+      "department": "Antioquia",
+      "address": "",
+      "documentType": "CC",
+      "documentNumber": "1000000001",
+      "stratum": "3",
+      "hasVetPlus": false,
+      "vetPlusCode": "",
+      "code": "PROP-PRUEBA-01"
     },
     "riskFactors": {
       "habitat": "",
@@ -831,7 +3989,7 @@
     "hasAllergies": false,
     "allergies": "",
     "attendingVet": "Dr. Alejandro Morales",
-    "lastVisit": "24/11/2026",
+    "lastVisit": "2/12/2026",
     "source": "Kea Tools DB",
     "healthMetrics": {
       "weightHistory": [
@@ -855,7 +4013,8 @@
     "microbiotaExams": [],
     "documents": [],
     "clinicalDocuments": [],
-    "auditHistory": []
+    "auditHistory": [],
+    "lastKeaStatus": "inactivo"
   },
   {
     "id": "PAC-1348",
@@ -869,7 +4028,7 @@
     "breed": "Golden Retriever",
     "sex": "Macho",
     "birthDate": "2026-07-06",
-    "age": "4 meses",
+    "age": "5 meses",
     "weight": "4.5 kg",
     "clinicNit": "123456789",
     "nit": "123456789",
@@ -879,12 +4038,20 @@
     "codigoSedeNit": "#nit-123456789",
     "microchip": "Sin microchip",
     "owner": {
-      "name": "PROP-PRUEBA-01",
+      "name": "Propietario PRUEBA Uno PRUEBA",
       "firstName": "PROP-PRUEBA-01",
       "lastName": "",
       "phone": "+57 300 000 0000",
       "email": "tutor@ejemplo.com",
-      "city": "Bogotá"
+      "city": "Bogotá",
+      "department": "Antioquia",
+      "address": "",
+      "documentType": "CC",
+      "documentNumber": "1000000001",
+      "stratum": "3",
+      "hasVetPlus": false,
+      "vetPlusCode": "",
+      "code": "PROP-PRUEBA-01"
     },
     "riskFactors": {
       "habitat": "",
@@ -907,7 +4074,7 @@
     "hasAllergies": false,
     "allergies": "",
     "attendingVet": "Dr. Alejandro Morales",
-    "lastVisit": "24/11/2026",
+    "lastVisit": "2/12/2026",
     "source": "Kea Tools DB",
     "healthMetrics": {
       "weightHistory": [
@@ -931,7 +4098,8 @@
     "microbiotaExams": [],
     "documents": [],
     "clinicalDocuments": [],
-    "auditHistory": []
+    "auditHistory": [],
+    "lastKeaStatus": "activo"
   },
   {
     "id": "PAC-6131",
@@ -945,7 +4113,7 @@
     "breed": "Labrador",
     "sex": "Macho",
     "birthDate": "2023-01-01",
-    "age": "3 años, 11 meses",
+    "age": "3 años, 12 meses",
     "weight": "25 kg",
     "clinicNit": "123456789",
     "nit": "123456789",
@@ -955,12 +4123,20 @@
     "codigoSedeNit": "#nit-123456789",
     "microchip": "Sin microchip",
     "owner": {
-      "name": "PROP-PRUEBA-01",
+      "name": "Propietario PRUEBA Uno PRUEBA",
       "firstName": "PROP-PRUEBA-01",
       "lastName": "",
       "phone": "+57 300 000 0000",
       "email": "tutor@ejemplo.com",
-      "city": "Bogotá"
+      "city": "Bogotá",
+      "department": "Antioquia",
+      "address": "",
+      "documentType": "CC",
+      "documentNumber": "1000000001",
+      "stratum": "3",
+      "hasVetPlus": false,
+      "vetPlusCode": "",
+      "code": "PROP-PRUEBA-01"
     },
     "riskFactors": {
       "habitat": "",
@@ -983,7 +4159,7 @@
     "hasAllergies": false,
     "allergies": "",
     "attendingVet": "Dr. Alejandro Morales",
-    "lastVisit": "24/11/2026",
+    "lastVisit": "2/12/2026",
     "source": "Kea Tools DB",
     "healthMetrics": {
       "weightHistory": [
@@ -1007,7 +4183,8 @@
     "microbiotaExams": [],
     "documents": [],
     "clinicalDocuments": [],
-    "auditHistory": []
+    "auditHistory": [],
+    "lastKeaStatus": "inactivo"
   },
   {
     "id": "PAC-TEST-NIT",
@@ -1021,7 +4198,7 @@
     "breed": "Mestizo",
     "sex": "Macho",
     "birthDate": "2024-01-01",
-    "age": "2 años, 11 meses",
+    "age": "2 años, 12 meses",
     "weight": "10 kg",
     "clinicNit": "123456789",
     "nit": "123456789",
@@ -1031,12 +4208,20 @@
     "codigoSedeNit": "#nit-123456789",
     "microchip": "Sin microchip",
     "owner": {
-      "name": "PROP-PRUEBA-01",
+      "name": "Propietario PRUEBA Uno PRUEBA",
       "firstName": "PROP-PRUEBA-01",
       "lastName": "",
       "phone": "+57 300 000 0000",
       "email": "tutor@ejemplo.com",
-      "city": "Bogotá"
+      "city": "Bogotá",
+      "department": "Antioquia",
+      "address": "",
+      "documentType": "CC",
+      "documentNumber": "1000000001",
+      "stratum": "3",
+      "hasVetPlus": false,
+      "vetPlusCode": "",
+      "code": "PROP-PRUEBA-01"
     },
     "riskFactors": {
       "habitat": "",
@@ -1059,7 +4244,7 @@
     "hasAllergies": false,
     "allergies": "",
     "attendingVet": "Dr. Alejandro Morales",
-    "lastVisit": "24/11/2026",
+    "lastVisit": "2/12/2026",
     "source": "Kea Tools DB",
     "healthMetrics": {
       "weightHistory": [
@@ -1083,7 +4268,8 @@
     "microbiotaExams": [],
     "documents": [],
     "clinicalDocuments": [],
-    "auditHistory": []
+    "auditHistory": [],
+    "lastKeaStatus": "inactivo"
   },
   {
     "id": "PAC-542134",
@@ -1097,7 +4283,7 @@
     "breed": "Persa",
     "sex": "Macho",
     "birthDate": "2026-09-07",
-    "age": "2 meses",
+    "age": "3 meses",
     "weight": "20 kg",
     "clinicNit": "900000001",
     "nit": "900000001",
@@ -1107,12 +4293,20 @@
     "codigoSedeNit": "#nit-900000001",
     "microchip": "Sin microchip",
     "owner": {
-      "name": "PROP-PRUEBA-01",
+      "name": "Propietario PRUEBA Uno PRUEBA",
       "firstName": "PROP-PRUEBA-01",
       "lastName": "",
       "phone": "+57 300 000 0000",
       "email": "tutor@ejemplo.com",
-      "city": "Bogotá"
+      "city": "Bogotá",
+      "department": "Antioquia",
+      "address": "",
+      "documentType": "CC",
+      "documentNumber": "1000000001",
+      "stratum": "3",
+      "hasVetPlus": false,
+      "vetPlusCode": "",
+      "code": "PROP-PRUEBA-01"
     },
     "riskFactors": {
       "habitat": "",
@@ -1135,7 +4329,7 @@
     "hasAllergies": false,
     "allergies": "",
     "attendingVet": "Dr. Alejandro Morales",
-    "lastVisit": "24/11/2026",
+    "lastVisit": "2/12/2026",
     "source": "Kea Tools DB",
     "healthMetrics": {
       "weightHistory": [
@@ -1159,7 +4353,8 @@
     "microbiotaExams": [],
     "documents": [],
     "clinicalDocuments": [],
-    "auditHistory": []
+    "auditHistory": [],
+    "lastKeaStatus": "activo"
   },
   {
     "id": "PAC-TEST-AUTOHEAL",
@@ -1173,7 +4368,7 @@
     "breed": "Beagle",
     "sex": "Macho",
     "birthDate": "2023-04-12",
-    "age": "3 años, 7 meses",
+    "age": "3 años, 8 meses",
     "weight": "14 kg",
     "clinicNit": "900000001",
     "nit": "900000001",
@@ -1183,12 +4378,20 @@
     "codigoSedeNit": "#nit-900000001",
     "microchip": "Sin microchip",
     "owner": {
-      "name": "PROP-PRUEBA-01",
+      "name": "Propietario PRUEBA Uno PRUEBA",
       "firstName": "PROP-PRUEBA-01",
       "lastName": "",
       "phone": "+57 300 000 0000",
       "email": "tutor@ejemplo.com",
-      "city": "Bogotá"
+      "city": "Bogotá",
+      "department": "Antioquia",
+      "address": "",
+      "documentType": "CC",
+      "documentNumber": "1000000001",
+      "stratum": "3",
+      "hasVetPlus": false,
+      "vetPlusCode": "",
+      "code": "PROP-PRUEBA-01"
     },
     "riskFactors": {
       "habitat": "",
@@ -1211,7 +4414,7 @@
     "hasAllergies": false,
     "allergies": "",
     "attendingVet": "Dr. Alejandro Morales",
-    "lastVisit": "24/11/2026",
+    "lastVisit": "2/12/2026",
     "source": "Kea Tools DB",
     "healthMetrics": {
       "weightHistory": [
@@ -1235,7 +4438,8 @@
     "microbiotaExams": [],
     "documents": [],
     "clinicalDocuments": [],
-    "auditHistory": []
+    "auditHistory": [],
+    "lastKeaStatus": "inactivo"
   },
   {
     "id": "PAC-TEST-RETRY",
@@ -1249,7 +4453,7 @@
     "breed": "Poodle",
     "sex": "Macho",
     "birthDate": "2023-05-01",
-    "age": "3 años, 7 meses",
+    "age": "3 años, 8 meses",
     "weight": "Sin registrar",
     "clinicNit": "900000001",
     "nit": "900000001",
@@ -1259,12 +4463,20 @@
     "codigoSedeNit": "#nit-900000001",
     "microchip": "Sin microchip",
     "owner": {
-      "name": "PROP-PRUEBA-01",
+      "name": "Propietario PRUEBA Uno PRUEBA",
       "firstName": "PROP-PRUEBA-01",
       "lastName": "",
       "phone": "+57 300 000 0000",
       "email": "tutor@ejemplo.com",
-      "city": "Bogotá"
+      "city": "Bogotá",
+      "department": "Antioquia",
+      "address": "",
+      "documentType": "CC",
+      "documentNumber": "1000000001",
+      "stratum": "3",
+      "hasVetPlus": false,
+      "vetPlusCode": "",
+      "code": "PROP-PRUEBA-01"
     },
     "riskFactors": {
       "habitat": "",
@@ -1287,7 +4499,7 @@
     "hasAllergies": false,
     "allergies": "",
     "attendingVet": "Dr. Alejandro Morales",
-    "lastVisit": "24/11/2026",
+    "lastVisit": "2/12/2026",
     "source": "Kea Tools DB",
     "healthMetrics": {
       "weightHistory": [
@@ -1311,7 +4523,8 @@
     "microbiotaExams": [],
     "documents": [],
     "clinicalDocuments": [],
-    "auditHistory": []
+    "auditHistory": [],
+    "lastKeaStatus": "inactivo"
   },
   {
     "id": "PAC-TEST-SEX",
@@ -1325,7 +4538,7 @@
     "breed": "Mestizo",
     "sex": "Macho",
     "birthDate": "2024-01-01",
-    "age": "2 años, 11 meses",
+    "age": "2 años, 12 meses",
     "weight": "Sin registrar",
     "clinicNit": "1",
     "nit": "1",
@@ -1335,12 +4548,20 @@
     "codigoSedeNit": "#nit-1",
     "microchip": "Sin microchip",
     "owner": {
-      "name": "PROP-PRUEBA-01",
+      "name": "Propietario PRUEBA Uno PRUEBA",
       "firstName": "PROP-PRUEBA-01",
       "lastName": "",
       "phone": "+57 300 000 0000",
       "email": "tutor@ejemplo.com",
-      "city": "Bogotá"
+      "city": "Bogotá",
+      "department": "Antioquia",
+      "address": "",
+      "documentType": "CC",
+      "documentNumber": "1000000001",
+      "stratum": "3",
+      "hasVetPlus": false,
+      "vetPlusCode": "",
+      "code": "PROP-PRUEBA-01"
     },
     "riskFactors": {
       "habitat": "",
@@ -1363,7 +4584,7 @@
     "hasAllergies": false,
     "allergies": "",
     "attendingVet": "Dr. Alejandro Morales",
-    "lastVisit": "24/11/2026",
+    "lastVisit": "2/12/2026",
     "source": "Kea Tools DB",
     "healthMetrics": {
       "weightHistory": [
@@ -1387,7 +4608,8 @@
     "microbiotaExams": [],
     "documents": [],
     "clinicalDocuments": [],
-    "auditHistory": []
+    "auditHistory": [],
+    "lastKeaStatus": "inactivo"
   },
   {
     "id": "PAC-TEST-05",
@@ -1401,7 +4623,7 @@
     "breed": "Mestizo",
     "sex": "Macho",
     "birthDate": "2024-01-01",
-    "age": "2 años, 11 meses",
+    "age": "2 años, 12 meses",
     "weight": "Sin registrar",
     "clinicNit": "1",
     "nit": "1",
@@ -1411,12 +4633,20 @@
     "codigoSedeNit": "#nit-1",
     "microchip": "Sin microchip",
     "owner": {
-      "name": "PROP-PRUEBA-01",
+      "name": "Propietario PRUEBA Uno PRUEBA",
       "firstName": "PROP-PRUEBA-01",
       "lastName": "",
       "phone": "+57 300 000 0000",
       "email": "tutor@ejemplo.com",
-      "city": "Bogotá"
+      "city": "Bogotá",
+      "department": "Antioquia",
+      "address": "",
+      "documentType": "CC",
+      "documentNumber": "1000000001",
+      "stratum": "3",
+      "hasVetPlus": false,
+      "vetPlusCode": "",
+      "code": "PROP-PRUEBA-01"
     },
     "riskFactors": {
       "habitat": "",
@@ -1439,7 +4669,7 @@
     "hasAllergies": false,
     "allergies": "",
     "attendingVet": "Dr. Alejandro Morales",
-    "lastVisit": "24/11/2026",
+    "lastVisit": "2/12/2026",
     "source": "Kea Tools DB",
     "healthMetrics": {
       "weightHistory": [
@@ -1463,7 +4693,8 @@
     "microbiotaExams": [],
     "documents": [],
     "clinicalDocuments": [],
-    "auditHistory": []
+    "auditHistory": [],
+    "lastKeaStatus": "inactivo"
   },
   {
     "id": "PAC-PROP-PRUEBA-01-LOLA",
@@ -1477,7 +4708,7 @@
     "breed": "idk",
     "sex": "Macho",
     "birthDate": "2026-11-02",
-    "age": "0 meses",
+    "age": "1 mes",
     "weight": "Sin registrar",
     "clinicNit": "1000087681",
     "nit": "1000087681",
@@ -1487,12 +4718,20 @@
     "codigoSedeNit": "#nit-1000087681",
     "microchip": "Sin microchip",
     "owner": {
-      "name": "PROP-PRUEBA-01",
+      "name": "Propietario PRUEBA Uno PRUEBA",
       "firstName": "PROP-PRUEBA-01",
       "lastName": "",
       "phone": "+57 300 000 0000",
       "email": "tutor@ejemplo.com",
-      "city": "Bogotá"
+      "city": "Bogotá",
+      "department": "Antioquia",
+      "address": "",
+      "documentType": "CC",
+      "documentNumber": "1000000001",
+      "stratum": "3",
+      "hasVetPlus": false,
+      "vetPlusCode": "",
+      "code": "PROP-PRUEBA-01"
     },
     "riskFactors": {
       "habitat": "",
@@ -1515,7 +4754,7 @@
     "hasAllergies": false,
     "allergies": "",
     "attendingVet": "TP-PRUEBA-01",
-    "lastVisit": "24/11/2026",
+    "lastVisit": "2/12/2026",
     "source": "Kea Tools DB",
     "healthMetrics": {
       "weightHistory": [
@@ -1539,7 +4778,8 @@
     "microbiotaExams": [],
     "documents": [],
     "clinicalDocuments": [],
-    "auditHistory": []
+    "auditHistory": [],
+    "lastKeaStatus": "activo"
   },
   {
     "id": "PAC-R01",
@@ -1553,7 +4793,7 @@
     "breed": "Labrador",
     "sex": "Macho",
     "birthDate": "2026-08-04",
-    "age": "3 meses",
+    "age": "4 meses",
     "weight": "Sin registrar",
     "clinicNit": "900949599",
     "nit": "900949599",
@@ -1568,7 +4808,15 @@
       "lastName": "",
       "phone": "+57 300 000 0000",
       "email": "tutor@ejemplo.com",
-      "city": "Bogotá"
+      "city": "Bogotá",
+      "department": "441",
+      "address": "",
+      "documentType": "TI",
+      "documentNumber": "1024578",
+      "stratum": 6,
+      "hasVetPlus": false,
+      "vetPlusCode": "",
+      "code": "001"
     },
     "riskFactors": {
       "habitat": "",
@@ -1591,7 +4839,7 @@
     "hasAllergies": false,
     "allergies": "",
     "attendingVet": "Dr. Alejandro Morales",
-    "lastVisit": "24/11/2026",
+    "lastVisit": "2/12/2026",
     "source": "Kea Tools DB",
     "healthMetrics": {
       "weightHistory": [
@@ -1615,7 +4863,8 @@
     "microbiotaExams": [],
     "documents": [],
     "clinicalDocuments": [],
-    "auditHistory": []
+    "auditHistory": [],
+    "lastKeaStatus": "activo"
   },
   {
     "id": "PAC-PRUEBA-01",
@@ -1629,7 +4878,7 @@
     "breed": "Mestizo",
     "sex": "Hembra",
     "birthDate": "2022-03-01",
-    "age": "4 años, 9 meses",
+    "age": "4 años, 10 meses",
     "weight": "18 kg",
     "sedeId": "sede-principal-80",
     "sedeNombre": "Sede Principal - Calle 80",
@@ -1644,7 +4893,14 @@
       "phone": "+57 310 892 4512",
       "email": "carlos.mendoza@email.com",
       "city": "Bogotá",
-      "address": "Carrera 15 # 85-30"
+      "department": "Antioquia",
+      "address": "Carrera 15 # 85-30",
+      "documentType": "CC",
+      "documentNumber": "1000000001",
+      "stratum": "3",
+      "hasVetPlus": false,
+      "vetPlusCode": "",
+      "code": "PROP-PRUEBA-01"
     },
     "riskFactors": {
       "habitat": "Interiores / Mixto",
@@ -1690,9 +4946,9 @@
     "hasAllergies": false,
     "allergies": "",
     "attendingVet": "Dr. Alejandro Morales",
-    "lastVisit": "24/11/2026",
+    "lastVisit": "2/12/2026",
     "source": "Kea Tools DB",
-    "sampleStatus": "En análisis qPCR",
+    "sampleStatus": "Solicitud creada",
     "activeExamOrder": {
       "id": "QPCR-2026-784",
       "examCode": "QPCR-2026-784",
@@ -1716,7 +4972,7 @@
       "totalPrice": "$145.000",
       "examType": "nuevo",
       "requestedAt": "12/11/2026 - 08:30 AM",
-      "currentStep": 2,
+      "currentStep": 0,
       "steps": [
         {
           "label": "Solicitud creada",
@@ -1727,13 +4983,13 @@
         {
           "label": "Muestra recibida",
           "desc": "Recepción y código de barras en laboratorio",
-          "date": "12/11/2026 - 10:15 AM",
-          "completed": true
+          "date": "Pendiente",
+          "completed": false
         },
         {
           "label": "En análisis qPCR",
           "desc": "Extracción de ácidos nucleicos y amplificación en termociclador",
-          "date": "Hoy - En curso",
+          "date": "Pendiente",
           "completed": false
         },
         {
@@ -1748,7 +5004,11 @@
           "date": "Pendiente",
           "completed": false
         }
-      ]
+      ],
+      "keaEstado": "Orden creada",
+      "keaVisibleStatus": "Solicitud creada",
+      "isCancelled": false,
+      "keaCodigoMuestra": null
     },
     "qpcrExams": [
       {
@@ -1931,7 +5191,8 @@
         "mucosa": "No registrada"
       }
     },
-    "documents": []
+    "documents": [],
+    "lastKeaStatus": "activo"
   },
   {
     "id": "PAC-PRUEBA-02",
@@ -1945,7 +5206,7 @@
     "breed": "Mestizo",
     "sex": "Macho",
     "birthDate": "2022-03-01",
-    "age": "4 años, 9 meses",
+    "age": "4 años, 10 meses",
     "weight": "4 kg",
     "sedeId": "sede-principal-80",
     "sedeNombre": "Sede Principal - Calle 80",
@@ -1960,7 +5221,14 @@
       "phone": "+57 310 892 4512",
       "email": "carlos.mendoza@email.com",
       "city": "Bogotá",
-      "address": "Carrera 15 # 85-30"
+      "department": "Antioquia",
+      "address": "Carrera 15 # 85-30",
+      "documentType": "CC",
+      "documentNumber": "1000000001",
+      "stratum": "3",
+      "hasVetPlus": false,
+      "vetPlusCode": "",
+      "code": "PROP-PRUEBA-01"
     },
     "riskFactors": {
       "habitat": "Exclusivo interior",
@@ -1987,9 +5255,9 @@
     "hasAllergies": false,
     "allergies": "",
     "attendingVet": "Dr. Alejandro Morales",
-    "lastVisit": "24/11/2026",
+    "lastVisit": "2/12/2026",
     "source": "Kea Tools DB",
-    "sampleStatus": "Muestra recibida",
+    "sampleStatus": "Resultado enviado",
     "activeExamOrder": {
       "id": "QPCR-2026-512",
       "examCode": "QPCR-2026-512",
@@ -2012,7 +5280,7 @@
       "totalPrice": "$135.000",
       "examType": "nuevo",
       "requestedAt": "12/11/2026 - 09:00 AM",
-      "currentStep": 1,
+      "currentStep": 4,
       "steps": [
         {
           "label": "Solicitud creada",
@@ -2023,28 +5291,32 @@
         {
           "label": "Muestra recibida",
           "desc": "Recepción y código de barras en laboratorio",
-          "date": "12/11/2026 - 11:20 AM",
+          "date": "28/10/2026 - 00:00",
           "completed": true
         },
         {
           "label": "En análisis qPCR",
           "desc": "Extracción de ácidos nucleicos y amplificación en termociclador",
-          "date": "Pendiente",
-          "completed": false
+          "date": "En progreso / Completado",
+          "completed": true
         },
         {
           "label": "Validación médica",
           "desc": "Curvas de amplificación verificadas por patólogo molecular",
-          "date": "Pendiente",
-          "completed": false
+          "date": "En progreso / Completado",
+          "completed": true
         },
         {
           "label": "Resultado enviado",
           "desc": "Informe emitido y disponible para descarga",
-          "date": "Pendiente",
-          "completed": false
+          "date": "En progreso / Completado",
+          "completed": true
         }
-      ]
+      ],
+      "keaEstado": "Resultado emitido",
+      "keaVisibleStatus": "Resultado enviado",
+      "isCancelled": false,
+      "keaCodigoMuestra": "M-73018333674"
     },
     "qpcrExams": [
       {
@@ -2168,7 +5440,8 @@
         "mucosa": "No registrada"
       }
     },
-    "documents": []
+    "documents": [],
+    "lastKeaStatus": "activo"
   },
   {
     "id": "PAC-PRUEBA-03",
@@ -2182,7 +5455,7 @@
     "breed": "Mestizo",
     "sex": "Macho",
     "birthDate": "2022-03-01",
-    "age": "4 años, 9 meses",
+    "age": "4 años, 10 meses",
     "weight": "30 kg",
     "sedeId": "sede-principal-80",
     "sedeNombre": "Sede Principal - Calle 80",
@@ -2196,7 +5469,15 @@
       "lastName": "Gómez",
       "phone": "+57 320 654 9871",
       "email": "marcela.gomez@email.com",
-      "city": "Bogotá"
+      "city": "Bogotá",
+      "department": "Antioquia",
+      "address": "",
+      "documentType": "CC",
+      "documentNumber": "1000000002",
+      "stratum": "3",
+      "hasVetPlus": false,
+      "vetPlusCode": "",
+      "code": "PROP-PRUEBA-02"
     },
     "riskFactors": {
       "habitat": "Casa cerrada (sin patio)",
@@ -2223,7 +5504,7 @@
     "hasAllergies": false,
     "allergies": "",
     "attendingVet": "Dr. Alejandro Morales",
-    "lastVisit": "24/11/2026",
+    "lastVisit": "2/12/2026",
     "source": "Kea Tools DB",
     "sampleStatus": "Validación médica",
     "activeExamOrder": {
@@ -2358,7 +5639,8 @@
         "mucosa": "No registrada"
       }
     },
-    "documents": []
+    "documents": [],
+    "lastKeaStatus": "activo"
   },
   {
     "id": "PAC-542133",
@@ -2536,7 +5818,7 @@
     "breed": "Siamés",
     "sex": "Macho",
     "birthDate": "2024-01-01",
-    "age": "2 años, 11 meses",
+    "age": "2 años, 12 meses",
     "weight": "Sin registrar",
     "sedeId": "sede-principal-80",
     "sedeNombre": "Sede Principal - Calle 80",
@@ -2550,7 +5832,15 @@
       "lastName": "Restrepo",
       "phone": "+57 301 234 5678",
       "email": "laura.restrepo@email.com",
-      "city": "Bogotá"
+      "city": "Bogotá",
+      "department": "Antioquia",
+      "address": "",
+      "documentType": "CC",
+      "documentNumber": "1000000001",
+      "stratum": "3",
+      "hasVetPlus": false,
+      "vetPlusCode": "",
+      "code": "PROP-PRUEBA-01"
     },
     "riskFactors": {
       "habitat": "Interiores / Mixto",
@@ -2579,7 +5869,7 @@
     "hasAllergies": false,
     "allergies": "",
     "attendingVet": "Dr. Alejandro Morales",
-    "lastVisit": "24/11/2026",
+    "lastVisit": "2/12/2026",
     "source": "Kea Tools DB",
     "sampleStatus": "Resultado enviado",
     "activeExamOrder": null,
@@ -2708,7 +5998,8 @@
         "mucosa": "No registrada"
       }
     },
-    "documents": []
+    "documents": [],
+    "lastKeaStatus": "inactivo"
   },
   {
     "id": "PAC-TEST-01",
@@ -2722,7 +6013,7 @@
     "breed": "Beagle",
     "sex": "Macho",
     "birthDate": "2023-01-15",
-    "age": "3 años, 10 meses",
+    "age": "3 años, 11 meses",
     "weight": "16 kg",
     "sedeId": "sede-principal-80",
     "sedeNombre": "Sede Principal - Calle 80",
@@ -2736,7 +6027,15 @@
       "lastName": "Silva",
       "phone": "+57 312 456 7890",
       "email": "jorge.silva@email.com",
-      "city": "Bogotá"
+      "city": "Bogotá",
+      "department": "Antioquia",
+      "address": "",
+      "documentType": "CC",
+      "documentNumber": "1000000001",
+      "stratum": "3",
+      "hasVetPlus": false,
+      "vetPlusCode": "",
+      "code": "PROP-PRUEBA-01"
     },
     "riskFactors": {
       "habitat": "Casa con jardín / patio",
@@ -2764,7 +6063,7 @@
     "hasAllergies": false,
     "allergies": "",
     "attendingVet": "Dr. Alejandro Morales",
-    "lastVisit": "24/11/2026",
+    "lastVisit": "2/12/2026",
     "source": "Kea Tools DB",
     "sampleStatus": "Resultado enviado",
     "activeExamOrder": null,
@@ -2866,7 +6165,8 @@
         "mucosa": "No registrada"
       }
     },
-    "documents": []
+    "documents": [],
+    "lastKeaStatus": "inactivo"
   },
   {
     "id": "PAC-TEST-ALL",
@@ -2880,7 +6180,7 @@
     "breed": "Labrador",
     "sex": "Macho",
     "birthDate": "2023-01-01",
-    "age": "3 años, 11 meses",
+    "age": "3 años, 12 meses",
     "weight": "25 kg",
     "sedeId": "sede-principal-80",
     "sedeNombre": "Sede Principal - Calle 80",
@@ -2894,7 +6194,15 @@
       "lastName": "Caicedo",
       "phone": "+57 318 901 2345",
       "email": "andres.caicedo@email.com",
-      "city": "Bogotá"
+      "city": "Bogotá",
+      "department": "Antioquia",
+      "address": "",
+      "documentType": "CC",
+      "documentNumber": "1000000001",
+      "stratum": "3",
+      "hasVetPlus": false,
+      "vetPlusCode": "",
+      "code": "PROP-PRUEBA-01"
     },
     "riskFactors": {
       "habitat": "Casa con jardín / patio",
@@ -2918,7 +6226,7 @@
     "hasAllergies": true,
     "allergies": "Polen",
     "attendingVet": "Dr. Alejandro Morales",
-    "lastVisit": "24/11/2026",
+    "lastVisit": "2/12/2026",
     "source": "Kea Tools DB",
     "sampleStatus": "Resultado enviado",
     "activeExamOrder": null,
@@ -3026,7 +6334,8 @@
         "mucosa": "No registrada"
       }
     },
-    "documents": []
+    "documents": [],
+    "lastKeaStatus": "inactivo"
   },
   {
     "id": "PAC-FALLECIDO-01",

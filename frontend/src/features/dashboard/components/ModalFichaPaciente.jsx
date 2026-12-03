@@ -149,15 +149,24 @@ export default function ModalFichaPaciente({
 
   const getSampleBadgeInfo = () => {
     if (!patient.activeExamOrder) {
+      if (patient.sampleStatus) {
+        const s = patient.sampleStatus.toLowerCase();
+        if (s === 'cancelada') return { bg: 'bg-rose-50 text-rose-700 border-rose-200', dot: 'bg-rose-500', label: 'Cancelada' };
+        if (s === 'parcial') return { bg: 'bg-amber-50 text-amber-700 border-amber-200', dot: 'bg-amber-500', label: 'Parcial' };
+      }
       return { bg: 'bg-slate-100 text-slate-600 border-slate-200', dot: 'bg-slate-400', label: 'Sin examen activo' };
     }
-    const currentStepObj = patient.activeExamOrder.steps[patient.activeExamOrder.currentStep];
-    const label = currentStepObj ? currentStepObj.label : 'En análisis';
+    const currentStepObj = patient.activeExamOrder.steps?.[patient.activeExamOrder.currentStep];
+    const label = patient.activeExamOrder.isCancelled
+      ? 'Cancelada'
+      : (patient.activeExamOrder.keaVisibleStatus || patient.sampleStatus || (currentStepObj ? currentStepObj.label : 'Solicitud creada'));
     switch (label.toLowerCase()) {
+      case 'cancelada':
+        return { bg: 'bg-rose-50 text-rose-700 border-rose-200', dot: 'bg-rose-500', label: 'Cancelada' };
+      case 'parcial':
+        return { bg: 'bg-amber-50 text-amber-700 border-amber-200', dot: 'bg-amber-500', label: 'Parcial' };
       case 'resultado enviado':
         return { bg: 'bg-emerald-50 text-emerald-700 border-emerald-200', dot: 'bg-emerald-500', label: 'Resultado enviado' };
-      case 'validación médica':
-        return { bg: 'bg-blue-50 text-blue-700 border-blue-200', dot: 'bg-blue-500', label: 'Validación médica' };
       case 'en análisis qpcr':
         return { bg: 'bg-amber-50 text-amber-700 border-amber-200', dot: 'bg-amber-500', label: 'En análisis qPCR' };
       case 'muestra recibida':
@@ -828,7 +837,7 @@ export default function ModalFichaPaciente({
                     const positives = agents.filter(
                       (a) => a.isPositive || (typeof a.result === 'string' && (a.result.toLowerCase().includes('positivo') || a.result.includes('+')))
                     );
-                    const isIssued = latestExam.status === 'Emitido' || latestExam.status === 'Completado';
+                    const isIssued = ['emitido', 'resultado emitido', 'resultado enviado', 'completado'].includes(String(latestExam.status || '').toLowerCase().trim());
                     const requestedDateTime = latestExam.requestedAt || (latestExam.date ? `${latestExam.date}, 08:30 AM` : '02/09/2026, 08:30 AM');
                     const receivedDateTime = latestExam.receivedAt || (isIssued ? (latestExam.date ? `${latestExam.date}, 04:30 PM` : '03/09/2026, 04:30 PM') : 'Pendiente (en recepción)');
 
@@ -1134,7 +1143,7 @@ export default function ModalFichaPaciente({
                           (a) => a.isPositive || (typeof a.result === 'string' && (a.result.toLowerCase().includes('positivo') || a.result.includes('+')))
                         );
                         const positiveCount = positiveAgents.length;
-                        const isIssued = exam.status === 'Emitido' || exam.status === 'Completado';
+                        const isIssued = ['emitido', 'resultado emitido', 'resultado enviado', 'completado'].includes(String(exam.status || '').toLowerCase().trim());
 
                         // 1. Fecha y hora en que se envió la solicitud del examen
                         const requestedDateTime = exam.requestedAt || (exam.date ? `${exam.date}, 08:30 AM` : '02/09/2026, 08:30 AM');
@@ -1387,7 +1396,7 @@ export default function ModalFichaPaciente({
                   {clinicalExamsList && clinicalExamsList.length > 0 ? (
                     <div className="space-y-4">
                       {clinicalExamsList.map((exam) => {
-                        const isIssued = exam.status === 'Emitido' || exam.status === 'Completado';
+                        const isIssued = ['emitido', 'resultado emitido', 'resultado enviado', 'completado'].includes(String(exam.status || '').toLowerCase().trim());
                         const requestedDateTime = exam.requestedAt || (exam.date ? `${exam.date}, 08:30 AM` : 'Reciente');
                         const receivedDateTime = exam.receivedAt || (isIssued ? 'Completado' : 'Pendiente (en recepción / laboratorio)');
 
@@ -1679,13 +1688,25 @@ export default function ModalFichaPaciente({
 
                   {/* SECCIÓN 4.3: HÁBITAT Y FACTORES DE RIESGO (EXPOSICIÓN Y CONTACTO) */}
                   <div>
-                    <div className="flex items-center justify-between mb-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                       <span className="text-xs font-bold text-slate-500 uppercase tracking-wider block">
                         Hábitat y Factores de Riesgo (Exposición y Contacto)
                       </span>
-                      <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">
-                        Hábitat: {rf.habitat || 'Interiores'}
-                      </span>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">
+                          Hábitat: {rf.habitat || 'Interiores'}
+                        </span>
+                        {rf.housingArea && (
+                          <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-teal-50 text-teal-800 border border-teal-200">
+                            Zona: {rf.housingArea}
+                          </span>
+                        )}
+                        {rf.housingType && (
+                          <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-sky-50 text-sky-800 border border-sky-200">
+                            {rf.housingType === 'Otro' && rf.otherHousingType ? rf.otherHousingType : rf.housingType}
+                          </span>
+                        )}
+                      </div>
                     </div>
 
                     <div className="bg-slate-50 rounded-2xl border border-slate-200 p-4 space-y-3 text-xs">
@@ -1761,6 +1782,22 @@ export default function ModalFichaPaciente({
                       Admisión Médica Inicial y Anamnesis
                     </span>
                     <div className="bg-slate-50 rounded-2xl border border-slate-200 p-5 space-y-4 text-xs">
+                      {/* Tipo de consulta y Estado general de ingreso */}
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div className="bg-white p-3 rounded-xl border border-slate-200">
+                          <span className="text-slate-400 block text-[10px] font-semibold uppercase">Tipo de Consulta</span>
+                          <span className="font-bold text-slate-800 mt-0.5 block">
+                            {ma.consultationType || 'Consulta'}
+                          </span>
+                        </div>
+                        <div className="bg-white p-3 rounded-xl border border-slate-200">
+                          <span className="text-slate-400 block text-[10px] font-semibold uppercase">Estado General de Ingreso</span>
+                          <span className="font-bold text-slate-800 mt-0.5 block">
+                            {ma.generalCondition || patient.clinicalStatus || 'Estable'}
+                          </span>
+                        </div>
+                      </div>
+
                       {/* Estado Asintomático / Sintomático con Chips */}
                       <div>
                         <div className="flex items-center justify-between mb-2">

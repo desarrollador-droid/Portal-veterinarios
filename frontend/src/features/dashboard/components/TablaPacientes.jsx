@@ -52,12 +52,26 @@ export default function TablaPacientes({
     let statusText = 'Pendiente de toma';
     if (patient.activeExamOrder) {
       const step = patient.activeExamOrder.steps[patient.activeExamOrder.currentStep];
-      statusText = step ? step.label : 'En proceso';
+      statusText = patient.activeExamOrder.keaVisibleStatus || (step ? step.label : 'En proceso');
     } else if (patient.sampleStatus) {
       statusText = patient.sampleStatus;
     }
 
     switch (statusText.toLowerCase()) {
+      case 'cancelada':
+        return (
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200">
+            <span className="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
+            Cancelada
+          </span>
+        );
+      case 'parcial':
+        return (
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+            <span className="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+            Parcial
+          </span>
+        );
       case 'resultado enviado':
         return (
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-[#ecfdf5] text-[#15803d]">

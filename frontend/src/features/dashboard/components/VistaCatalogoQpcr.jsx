@@ -31,13 +31,13 @@ export default function VistaCatalogoQpcr({ onNavigateToRequestExam }) {
     }));
   };
 
-  // Perfiles y agentes sincronizados con la base de datos Kea Tools (ZZ_PLAT_PERFIL y ZZ_PLAT_AGENTE)
+  // Perfiles y agentes sincronizados con la base de datos Kea Tools (PERFIL y AGENTE_FICHA)
   const [profiles, setProfiles] = useState(LOCAL_QPCR_PROFILES_MASTER);
   const [agents, setAgents] = useState(LOCAL_INFECTIOUS_AGENTS_DB);
   const [isSyncing, setIsSyncing] = useState(false);
   const [syncStatus, setSyncStatus] = useState('conectado');
 
-  const fetchCatalogData = async (forceRefresh = false) => {
+  const fetchCatalogData = async (forceRefresh = true) => {
     setIsSyncing(true);
     try {
       const [profilesData, agentsData] = await Promise.all([
@@ -727,7 +727,7 @@ export default function VistaCatalogoQpcr({ onNavigateToRequestExam }) {
                         Precio IVA incluido 2026
                       </span>
                       <span className="text-base font-extrabold text-[#2B017C] dark:!text-[#01FADA]">
-                        ${(profile.basePrice || profile.price || 160000).toLocaleString('es-CO')} COP
+                        ${(profile.basePrice ?? profile.price ?? 0).toLocaleString('es-CO')} COP
                       </span>
                     </div>
 

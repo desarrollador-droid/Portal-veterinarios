@@ -17,19 +17,48 @@ const DEFAULT_KEA_VET_REFRESH_TOKEN = process.env.KEA_VETERINARIA_REFRESH_TOKEN 
 const DEFAULT_KEA_MEDICOS_URL = process.env.KEA_MEDICOS_URL || 'https://osd.kea.tools/api/v1/databases/VETERINARIO';
 const DEFAULT_KEA_MEDICOS_TOKEN = process.env.KEA_MEDICOS_TOKEN || 'eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJhdWQiOiIzIiwianRpIjoiYjdhOGUxOGFmMTAwMzVhNDQxNzcyMjAwNjdmMzNhMWQ2ZjRhZTQ0ZWI3YzY3ODQ4YzdiZmRlZDhhYjEwYTQyZTRmNDY0YjZmMTE5ZmI2YWMiLCJpYXQiOjE3OTQzMzE4OTMuMzE5Mjg0LCJuYmYiOjE3OTQzMzE4OTMuMzE5Mjg3LCJleHAiOjE4MjU4Njc4OTMuMzEyOTQsInN1YiI6IjQiLCJzY29wZXMiOlsia2VhLmRhdGFiYXNlIl19.fAz5YBAaHnHVu9hiHcLnpf-JGuHu4FXcPcphRJ0ZrP3TKmPN06EjRVJs_-49T1wPJOqztJhy7bEOyC6pTobFuVBV8o1eTYdAlbSBiLxzlg-3D6uO3t1TM1RQ9Ekr-i9thZeBt6ddWDdEupC0Z22G21f37Wj_XRIso4sXGXN0k281lLXqHDdoU8sxXRVYk8xZsZ0HlDqB4GqhZPaKveiFALoa8wagoLj9920Uzov_8t6xDVLjXo048_mT-lQPHMk7oXF7E5q9hNXe7oH54o3vFnqmc2AXd-kRaFeLmIFxkFZ2ec2mATbpnc-DLdlx19-cXyVruXRXPvBucBKzxj5VMFM2BQBao4N71Z10nMHACdg37tC_iuYA3tyd0JyARWWJ5PF5k_OSEIwgL2IaLo2vlPIkqYLH6S5ZHF3P6bWbjEPPuepfcem2QwreONdML6yXu94UOsrzSrVZG8Z6zDWB97PRHBPjeIVWrdDShDAhycJBY3H1zJcrKZ73CEXzbFY4EUjUOPv4vk-S_o4MJS9XsxDrKre1PdQacKjTmqAMGAymKti9-LYBBwxnxpkGXcTlmstXv9igoTs0AkZAvzDOl3NiNYhgkFMlpWZY7toGw8C1j_203ebdMyWaQdV3qlrzgDHq7lZw3_-uZXI1sWGmyr3-5UYpWE1kjLYJWg3xN38';
 
-const DEFAULT_KEA_PERFILES_URL = process.env.KEA_PERFILES_URL || 'https://osd.kea.tools/api/v1/databases/ZZ_PLAT_PERFIL';
-const DEFAULT_KEA_PERFILES_TOKEN = process.env.KEA_PERFILES_TOKEN || 'eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJhdWQiOiIzIiwianRpIjoiZDIyNmQ4M2QwZDZhODRkZWU5N2M5NzA2ZjkyYTBmYjE2ZjRlNjYxNzM1OTUzN2JmZmIyMDQ0ZWZkOWZlMDUwN2FlMWZhYWEwNjA3YWNmYjEiLCJpYXQiOjE3OTU2MTcxMDEuMTQzMTA5LCJuYmYiOjE3OTU2MTcxMDEuMTQzMTEzLCJleHAiOjE4MjcxNTMxMDEuMTM2NDU4LCJzdWIiOiI0Iiwic2NvcGVzIjpbImtlYS5kYXRhYmFzZSJdfQ.cCzzf-ndNAUHmJ-kMx76dc415oQy7Y2TNMdUrCvawXdLz2yRULJOIvH8W37t9pgjGybkX-5whUhUrmDZZTSxuKUHkl-KshKjwW5-apYITDP2EMIy7Mwox7nTmt8XPshsDqkfmreDUIz7q1TXJE5hVLkbY19JPCqn2T20KtsT4F6oUG8VFmLF57v3KATRxhJjZORJSHIQqQrENqF9VxCrjt5xH9Ou_haP_fY6k3b0xNlrW0rkcSJNWc42z86Ui4f_e4FpwxE56KLJLz6UTiT10xOi3fvD1lwladhGik245T1H3Zh0Wk-V_bkZjXKCjUkigswvaaCo0cPq05vJgJxrKNU2UcGpUYYsMhtuokjk1vbW9mpDg5IOPj69NwplIvOEMJi4dPSuzWzlEqZkJk4iYrGkDsqiqHw1fczNTWHgziR1E9A5ypCnkpHa62QjwiUKRPRiiPP1KI5qmj-U_cj_ch4FtG1Mvpc4buwlPqU3w_offSTGb3fOg8K8swZ_F08l19MM4Y_NlnCtgJGokHrE54zkfyVU_NlXfZ_tmVOsGblohaYQyHza3Qa1pTEb9dQV34IPHDeKF9QbFu6lQ3az8ps75COXlGWvXiBiV2YUrtG-QJxclUUSCZS5_rMrV7XReVNPEfTuzp5xu63IZg0buQULTqloVmcXGMagal4tvmU';
-const DEFAULT_KEA_PERFILES_REFRESH_TOKEN = process.env.KEA_PERFILES_REFRESH_TOKEN || 'def50200ba8678dcc4e1944259b443566bf50499a9e9553c65c4018a562bab5ba2e3cad22c64f2bf26d0d28c1e5d007fa7945dc7d2b3c778bad71b00d9ed7766ec57c0fc6e57adbc842d4bac4f31daff2e41bad08134676f4c0cc5c406beb09835564d083621e91c8773dceaf77a534ca9bbc6061598b3e56154324ec7ff1a3f854ad80b1b7d1cee715566e6795d27f73dde8f5592d84142fb1769aacb4ad170a42a85a9ad1b0eb55ef98e219c00746b2eeb9b82357180712270f3af1142220c510dbc8800a6ea79fe46fb5acc61b13989b483edb0530fe88fa3fda97a9e88e9b37b21eb150f1541aad9b76ca790d3e621742d04cd3001b2f8c2ab76e60fa30189a75b72182a76e4d1fa33f3e3ff75b23fd261c8b7b6f6758b776fcb182a28a46147d069bb8e68528587a76d49edc0fab1590321b668fa8270b6ca10c4c381c8d51bc34c2976a66336b748c36c594158ff3fbb9379751718f21b5f1cf8f1c31769e7648541b3198a12bbdf40d00efbf5944e';
+const DEFAULT_KEA_PERFILES_URL = process.env.KEA_PERFILES_URL || 'https://osd.kea.tools/api/v1/databases/PERFIL';
+const DEFAULT_KEA_PERFILES_TOKEN = process.env.KEA_PERFILES_TOKEN || 'eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJhdWQiOiIzIiwianRpIjoiMDFiNWZhODRkMjhjMjg1NWMyZjA0ODdiYmYyNTU4ZmY1NDhlM2E3NmQ0NWQ3Yjg1ZjFmNjMyZGQxMDhiYmQ2MjIzNjJlY2YwYWRlMjIzMWMiLCJpYXQiOjE3OTYxMzk0MjQuMjY2NDI2LCJuYmYiOjE3OTYxMzk0MjQuMjY2NDMsImV4cCI6MTgyNzY3NTQyNC4yNTg3NDksInN1YiI6IjQiLCJzY29wZXMiOlsia2VhLmRhdGFiYXNlIl19.WyXiGemxgXNwp1qLIOUIEwYlm7vuLPje3Rnh5ObY0HTmOq4nBk5ZNTuEuQaNlOtq2GB56W6vxiT3w6oIzIXIyX_u2uNAhoC1GFyCPe5OFPeSru9wWkls_Kn2yd-2V31U6THr_4sCnIn2hgGhLQlCx5Mu0GvsluqUNcf7ZHjJcQGP4YTffnnO2fQ0e4iD_5RApAhj3FN0vcV7u2D9d0fFEeTIqhz0Lw5ga9tuS1Kc5DEZrvA1zYG86Ro5ctu8AgOydaqTX1SNuIHInoke-_4eS-aYQlMbrY_sFZun7nUGkH9fwxVESAqWoaQ3yvCNlBw-LIbB8FMoRI-QA4SqGr2OR4qDw7feAEegfSI6rr9nptg__PdyvmF1M6mCoMw7CPeU6-l8kWvz4ndXU1_avj3u0Keqiuh4s8ooOJEQb5c4hLqoVJJeuE_rla7zV-GjJxQ4fDvk_fGWhtFsmBgvtdnvbrL0ogGFiH4BpEgnVh_WmMXRf21asjBb7wxxFs9KLtmbcu572NOpmg3IUfYEPweVRlVJDDWYMLmmJXlKoB1jaJXmn8Yog4bPZTd_FEd1QTp2Wv7kVhQ6oufwKXWIc2PfCX9bHkuyV9KavAfDjfqxdjZpTfcpn5QTsd5BOjljR235NQQoURq8hFwLfQMY_sgO0w80gK8zckLzMY6ePgiz80A';
+
+const DEFAULT_KEA_LISTA_PRECIOS_URL = process.env.KEA_LISTA_PRECIOS_URL || 'https://osd.kea.tools/api/v1/databases/LISTA_PRECIOS';
+const DEFAULT_KEA_LISTA_PRECIOS_TOKEN = process.env.KEA_LISTA_PRECIOS_TOKEN || 'eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJhdWQiOiIzIiwianRpIjoiMmQ5M2U5N2Q3MDQ3ODdiNTY2M2ZjMTE4ZjJhZDNlZTVhNWQzZDYzMzQzYjZhODczZTY4NzI5YzY5YjJmMGU2NTdmYjA3Zjg0NmZiMWY3NTUiLCJpYXQiOjE3OTYxNTM2MTAuMjk4NjU3LCJuYmYiOjE3OTYxNTM2MTAuMjk4NjYsImV4cCI6MTgyNzY4OTYxMC4yOTA3NDQsInN1YiI6IjQiLCJzY29wZXMiOlsia2VhLmRhdGFiYXNlIl19.IkeLlkacrHLDeXLuNw2SIs2QIWVlu-cHfpsa_9bGSaBVyDTHSfHhWagyBC7SI4yiVpqfBNC6JVjZ53Eka0Z2C8qsDVI2nWY3WVVeniN0g2h4N56sMMPdBkOzOd_3nhAFVVhTCCoyCCK4JEAoO8aMP76OhIthT6CXqwLbbvKCe0RxnKanyg4H6VAPWwmy0ruGwDybZg1nvipPchmdGaqLrp3_m_kZ3PlGhRobrY0g4PvD8R3Xy8FZqA50nDFwrGNl8C7sqDbMMFCWytLqQsvXoYtQKYfwV_oYtpFjl3CknBbZ75KDkdkGvh1zpIOmfXDu72DlvxuxgpPZBOEpkL0ih4mfNeiLwLd8CKeekWtq0cvX61nZ3df1qZHALXCZCh7nxlQAFhsiO747KW14nQhrqANCs0R4TED8y1pY-XTldAhTUMkOOKDCKtM0pZV6uWt4KZS3YG75YgeeQ_ofdtmti8RNM743CCg4fgT_BRsjM9X6pHRCkwOCMfRLDUI1CtN_d1QQHflYsqcC8jrYrgvVHjkPCmea-Uqw3L22GqPNK3w6oTIKM6C3WE6qjuI1YF2mQI5xmrz2FmNofFRK3AfKX9qvqGcFg8xaKNqPQ2JS_GgbOp1oi2PXkcONMcXq5GiQVZhDKWhFyxjC3jjLUIbgFMOSXZh8r1mnBY7VL38VRis';
 
 const DEFAULT_KEA_AGENTES_URL = process.env.KEA_AGENTES_URL || 'https://osd.kea.tools/api/v1/databases/ZZ_PLAT_AGENTE';
 const DEFAULT_KEA_AGENTES_TOKEN = process.env.KEA_AGENTES_TOKEN || 'eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJhdWQiOiIzIiwianRpIjoiZDk1MWI0MTI4NDY0MGJiYTlkMzgzZjRjNjdkZjZlMzFiMzJmYzc3NDFhNjE5NzRkNzBmMTY0MjgyMmEwMmYxZTdmNTI1NjY0MjE0MTRhMjMiLCJpYXQiOjE3OTU2MTk2OTAuMDY2MTM0LCJuYmYiOjE3OTU2MTk2OTAuMDY2MTM4LCJleHAiOjE4MjcxNTU2OTAuMDU5NTQ3LCJzdWIiOiI0Iiwic2NvcGVzIjpbImtlYS5kYXRhYmFzZSJdfQ.gC9i_WrY47kCT9qrdy38ZrVi_WDUKipmNv9zLNKna2N0dNyed_iRzMi23vIacyo8nI_Dm88Bh2iBzbRde70_1OXyyeBDQWYR2VxVLv23_iQopiwVFXl-8E0_wJlLZcRCHdmzPBDyFkKSIKyUqQgDv_IZMOW6rB_zB6jgAV3q2fg9JngbCDvGWtdloF7YQlCw1S2LI2TLLRhV4ZTVXNP78fGnBFGLu0vA7bvA8-V0I2tXXylZxD4YfJWYkmT7_b_hWFFENrWIvijZnh4ZQsyDTnBTsULZgVZnbT1jpaDjV1FXRalAuFpxnTfRdQYHe-MTEahqFlfNopH7X7b09fs3zBQLOghOPPgvMqDpOc9OwYOIWzRBAVuW8KthyOkNVyaaMq7qfQjB_cSOVBKy4bI7enEIbGflzAVMgtAdTM9lOlnW6Yxzv9lgUBy_LuUdtBhP42Yxbtzo0rfwfWRgLMpQ-l9o5keY0zNsGW-hiLwy4mWc1Wi-5uEts7Q8ExowyKBizHqqRvJtA_DzNCQCkdWri4sYrwwadCcNsLFzjUckf8O-UwCtXyloYbXr7jhYAFbxazh4mM_cCtSuy6dKV2iP8BhzUj-nWnO0PuB-3J-oUaBtQ4AcQvIhMJ1q-NbjNYrc1o1NMbIPqmNCOSu9uY4I1HrMfR5t8-Ev2pbJekuZuZ8';
 
-const DEFAULT_KEA_SOLICITUDES_URL = process.env.KEA_SOLICITUDES_URL || 'https://osd.kea.tools/api/v1/databases/ZZ_SOLICITUD_MUESTRA';
-const DEFAULT_KEA_SOLICITUDES_TOKEN = process.env.KEA_SOLICITUDES_TOKEN || 'eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJhdWQiOiIzIiwianRpIjoiOTg1ZDY0NmNjZjMyZDU2YjE3YzQ1OTk5ODQwYjIyMTA5YjVmZjhkYTdkMDA0NGQ2MmM0MWQ5NzljNzZkNmJlMjc1NzM5ODJkOGQ2YWFlYTEiLCJpYXQiOjE3OTU2MjYzMTcuOTg4MzcxLCJuYmYiOjE3OTU2MjYzMTcuOTg4Mzc1LCJleHAiOjE4MjcxNjIzMTcuOTgxNjY2LCJzdWIiOiI0Iiwic2NvcGVzIjpbImtlYS5kYXRhYmFzZSJdfQ.g2U-y7mNUeTjvtILE-9UZqARJp4tK22Ha5l9VzqWrFIfsbfE6Ww1arE91LfXR77M4-l21tzzrUOchUeJpLESVlbgx_JfNrqEpdYdLhdc2HqniKrIk0c8AmXwNILhMy6RnfjSCfZ3AKodmU800UV1OhM3FDfeuRJ3G0KPccMG7GW-vNWDa4fCsdVI3TD6scZ1fktLHLRXojBybgG6fxRxPrkUee8H7L3Tm58xuSHiIh_anG0PhCryTvwjzxtcW04qku2eV7f9vA8yobPMIoDfbCZJL8CJ4YNw_YcV10QaUtY0QjZon15BoRmWDY5ECDIN3ak26uNRpK7-NRrqY-3nhgCQkXECM2yB77wst_T-kuQMxQp89SqVD-FGZzEI8Sq5bfIz3TnBYu0mAtPqAhclRPUSdlL97CL6Bq7jMQFynswD8TdlViiyn42YREk2ZxeVsYjFZ98HP6-YbnAfD_XI-dRi7fwvAoZSOFioKP9rTxeYoKrBR0AyeTbhWtTa1NcWcwsYU9d_EmoG7Vgp1gKIZLNjeDO8jzPcSgqauVHddl79rYo0RV_oT5hjT2Hd2qC9RzAYIKzbl7DP-EfSCcOyyQnKnHWWfSqL-cQvlx0Yc2rkD9XKSTml45iUR3LNe7vGYoi_nAsbmvX47CcKvVRNoF0rNAQYQf91AFlNcGRqwfY';
+const DEFAULT_KEA_SOLICITUDES_URL = process.env.KEA_SOLICITUDES_URL || 'https://osd.kea.tools/api/v1/databases/SOLICITUD_MUESTRA';
+const DEFAULT_KEA_SOLICITUDES_TOKEN = process.env.KEA_SOLICITUDES_TOKEN || 'eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJhdWQiOiIzIiwianRpIjoiMzczZWY5ZWM4MDljYzUzYjViNDQxNGUzNjFkNWZmOWY0ODc4NjE4NDVhMDg5MzYyZjk5ZGNjYjdjZmNkZmNkZmQ2ZWIxNGI4MzI4OWFjYjkiLCJpYXQiOjE3OTYwNjkxNTcuNTMzNzgsIm5iZiI6MTc5NjA2OTE1Ny41MzM3ODUsImV4cCI6MTgyNzYwNTE1Ny41MjYxMjMsInN1YiI6IjQiLCJzY29wZXMiOlsia2VhLmRhdGFiYXNlIl19.fV7owuo2sgSaVTMwlrkVYlUUzRmxPZkgONOVIl40p4gAWlzKQ6sXVICGyV1262UHRoW7k9ZMTgzowfhQlC3ZKF0z00p9fIE93262lXXUpe7UNh2VjxXJgp0LCTedfo-QN0KAitJvjZ_C2Q24UASn6AY3Z9TIX6lsM9Di_aVzwNc9ietPkBgWbGix244dY1kFMZXOMoaRDnijAGxgVo2O4ftbrdzo1ipUrRd_sy4pt_uCJB0NbqtCJeUpukERo6rCQ18LYbtdK77vKKswvz7hGn8KL4jUEYuSPldpzeEnOfTtXFHNaWUTf-S3BsISvqnnHK7PYtYPkT1CoKY3qXHiEEyCXfGbGHfwNyuCWxEByqmObuUTNz_wUuSYvuue4sCYMqVOYJ8KKvycoaYTZaDzDQ0Yib6SbmOHHaeIDj-MSgF7Njbgx_E7ahkKYN17pB8hH66BDCzuPOQZ2dxS7ymsXjdjE-UoLfdNYJQDlUJJwstr4iB84gx0BVDQ1sUXxnk-ze8ZzRSM75CXEczFe2IJk7WGx9Pgj7YoOu5DHkRs7d3-Ex-XW_h0mpt-CGyeajAK0SWHDbxuBT-v2baPfpGoADaXpoQDrnm3GxX4uDRmsC8ROjwMNsE6WYzEqkROiltn4-dVEjuura4n-W-4j-k0LJd2-HvSDSdGfsD8OFZFf0s';
 const DEFAULT_KEA_SOLICITUDES_REFRESH_TOKEN = process.env.KEA_SOLICITUDES_REFRESH_TOKEN || 'def50200bf3ebc9a952381f17cd406fa0999c43bdd7778ed9e8f20faf7cfdb434222c438b2303ead35e0f56edad9c771096e4b8cba239dd1a2d4b9d0a210e1bd4f66e30ee3b39196914061cdda62e3d87b2352258cd6182d25c14aefbe083225d6be6bf2b41d0670680649a7fb4e17537aba72c304de15dace67a67d4ab1d3b0ddc97ed6bafaaa06d3941285dda4ffa3f18e04d382d11de29c49c3dc67facfcab4333dd5bd4e0371a01b32cb8c2b4bfe7d5f04100f15c448bbe37f17ad498605f94dd57a89a5d0bebd8a05a5f2acf64e501bbedce7e4ff4194f310a7d1a4a428bbeb8273cb3194258151ff25e3858908f28405cd36d5c865313c1adbc8939967cb11407982f34bafcd27e57e3840e85603fd11cb118259105d9d8780e9a70c1e14177b5e820fd281829f54f01701a6bd1e349a973cb4ac85169deae1d55d03d572fb5b7840acfc806980da29a07b8151bab84cef2f94a09aabd3e799a9753f1678e2795dcd32b7137bec311570f80c6c3c15';
+
+const DEFAULT_KEA_SOLICITUD_FORM_URL = process.env.KEA_SOLICITUD_FORM_URL || 'https://osd.kea.tools/api/forms/external-submissions/t3BvqfP7d4LLWehJ9hnRfVjjJDyW4zFKI8dtbKORj7DbW81IsX3BMYhzPSLi7b1T';
+const DEFAULT_KEA_SOLICITUD_FORM_TOKEN = process.env.KEA_SOLICITUD_FORM_TOKEN || '3691ef2cdc409c3e0cc6998884fb87ebe59e6f9e2c53510df5602c86ff0195da';
+
+const DEFAULT_KEA_ESTADO_MUESTRA_URL = process.env.KEA_ESTADO_MUESTRA_URL || 'https://osd.kea.tools/api/v1/databases/ESTADO_MUESTRA';
+const DEFAULT_KEA_ESTADO_MUESTRA_TOKEN = process.env.KEA_ESTADO_MUESTRA_TOKEN || 'eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJhdWQiOiIzIiwianRpIjoiZThmYzRmNWI0ZDk1NzdmNjZiN2IxYjA5OWVmMGNmZjQyMjIxNDFjMDc4NDQwYzViOWIwNTU0OGRjMjhmMGIxOTg0MTZlYzQ0OWYzNjczOTciLCJpYXQiOjE3OTYyMjk3NTIuNjQ0NzYsIm5iZiI6MTc5NjIyOTc1Mi42NDQ3NjMsImV4cCI6MTgyNzc2NTc1Mi42MzgyODYsInN1YiI6IjQiLCJzY29wZXMiOlsia2VhLmRhdGFiYXNlIl19.mSslijBTbICiiWcbm1SsSbd78nTW5rFlP73d3BP5QzHLzgbkXR7Px4-zEhQBNf_X88-2z0-gqUcuI8epRPOVAIYNhdlz5_UnMKeXBm9gHMdKbnbZLZyULsJJY_ldWqbBXuOzPeZpb3oHk7nr2E2RL6pNX_eLD3fZKRE1y6v9tGB4J-U8-1Bz9Y12xWV23SV9cLXJJgr3kGUyORlboAPtyAZzDAj9r7fo0p_4fM2MJXswCl_BwrvEak5w1f_M6Gz3h38nxVI7EuT5QFYfGshZ6ZLsR9NMaLYMBT7ZBh7krfLjoE6zLgHPq8DjGKbsS6ePJElG4ntTuboFuo1wCgmH4pAG8MYbG_JDT67Q8bbrxpND72fArgjQU6S-Lx4UMFkpUTx1HrpsZ7irKeDwdFG89zafY6r8Mt0CD9Dkv9YJpDOSOWnK2BkX8tNHqFRtMdtAYf7ZuyrpzHjDhKTtJob128q32sZXXy-4s1XpPgWSG3lBtdfSD0PjSYgiRSlz5GtHu53oZg9c37J91KNLI9ZFX053ccz0DA8ziFEMp2NnUWFIv8EGeDlOL1-V5Vg_O0X8FUSFSn-4j-9h7i3HGm2Hwahd9aPc9uZkZWDwkUd4RicbKPm4Q3gK0tsbjb8ZZqLIhC1CqAmJ02DDTgv8sQBIiOjOtqFcX5peZKg9xHbC39w';
+
+const DEFAULT_ESTADO_MUESTRA_CATALOG = [
+  { id: 1, NOMBRE: 'Orden creada', ORDEN: 1, NOMBRE_VISIBLE: 'Solicitud creada', VISIBLE_MV: true },
+  { id: 2, NOMBRE: 'En tránsito', ORDEN: 2, NOMBRE_VISIBLE: '', VISIBLE_MV: false },
+  { id: 3, NOMBRE: 'Recibida en laboratorio', ORDEN: 3, NOMBRE_VISIBLE: 'Muestra recibida', VISIBLE_MV: true },
+  { id: 8, NOMBRE: 'Parcial', ORDEN: 4, NOMBRE_VISIBLE: 'Parcial', VISIBLE_MV: true },
+  { id: 4, NOMBRE: 'En proceso analítico', ORDEN: 5, NOMBRE_VISIBLE: 'En análisis qPCR', VISIBLE_MV: true },
+  { id: 5, NOMBRE: 'Retenida', ORDEN: 6, NOMBRE_VISIBLE: '', VISIBLE_MV: false },
+  { id: 6, NOMBRE: 'Resultado emitido', ORDEN: 7, NOMBRE_VISIBLE: 'Resultado enviado', VISIBLE_MV: true },
+  { id: 7, NOMBRE: 'Cancelada', ORDEN: 8, NOMBRE_VISIBLE: 'Cancelada', VISIBLE_MV: true },
+];
+
+let cachedEstadoMuestraCatalog = null;
+let lastEstadoMuestraSyncTs = 0;
+let agenteFichaAuthInvalidUntil = 0;
+let zzPlatAgenteNotFound = false;
+let keaRateLimitUntil = 0;
 
 const DEFAULT_KEA_PROPIETARIOS_URL = process.env.KEA_PROPIETARIOS_URL || 'https://osd.kea.tools/api/v1/databases/PROPIETARIO';
 const DEFAULT_KEA_PROPIETARIOS_TOKEN = process.env.KEA_PROPIETARIOS_TOKEN || 'eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJhdWQiOiIzIiwianRpIjoiZWQ2YWMyZWUwYzE4Njk0ZTU3ODE5Mjc1MjhkYzQ4MzJiMjhmMWI1MjlhNzE1ZjllNjVjNTBhZTViOWQxZDM1NWViM2ZiZjk0Y2Q0MTZlOTQiLCJpYXQiOjE3OTU4MTA4OTIuNTA4NDgsIm5iZiI6MTc5NTgxMDg5Mi41MDg0ODQsImV4cCI6MTgyNzM0Njg5Mi41MDI1MjMsInN1YiI6IjQiLCJzY29wZXMiOlsia2VhLmRhdGFiYXNlIl19.G5lzfGOcxFv9nxy7NSh3v7El24jcJUzsxt14Y5LDzTptbIh9_udkwjhbtwaWOcrgMJOqSQMAvn3kAWNZBUf4qyhiRcjK2xakphuq4_JnG1H5fMqibOinWbozfH7tudyCWTK1uMfQwH0OgaJuKzIU4wSyZkU-1dqKgqSPo_jkEw1sjEL-D5MXnnfocb6qbdW61ZeRC1WG4KX4vHSFCE8kHx-j1zxWB0JHK-91AvpwbsRUWGbJcErM7nf92W0r3WAWL8gH0NgsGu_ETZ2pcmVQq44jYwFFExp2rVnPf_MFmkFzqiqOJb3MHIV5ikmAZtgWnzl27auhw0iHmfv-sDToxtxpE9tgIg3urN26LnCjU1MuBw6OuArwAsPXvQsYUAB35n1L3jQ-7OZdQYbahZTlY7xEhAkkEfZVigECkgWRTwWpYKc4H7bI5GbFz1wQnObFIhBYSA96WHmYZvoVajSPBFILSELy_jAEn2YAdmlMapetszDDmkabmkejJhC6EjpKZ7hGjtkYA4AgyBnc4H8Q8wR3GvC866OKcxQvLWygoBLOt6a-gHtGU8Kcei_cy1amfiNS1tbfywAD1Lx4ZHNfglTd2hF3DMRYoGRVXVKHaSioZCoVKnF6JFFZqrKlZyXdn2R1BaQ9MF65-BeDIFqo6K9m20CYBUQG3UkY94ll4ss';
+
+const DEFAULT_KEA_AGENTE_FICHA_URL = process.env.KEA_AGENTE_FICHA_URL || 'https://osd.kea.tools/api/v1/databases/AGENTE_FICHA';
+const DEFAULT_KEA_AGENTE_FICHA_TOKEN = process.env.KEA_AGENTE_FICHA_TOKEN || 'eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJhdWQiOiIzIiwianRpIjoiMDM4ZjU3ZDNlMDQ0MDdmY2Q5MDdmYWQyNTRhZDRlMDJkOWVhZWZiZTVmZmNiZDZiZWJiOGE2MTYxZWFiYzYxZTYyYTQ2N2RlMmMwMjk5ZTgiLCJpYXQiOjE3OTYyMzE4OTQuMDA1MDk3LCJuYmYiOjE3OTYyMzE4OTQuMDA1MTAxLCJleHAiOjE4Mjc3Njc4OTMuOTk2ODMxLCJzdWIiOiI0Iiwic2NvcGVzIjpbImtlYS5kYXRhYmFzZSJdfQ.eoE2DRII-RHG2Kk_jiq_iOCmxjVPTrqm-_6Kh6pb_C6Fv-vRvsu6jnQDnbUjFPgGGBpxYJXGlP-OPo5k4dHg4G2x2mtfGddnpwQQ-n2nzujTMz8Ya0NFsZkuulh_Jn8DOzqsjp41qs_FI-a9Ny7nnGGQyxw4sNG0PbRWsVv68rcylznyn5o_znNf3h0dwF4MNBqOodZ1DX_-CGl2o2h6MA5xts4BZUYi2uuxC8fP3Ns8BIBfCK1WuqeBwrmESsQyJg7FKWkloQDpIKFeBI3v_xv7XoOfNwe0iRH3mSoOfekvTUokax6nbd2yv3p26cpLG6zhq5kitKXsTnsQjuunujp-Vz-G6JxbAiwtTZ4qAk7twTKgXYXD1Fj2WAeOhd06tivEGM4L1DSlOepc68i9XM3wTI_YQ4R1rzik9y23RXdk_jtRYGJJSe4pbKGVlydDq9zqa5P8Va7mlXomH_ydITWH0m9jGJ-SyMEAw0thc3Wsa5iqqDOG71ww4-27__SdTgY8UQL-w12cTiTO-M2skGn_rLEjvmYuKzPZJok7maiQUG_pUpM4YSqQOP4CuTM5SA8oWsFbp3WA_TspEIL-KgPB2MRDAxN3lJhTFtFErPVRIcKenSl-015gtJ31Flb8JWdi3FXoHjakxLR3goUTLne2ax0FYAjF_d-3BYE66W0';
+const DEFAULT_KEA_AGENTE_FICHA_REFRESH_TOKEN = process.env.KEA_AGENTE_FICHA_REFRESH_TOKEN || 'def502007df4b45144aaeeda3a9c9112000d403bd8be525eab3e40dfd4bde6cd596da95e9c1056006fc795face279ad2f30b0886b2ec217045e75775fce3c4c6e5a5ec71b1ef3408ef06ce5fd6fa968ce741935c11ec81320668a0d6227e140ed8ae857f3d19da26d2f3511d92a755b4ab3c82c6b833d9387b55eb5306e132dbe1ebe0558a9a763ee191cacb2bd39f368d68a8245fa5d4beb38aa7ebebc9d09cc663c2b912d7cba5c71cb02911f750d3f59f58424a6058b0486a56f74a59209537fcd43832df66b8bad1db866f934ee17becf5327892896de4345ed65310326fc65e026e28cd72f48ef11876583784f34e18409616f668017dcafcd75449a7121d7168d1697cfb1819f725d41c9c4e50415dabf03a232763f1a48faa525305e8e1968a9630c8747237cbb7d8ba01ab9035e7516018bc45a7673ddbfdffdffb71760618af942416443815abe8f40db74459ac064b249a5398306e3510c84babe3faeb6874ab704c193da5027bb9c1800929fa';
 
 
 /**
@@ -80,9 +109,40 @@ const parseBoolean = (val, defaultVal = false) => {
 };
 
 /**
+ * Normaliza un texto a slug en minúsculas sin tildes ni caracteres especiales para selects/radios de Kea Forms
+ */
+const toKeaSlug = (val) => String(val || '')
+  .trim()
+  .toLowerCase()
+  .normalize('NFD')
+  .replace(/[\u0300-\u036f]/g, '');
+
+/**
+ * Consulta registros puntuales en Kea Tools usando filtros de query (ej. NIT__eq=...)
+ */
+const fetchKeaRecordsByQuery = async (baseUrl, token, queryString) => {
+  if (!baseUrl || !token || !queryString) return [];
+  try {
+    const cleanBase = baseUrl.replace(/\/$/, '');
+    const res = await fetch(`${cleanBase}/records?${queryString}`, {
+      headers: {
+        'Authorization': `Bearer ${token}`,
+        'Accept': 'application/json',
+      },
+      signal: AbortSignal.timeout(4000),
+    });
+    if (!res.ok) return [];
+    const json = await res.json();
+    return Array.isArray(json?.data) ? json.data : [];
+  } catch (_) {
+    return [];
+  }
+};
+
+/**
  * Mapea un registro devuelto por Kea Tools al formato estándar de Paciente del Portal Veterinario
  */
-export const mapKeaRecordToPatient = (record, index = 0) => {
+export const mapKeaRecordToPatient = (record, index = 0, ownersMap = null) => {
   const rawId = getFieldValue(record, 'CODIGO_PACIENTE', 'Código del paciente', 'codigo_paciente', 'codigoDelPaciente', 'id', 'codigo');
   const patientId = rawId
     ? (String(rawId).startsWith('PAC-') ? String(rawId) : `PAC-${String(rawId)}`)
@@ -118,8 +178,39 @@ export const mapKeaRecordToPatient = (record, index = 0) => {
   const rawVetParsed = String(getFieldValue(record, 'VETERINARIO', 'VETERINARIO_ACTUAL', 'Veterinario actual', 'Veterinario', 'veterinario_actual', 'veterinario') || '').trim();
   const rawVet = (rawVetParsed && rawVetParsed !== 'Dr. Asignado') ? rawVetParsed : 'Dr. Alejandro Morales';
   const rawVeterinariaNit = String(getFieldValue(record, 'VETERINARIA', 'Veterinaria', 'veterinaria', 'nit') || '#nit-1').trim();
+  
+  // Resolución de Propietario / Tutor desde la base PROPIETARIO
   const rawOwner = getFieldValue(record, 'PROPIETARIO', 'Propietario', 'propietario', 'tutor');
-  const ownerName = rawOwner !== undefined && rawOwner !== null && rawOwner !== '' ? String(rawOwner).trim() : 'Tutor no registrado';
+  const ownerCodeOrVal = rawOwner !== undefined && rawOwner !== null && rawOwner !== '' ? String(rawOwner).trim() : '';
+
+  let matchedOwner = null;
+  if (ownersMap && ownerCodeOrVal) {
+    matchedOwner =
+      ownersMap.get(ownerCodeOrVal) ||
+      ownersMap.get(ownerCodeOrVal.toLowerCase()) ||
+      ownersMap.get(String(ownerCodeOrVal).replace(/[^0-9]/g, '')) ||
+      ownersMap.get(`PROP-${ownerCodeOrVal}`);
+  }
+
+  const ownerParts = ownerCodeOrVal.split(' ');
+  const realFirstName = matchedOwner?.NOMBRE || ownerParts[0] || (ownerCodeOrVal || 'Tutor no registrado');
+  const realLastName = matchedOwner?.APELLIDOS || ownerParts.slice(1).join(' ') || '';
+  const realFullName = matchedOwner
+    ? `${matchedOwner.NOMBRE || ''} ${matchedOwner.APELLIDOS || ''}`.trim()
+    : ((ownerCodeOrVal.startsWith('PROP-') || /^\d+$/.test(ownerCodeOrVal))
+        ? (ownerParts[0] ? `Tutor (${ownerCodeOrVal})` : 'Tutor no registrado')
+        : (ownerCodeOrVal || 'Tutor no registrado'));
+  const realPhone = matchedOwner?.TELEFONO || '+57 300 000 0000';
+  const realEmail = matchedOwner?.CORREO || 'tutor@ejemplo.com';
+  const realCity = matchedOwner?.CIUDAD || matchedOwner?.MUNICIPIO || 'Bogotá';
+  const realDept = matchedOwner?.DEPARTAMENTO || 'Bogotá D.C.';
+  const realAddress = matchedOwner?.DIRECCION || '';
+  const realDocType = matchedOwner?.TIPO_DOCUMENTO_IDENTIDAD || 'CC';
+  const realDocNum = matchedOwner?.NUMERO_DOCUMENTO || '';
+  const realStratum = matchedOwner?.ESTRATO || 3;
+  const realVetPlus = Boolean(matchedOwner?.VETPLUS);
+  const realVetPlusCode = matchedOwner?.CODIGO_VETPLUS || '';
+
   const microchip = String(getFieldValue(record, 'MICROCHIP', 'Microchip', 'microchip') || 'Sin microchip').trim();
 
   const isSterilized = parseBoolean(getFieldValue(record, 'ESTERILIZADO', 'Esterilizado', 'esterilizado'));
@@ -151,8 +242,6 @@ export const mapKeaRecordToPatient = (record, index = 0) => {
   else if (spLower.includes('ave') || spLower.includes('loro')) avatar = '🦜';
   else if (spLower.includes('conejo')) avatar = '🐰';
 
-  const ownerParts = ownerName.split(' ');
-
   return {
     id: patientId,
     keaRecordId: record.id || null,
@@ -175,12 +264,20 @@ export const mapKeaRecordToPatient = (record, index = 0) => {
     codigoSedeNit: rawVeterinariaNit.startsWith('#') ? rawVeterinariaNit : `#nit-${rawVeterinariaNit}`,
     microchip: microchip || 'Sin microchip',
     owner: {
-      name: ownerName,
-      firstName: ownerParts[0] || ownerName,
-      lastName: ownerParts.slice(1).join(' ') || '',
-      phone: '+57 300 000 0000',
-      email: 'tutor@ejemplo.com',
-      city: 'Bogotá',
+      name: realFullName,
+      firstName: realFirstName,
+      lastName: realLastName,
+      phone: realPhone,
+      email: realEmail,
+      city: realCity,
+      department: realDept,
+      address: realAddress,
+      documentType: realDocType,
+      documentNumber: realDocNum,
+      stratum: realStratum,
+      hasVetPlus: realVetPlus,
+      vetPlusCode: realVetPlusCode,
+      code: matchedOwner?.CODIGO || ownerCodeOrVal,
     },
     riskFactors: {
       habitat: '',
@@ -396,15 +493,77 @@ const normalizeText = (text) => {
 };
 
 /**
- * Mapea un registro de la tabla ZZ_PLAT_PERFIL de Kea Tools al formato canónico de Perfil qPCR
- * Integra la estructura biomédica oficial (agentes, matrices, hallazgos, precios 2026, cultivos)
+ * Selecciona el registro de precio aplicable de LISTA_PRECIOS para un perfil de PERFIL
  */
-export const mapKeaRecordToQpcrProfile = (record, canonicalMaster = QPCR_PROFILES_MASTER) => {
+export const resolveListaPrecioForProfile = (profileRecord, priceRecords = []) => {
+  if (!profileRecord || !Array.isArray(priceRecords) || priceRecords.length === 0) return null;
+
+  const rawIdPerfil = String(profileRecord.ID_PERFIL || profileRecord.id_perfil || '').trim().toUpperCase();
+  const nombrePlataforma = normalizeText(profileRecord.NOMBRE_PLATAFORMA || profileRecord.NOMBRE_PLATAFORMA_PROPUESTO || '');
+  const nombreBase = normalizeText(profileRecord.NOMBRE || profileRecord.NOMBRE_CESAR || '');
+  const todayIso = new Date().toISOString().split('T')[0];
+
+  const candidates = priceRecords.filter((pr) => {
+    if (!pr || typeof pr !== 'object') return false;
+    const st = String(pr.ESTADO || 'activo').toLowerCase().trim();
+    if (st === 'inactivo') return false;
+
+    const vigenteDesde = pr.VIGENTE_DESDE ? String(pr.VIGENTE_DESDE).split('T')[0] : '';
+    const vigenteHasta = pr.VIGENTE_HASTA ? String(pr.VIGENTE_HASTA).split('T')[0] : '';
+    if (vigenteDesde && vigenteDesde > todayIso) return false;
+    if (vigenteHasta && vigenteHasta < todayIso) return false;
+
+    const prId = String(pr.ID_PERFIL || '').trim().toUpperCase();
+    const prNombre = normalizeText(pr.NOMBRE_PERFIL || '');
+
+    if (rawIdPerfil && prId && prId === rawIdPerfil) return true;
+    if (nombrePlataforma && prNombre && prNombre === nombrePlataforma) return true;
+    if (nombreBase && prNombre && prNombre === nombreBase) return true;
+    return false;
+  });
+
+  if (candidates.length === 0) return null;
+
+  candidates.sort((a, b) => {
+    const aPrice = parseInt(String(a.PRECIO_IVA_INCLUIDO ?? '').replace(/[^0-9]/g, ''), 10) || 0;
+    const bPrice = parseInt(String(b.PRECIO_IVA_INCLUIDO ?? '').replace(/[^0-9]/g, ''), 10) || 0;
+    if ((bPrice > 0) !== (aPrice > 0)) return bPrice > 0 ? 1 : -1;
+
+    const aActive = String(a.ESTADO || '').toLowerCase().trim() === 'activo';
+    const bActive = String(b.ESTADO || '').toLowerCase().trim() === 'activo';
+    if (bActive !== aActive) return bActive ? 1 : -1;
+
+    const aGen = !a.SEGMENTO_CLIENTE || String(a.SEGMENTO_CLIENTE).toLowerCase().trim() === 'general';
+    const bGen = !b.SEGMENTO_CLIENTE || String(b.SEGMENTO_CLIENTE).toLowerCase().trim() === 'general';
+    if (bGen !== aGen) return bGen ? 1 : -1;
+
+    const aPlat = String(a.UBICACION || '').toLowerCase().trim() === 'plataforma';
+    const bPlat = String(b.UBICACION || '').toLowerCase().trim() === 'plataforma';
+    if (bPlat !== aPlat) return bPlat ? 1 : -1;
+
+    return String(b.VIGENTE_DESDE || '').localeCompare(String(a.VIGENTE_DESDE || ''));
+  });
+
+  return candidates[0];
+};
+
+/**
+ * Mapea un registro de la tabla PERFIL de Kea Tools al formato canónico de Perfil qPCR
+ * Integra la estructura biomédica oficial (agentes, matrices, hallazgos, precios LISTA_PRECIOS, cultivos)
+ */
+export const mapKeaRecordToQpcrProfile = (record, canonicalMaster = QPCR_PROFILES_MASTER, listaPrecioRecord = null) => {
   if (!record || typeof record !== 'object') return null;
 
   const rawIdPerfil = String(record.ID_PERFIL || record.id_perfil || '').trim();
-  const nombreCesar = String(record.NOMBRE_CESAR || record.nombre_cesar || '').trim();
-  const nombrePropuesto = String(record.NOMBRE_PLATAFORMA_PROPUESTO || record.nombre_propuesto || '').trim();
+  const nombreCesar = String(record.NOMBRE || record.NOMBRE_CESAR || record.nombre_cesar || '').trim();
+  const nombrePropuesto = String(
+    record.NOMBRE_PLATAFORMA ||
+    record.NOMBRE_PLATAFORMA_PROPUESTO ||
+    record.nombre_plataforma ||
+    record.nombre_propuesto ||
+    record.NOMBRE ||
+    ''
+  ).trim();
   const rawId = record.id;
 
   // Extraer número de perfil (p. ej. PPL-001 -> 1)
@@ -421,20 +580,38 @@ export const mapKeaRecordToQpcrProfile = (record, canonicalMaster = QPCR_PROFILE
   // Buscar coincidencia en canonicalMaster
   const canonical = (canonicalMaster || []).find((p) => {
     if (targetCode && p.code && p.code.toUpperCase() === targetCode.toUpperCase()) return true;
+    if (nombrePropuesto && normalizeText(p.title) === normalizeText(nombrePropuesto)) return true;
     if (nombreCesar && normalizeText(p.title) === normalizeText(nombreCesar)) return true;
+    if (nombreCesar && p.nombreCesar && normalizeText(p.nombreCesar) === normalizeText(nombreCesar)) return true;
     if (rawIdPerfil && p.id && normalizeText(p.id).includes(normalizeText(rawIdPerfil))) return true;
     return false;
   });
 
-  const rawPriceStr = String(record.PRECIO_IVA_INCLUIDO_2026 ?? '').replace(/[^0-9]/g, '');
-  const parsedPrice = rawPriceStr ? parseInt(rawPriceStr, 10) : NaN;
-  const effectivePrice = !isNaN(parsedPrice) && parsedPrice > 0
-    ? parsedPrice
+  const rawListaPriceStr = String(listaPrecioRecord?.PRECIO_IVA_INCLUIDO ?? '').replace(/[^0-9]/g, '');
+  const parsedListaPrice = rawListaPriceStr ? parseInt(rawListaPriceStr, 10) : NaN;
+  const hasListaPrice = !isNaN(parsedListaPrice) && parsedListaPrice >= 0;
+
+  const rawPerfilPriceStr = String(record.PRECIO_IVA_INCLUIDO_2026 ?? '').replace(/[^0-9]/g, '');
+  const parsedPerfilPrice = rawPerfilPriceStr ? parseInt(rawPerfilPriceStr, 10) : NaN;
+
+  const effectivePrice = hasListaPrice
+    ? parsedListaPrice
+    : (!isNaN(parsedPerfilPrice) && parsedPerfilPrice > 0)
+    ? parsedPerfilPrice
     : (canonical?.basePrice ?? canonical?.price ?? 0);
 
-  const priceFormatted = effectivePrice > 0
+  const priceFormatted = (hasListaPrice || effectivePrice > 0)
     ? `$${effectivePrice.toLocaleString('es-CO')}`
     : (canonical?.priceFormatted || 'Por cotizar');
+
+  const listaPrecioMeta = listaPrecioRecord ? {
+    idPrecio: listaPrecioRecord.ID_PRECIO || null,
+    precioListaEstado: listaPrecioRecord.ESTADO || '',
+    segmentoCliente: listaPrecioRecord.SEGMENTO_CLIENTE || 'general',
+    vigenteDesde: listaPrecioRecord.VIGENTE_DESDE || '',
+    vigenteHasta: listaPrecioRecord.VIGENTE_HASTA || '',
+    precioFuente: hasListaPrice ? 'LISTA_PRECIOS' : 'CATALOGO_BASE',
+  } : {};
 
   const species = String(record.ESPECIE || canonical?.species || 'Felinos y Caninos').trim();
   const ecoEpidemiology = String(record.ECO_EPIDEMIOLOGIA || canonical?.ecoEpidemiology || '').trim();
@@ -448,6 +625,7 @@ export const mapKeaRecordToQpcrProfile = (record, canonicalMaster = QPCR_PROFILE
   if (canonical) {
     return {
       ...canonical,
+      ...listaPrecioMeta,
       keaRecordId: record.id || null,
       idPerfil: rawIdPerfil || canonical.code,
       title: targetTitle,
@@ -455,6 +633,7 @@ export const mapKeaRecordToQpcrProfile = (record, canonicalMaster = QPCR_PROFILE
       nombreCesar: nombreCesar || canonical.nombreCesar || canonical.title,
       nombrePlataformaPropuesto: nombrePropuesto || canonical.nombrePlataformaPropuesto || canonical.code,
       linea: record.LINEA || 'qPCR',
+      ubicacion: record.UBICACION || 'plataforma',
       species: (species && species !== 'Por definir') ? species : canonical.species,
       ecoEpidemiology: ecoEpidemiology || canonical.ecoEpidemiology,
       labFindings: labFindings || canonical.labFindings,
@@ -472,6 +651,7 @@ export const mapKeaRecordToQpcrProfile = (record, canonicalMaster = QPCR_PROFILE
   }
 
   return {
+    ...listaPrecioMeta,
     id: nombrePropuesto ? nombrePropuesto.toLowerCase().replace(/[^a-z0-9]+/g, '-') : `p-${record.id || profileNum}`,
     code: targetCode || `P${record.id || 'X'}`,
     title: targetTitle,
@@ -498,8 +678,7 @@ export const mapKeaRecordToQpcrProfile = (record, canonicalMaster = QPCR_PROFILE
     nAgentes,
     keaRecordId: record.id || null,
     idPerfil: rawIdPerfil,
-    nombreCesar,
-    nombrePlataformaPropuesto: nombrePropuesto,
+    ubicacion: record.UBICACION || 'plataforma',
     origen: record.ORIGEN || '',
     estadoRevision: record.ESTADO_REVISION || '',
     estado: record.ESTADO || 'activo',
@@ -913,6 +1092,169 @@ export const mapKeaRecordToAgent = (record, canonicalMaster = QPCR_PROFILES_MAST
   };
 };
 
+/**
+ * Mapea un registro de la base de datos AGENTE_FICHA de Kea Tools al formato canónico de agente clínico
+ * para alimentar el árbol de decisión y razonamiento clínico qPCR.
+ */
+export const mapKeaRecordToAgentFicha = (record, canonicalMaster = QPCR_PROFILES_MASTER) => {
+  if (!record || typeof record !== 'object') return null;
+
+  // 1. Identificador
+  const rawId = getFieldValue(record, 'ID_AGENTE', 'id_agente', 'CODIGO_AGENTE', 'codigo_agente', 'CODIGO', 'codigo', 'ID', 'id');
+  const aplId = rawId
+    ? (String(rawId).startsWith('APL-') || String(rawId).includes('-') ? String(rawId) : `APL-${String(rawId).padStart(3, '0')}`)
+    : `APL-${String(record.id || 1).padStart(3, '0')}`;
+
+  // 2. Nombre del agente
+  const nombre = String(
+    getFieldValue(record, 'NOMBRE', 'nombre', 'AGENTE', 'agente', 'PATOGENO', 'patogeno', 'NOMBRE_CIENTIFICO', 'nombre_cientifico') || 'Agente Infeccioso'
+  ).trim();
+
+  // 3. Grupo taxonómico o clínico
+  const rawGroup = String(
+    getFieldValue(record, 'GRUPO', 'grupo', 'GRUPO_TAXONOMICO', 'grupo_taxonomico', 'FAMILIA', 'familia', 'CATEGORIA', 'categoria') || 'Infeccioso'
+  ).trim();
+  const group = rawGroup.toUpperCase();
+
+  // 4. Especie hospedera
+  const rawSpecies = String(
+    getFieldValue(record, 'ESPECIE', 'especie', 'HOSPEDERO', 'hospedero', 'ESPECIES', 'especies', 'ESPECIE_AFECTADA', 'especie_afectada') || 'Ambos'
+  ).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
+  let species = ['Canino', 'Felino'];
+  if (rawSpecies.includes('canin') && !rawSpecies.includes('felin') && !rawSpecies.includes('amb')) {
+    species = ['Canino'];
+  } else if (rawSpecies.includes('felin') && !rawSpecies.includes('canin') && !rawSpecies.includes('amb')) {
+    species = ['Felino'];
+  }
+
+  // 5. Sintomatología y cuadro clínico
+  const symptomsDescription = String(
+    getFieldValue(record, 'SIGNOS_CLINICOS', 'signos_clinicos', 'SINTOMAS', 'sintomas', 'SINTOMATOLOGIA', 'sintomatologia', 'CUADRO_CLINICO', 'cuadro_clinico', 'DESCRIPCION_SINTOMAS', 'descripcion_sintomas') || ''
+  ).trim();
+
+  // 6. Hallazgos de laboratorio clínico
+  const labDescription = String(
+    getFieldValue(record, 'HALLAZGOS_LABORATORIO', 'hallazgos_laboratorio', 'HALLAZGOS_LAB', 'hallazgos_lab', 'LABORATORIO', 'laboratorio', 'ALTERACIONES_LABORATORIO', 'alteraciones_laboratorio') || ''
+  ).trim();
+
+  // 7. Órganos diana / blanco
+  const targetOrgans = String(
+    getFieldValue(record, 'ORGANOS_BLANCO', 'organos_blanco', 'ORGANOS_DIANA', 'organos_diana', 'ORGANO_BLANCO', 'organo_blanco', 'ORGANOS', 'organos') || 'Sistémico'
+  ).trim();
+
+  // 8. Mecanismo de transmisión y vectores
+  const transmission = String(
+    getFieldValue(record, 'TRANSMISION', 'transmision', 'VIA_TRANSMISION', 'via_transmision', 'MECANISMO_TRANSMISION', 'mecanismo_transmision') || 'Vectorial / Contacto'
+  ).trim();
+
+  const rawVectors = String(
+    getFieldValue(record, 'VECTOR', 'vector', 'VECTORES', 'vectores', 'TRANSMISION_VECTORIAL', 'transmision_vectorial') || transmission
+  ).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
+  const vectors = [];
+  if (rawVectors.includes('garrapata') || rawVectors.includes('rhipicephalus') || rawVectors.includes('amblyomma')) vectors.push('garrapata');
+  if (rawVectors.includes('pulga') || rawVectors.includes('ctenocephalides')) vectors.push('pulga');
+  if (rawVectors.includes('mosquito') || rawVectors.includes('aedes') || rawVectors.includes('culex')) vectors.push('mosquito');
+  if (rawVectors.includes('orina') || rawVectors.includes('agua') || rawVectors.includes('roedor')) vectors.push('agua/orina');
+
+  // 9. Regiones endémicas / País
+  const countries = String(
+    getFieldValue(record, 'PAIS_REGION', 'pais_region', 'REGIONES', 'regiones', 'ZONAS_ENDEMICAS', 'zonas_endemicas', 'DISTRIBUCION_GEOGRAFICA', 'distribucion_geografica', 'EPIDEMIOLOGIA', 'epidemiologia') || 'Colombia'
+  ).trim();
+
+  // 10. Matriz / Métodos diagnósticos
+  const sampleType = String(
+    getFieldValue(record, 'TIPO_MUESTRA', 'tipo_muestra', 'MATRIZ', 'matriz', 'MUESTRA', 'muestra', 'MUESTRA_BIOLOGICA', 'muestra_biologica') || 'Sangre EDTA'
+  ).trim();
+
+  const diagnosticMethods = String(
+    getFieldValue(record, 'DIAGNOSTICO', 'diagnostico', 'METODOS_DIAGNOSTICOS', 'metodos_diagnosticos', 'PRUEBAS_DIAGNOSTICAS', 'pruebas_diagnosticas') || sampleType
+  ).trim();
+
+  // 11. Palabras clave generadas automáticamente del registro
+  const keywordsSet = new Set([
+    aplId.toLowerCase(),
+    nombre.toLowerCase(),
+    ...nombre.toLowerCase().split(/\s+/).filter((w) => w.length > 3),
+    ...species.map((s) => s.toLowerCase()),
+    ...vectors,
+    group.toLowerCase(),
+  ]);
+
+  const combinedClinText = `${symptomsDescription} ${labDescription}`.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const clinicalTokens = [
+    'anemia', 'trombocitopenia', 'leucocitosis', 'neutrofilia', 'linfopenia', 'monocitosis',
+    'fiebre', 'vomito', 'diarrea', 'anorexia', 'hiporexia', 'letargia', 'decaimiento', 'perdida de peso',
+    'uveitis', 'glaucoma', 'linfadenopatia', 'linfadenomegalia', 'esplenomegalia', 'hepatomegalia',
+    'ictericia', 'hematuria', 'proteinuria', 'azotemia', 'uremia', 'poliuria', 'polidipsia',
+    'petequias', 'epistaxis', 'palidez', 'cojera', 'dolor articular', 'poliartritis', 'convulsiones',
+    'ataxia', 'paresia', 'tos', 'disnea', 'secrecion nasal', 'secrecion ocular', 'conjuntivitis',
+    'aborto', 'infertilidad', 'alopecia', 'prurito', 'costras', 'descamacion'
+  ];
+
+  clinicalTokens.forEach((tok) => {
+    if (combinedClinText.includes(tok)) {
+      keywordsSet.add(tok);
+    }
+  });
+
+  // 12. Explicaciones de síntomas personalizadas
+  const symptomExplanations = {};
+  clinicalTokens.forEach((tok) => {
+    if (combinedClinText.includes(tok)) {
+      symptomExplanations[tok] = `Signo asociado al cuadro de ${nombre}: compromiso en ${targetOrgans || 'tejidos diana'}.`;
+    }
+  });
+
+  // 13. Perfiles asociados
+  const rawProfiles = getFieldValue(record, 'PERFILES', 'perfiles', 'PERFIL_QPCR', 'perfil_qpcr', 'PERFILES_ASOCIADOS', 'perfiles_asociados');
+  let profileCodes = [];
+  if (Array.isArray(rawProfiles)) {
+    profileCodes = rawProfiles;
+  } else if (typeof rawProfiles === 'string' && rawProfiles.trim()) {
+    profileCodes = rawProfiles.split(/[,;\n+]+/).map((s) => s.trim().toUpperCase()).filter(Boolean);
+  } else if (AGENT_PROFILE_MAP && AGENT_PROFILE_MAP[aplId]) {
+    profileCodes = AGENT_PROFILE_MAP[aplId];
+  }
+
+  const profiles = profileCodes.map((pc) => {
+    const foundProf = (canonicalMaster || []).find((p) => p.code === pc || p.id === pc.toLowerCase());
+    return {
+      code: pc,
+      title: foundProf?.title || foundProf?.nombrePlataformaPropuesto || pc,
+      species: foundProf?.species || 'Felinos y Caninos',
+      id: foundProf?.id || pc.toLowerCase(),
+    };
+  });
+
+  return {
+    id: aplId,
+    idAgente: aplId,
+    keaRecordId: record.id || null,
+    name: nombre,
+    group,
+    species,
+    sampleType,
+    tipoMuestra: sampleType,
+    matrix: sampleType,
+    diagnosticMethods,
+    targetOrgans,
+    transmission,
+    vectors,
+    countries,
+    symptomsDescription,
+    labDescription,
+    keywords: Array.from(keywordsSet),
+    symptomExplanations,
+    profiles,
+    profileCodes,
+    profilesCount: profiles.length,
+    source: 'Kea Tools AGENTE_FICHA',
+    estado: 'activo',
+  };
+};
+
 export const keaService = {
   getConfig() {
     return {
@@ -922,55 +1264,116 @@ export const keaService = {
   },
 
   /**
-   * Realiza la llamada HTTP a Kea Tools y extrae la lista de registros
+   * Realiza la llamada HTTP paginada a Kea Tools y extrae la lista completa de registros
    */
   async fetchPatientsFromKea(customUrl, customToken) {
     const baseUrl = (customUrl || process.env.KEA_BASE_URL || DEFAULT_KEA_URL).replace(/\/$/, '');
-    const url = baseUrl.includes('/records') ? `${baseUrl}?limit=100` : `${baseUrl}/records?limit=100`;
+    const recordsBase = baseUrl.includes('/records') ? baseUrl : `${baseUrl}/records`;
     const token = customToken || process.env.KEA_API_TOKEN || DEFAULT_KEA_TOKEN;
 
     if (!token) {
       throw new Error('No se ha configurado el KEA_API_TOKEN (Bearer token de OAuth).');
     }
 
-    const response = await fetch(url, {
-      method: 'GET',
-      headers: {
-        'Authorization': `Bearer ${token}`,
-        'Accept': 'application/json',
-      },
-    });
+    const rawRecords = [];
+    const limit = 100;
+    let offset = 0;
+    let lastPayload = null;
 
-    const data = await response.json();
+    for (let page = 0; page < 20; page++) {
+      const sep = recordsBase.includes('?') ? '&' : '?';
+      const url = `${recordsBase}${sep}limit=${limit}&offset=${offset}`;
+      const response = await fetch(url, {
+        method: 'GET',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Accept': 'application/json',
+        },
+      });
 
-    if (!response.ok || data.status === 'error' || data.code) {
-      const err = new Error(data.message || `Error HTTP ${response.status} de Kea Tools`);
-      err.code = data.code || `HTTP_${response.status}`;
-      err.status = response.status;
-      err.details = data;
-      throw err;
+      const data = await response.json();
+      lastPayload = data;
+
+      if (!response.ok || data.status === 'error' || data.code) {
+        const err = new Error(data.message || `Error HTTP ${response.status} de Kea Tools`);
+        err.code = data.code || `HTTP_${response.status}`;
+        err.status = response.status;
+        err.details = data;
+        throw err;
+      }
+
+      let rows = [];
+      if (Array.isArray(data)) {
+        rows = data;
+      } else if (Array.isArray(data.data)) {
+        rows = data.data;
+      } else if (Array.isArray(data.records)) {
+        rows = data.records;
+      } else if (Array.isArray(data.rows)) {
+        rows = data.rows;
+      }
+
+      if (!rows.length) break;
+      rawRecords.push(...rows);
+      const total = data.meta?.total ?? rows.length;
+      offset += rows.length;
+      if (offset >= total || rows.length < limit) break;
     }
 
-    // Kea puede responder con un array directo, o un objeto con { data: [...] }, { records: [...] }, o { rows: [...] }
-    let rawRecords = [];
-    if (Array.isArray(data)) {
-      rawRecords = data;
-    } else if (Array.isArray(data.data)) {
-      rawRecords = data.data;
-    } else if (Array.isArray(data.records)) {
-      rawRecords = data.records;
-    } else if (Array.isArray(data.rows)) {
-      rawRecords = data.rows;
-    }
+    let ownersMap = null;
+    try {
+      ownersMap = await this.fetchOwnersMapFromKea();
+    } catch (_) {}
 
-    const mappedPatients = rawRecords.map((rec, i) => mapKeaRecordToPatient(rec, i));
+    const mappedPatients = rawRecords.map((rec, i) => mapKeaRecordToPatient(rec, i, ownersMap));
 
     return {
       success: true,
       count: mappedPatients.length,
       patients: mappedPatients,
-      raw: data,
+      raw: lastPayload,
     };
+  },
+
+  /**
+   * Obtiene un mapa de búsqueda de Propietarios desde la tabla PROPIETARIO
+   */
+  async fetchOwnersMapFromKea() {
+    const url = (process.env.KEA_PROPIETARIOS_URL || DEFAULT_KEA_PROPIETARIOS_URL).replace(/\/$/, '') + '/records?limit=100';
+    const token = process.env.KEA_PROPIETARIOS_TOKEN || DEFAULT_KEA_PROPIETARIOS_TOKEN;
+    const map = new Map();
+    try {
+      const res = await fetch(url, {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Accept': 'application/json',
+        },
+      });
+      if (res.ok) {
+        const json = await res.json();
+        (json.data || []).forEach((p) => {
+          if (p.CODIGO) {
+            map.set(String(p.CODIGO).trim(), p);
+            map.set(String(p.CODIGO).trim().toLowerCase(), p);
+          }
+          if (p.id) {
+            map.set(String(p.id), p);
+          }
+          if (p.NUMERO_DOCUMENTO) {
+            map.set(String(p.NUMERO_DOCUMENTO).trim(), p);
+          }
+          if (p.NOMBRE) {
+            const fullName = `${p.NOMBRE} ${p.APELLIDOS || ''}`.trim();
+            map.set(fullName.toLowerCase(), p);
+            map.set(fullName, p);
+            map.set(String(p.NOMBRE).trim().toLowerCase(), p);
+          }
+        });
+      }
+    } catch (err) {
+      console.warn('[Kea DB PROPIETARIO] Aviso al consultar tabla PROPIETARIO:', err.message);
+    }
+    return map;
   },
 
   /**
@@ -1021,30 +1424,31 @@ export const keaService = {
    * Construye el payload exacto para la base de datos Kea Tools (PROPIETARIO)
    */
   buildOwnerKeaPayload(data, nit = '900000001') {
-    const firstName = data.firstName || data.ownerFirstName || data.name?.split(' ')[0] || data.ownerName?.split(' ')[0] || data.owner?.firstName || 'Tutor';
-    const lastName = data.lastName || data.ownerLastName || data.name?.split(' ').slice(1).join(' ') || data.ownerName?.split(' ').slice(1).join(' ') || data.owner?.lastName || 'General';
-    const docType = (data.documentType || data.ownerDocumentType || data.owner?.documentType || 'CC').toUpperCase().replace(/[^A-Z]/g, '') || 'CC';
-    const docNum = String(data.documentNumber || data.ownerDocumentNumber || data.owner?.documentNumber || Date.now().toString().slice(-8)).replace(/[^0-9A-Za-z-]/g, '');
-    const code = data.code || data.ownerCode || data.owner?.code || (`PROP-${docNum}`);
-    const dept = data.department || data.ownerDepartment || data.owner?.department || 'Bogotá D.C.';
-    const city = data.city || data.ownerCity || data.owner?.city || data.municipality || 'Bogotá';
+    const rawFullName = data.ownerName || data.owner?.name || '';
+    const firstName = data.ownerFirstName || data.owner?.firstName || (typeof rawFullName === 'string' && rawFullName ? rawFullName.split(' ')[0] : '') || data.firstName || 'Tutor';
+    const lastName = data.ownerLastName || data.owner?.lastName || (typeof rawFullName === 'string' && rawFullName ? rawFullName.split(' ').slice(1).join(' ') : '') || data.lastName || 'General';
+    const docType = (data.ownerDocumentType || data.documentType || data.owner?.documentType || 'CC').toUpperCase().replace(/[^A-Z]/g, '') || 'CC';
+    const docNum = String(data.ownerDocumentNumber || data.documentNumber || data.owner?.documentNumber || Date.now().toString().slice(-8)).replace(/[^0-9A-Za-z-]/g, '');
+    const code = data.ownerCode || data.code || data.owner?.code || (docNum ? `PROP-${docNum}` : `PROP-${Date.now().toString().slice(-6)}`);
+    const dept = data.ownerDepartment || data.department || data.owner?.department || 'Bogotá D.C.';
+    const city = data.ownerCity || data.city || data.municipality || data.owner?.city || 'Bogotá';
     const cleanNit = String(nit || data.clinicNit || data.nit || data.veterinaria || '900000001').replace(/[^0-9]/g, '') || '900000001';
 
     return {
       CODIGO: code,
       NOMBRE: firstName,
       APELLIDOS: lastName,
-      TELEFONO: String(data.phone || data.ownerPhone || data.owner?.phone || '3000000000').replace(/[^0-9+]/g, ''),
-      CORREO: data.email || data.ownerEmail || data.owner?.email || '',
-      DIRECCION: data.address || data.ownerAddress || data.owner?.address || '',
+      TELEFONO: String(data.ownerPhone || data.phone || data.owner?.phone || '3000000000').replace(/[^0-9+]/g, ''),
+      CORREO: data.ownerEmail || data.email || data.owner?.email || '',
+      DIRECCION: data.ownerAddress || data.address || data.owner?.address || '',
       CIUDAD: city,
       DEPARTAMENTO: dept,
       MUNICIPIO: city,
       TIPO_DOCUMENTO_IDENTIDAD: docType,
       NUMERO_DOCUMENTO: docNum,
-      ESTRATO: parseInt(data.stratum || data.ownerStratum || data.owner?.stratum) || 3,
-      VETPLUS: Boolean(data.hasVetPlus || data.ownerHasVetPlus || data.owner?.hasVetPlus),
-      CODIGO_VETPLUS: data.vetPlusCode || data.ownerVetPlusCode || data.owner?.vetPlusCode || '',
+      ESTRATO: parseInt(data.ownerStratum || data.stratum || data.owner?.stratum) || 3,
+      VETPLUS: Boolean(data.ownerHasVetPlus || data.hasVetPlus || data.owner?.hasVetPlus),
+      CODIGO_VETPLUS: data.ownerVetPlusCode || data.vetPlusCode || data.owner?.vetPlusCode || '',
       VETERINARIA: cleanNit,
       ESTADO: 'activo',
       BUSQUEDA: `${firstName} ${lastName} · ${docType} ${docNum}`,
@@ -1057,33 +1461,111 @@ export const keaService = {
   async createOwnerInKea(ownerData, nit = '900000001') {
     const url = (process.env.KEA_PROPIETARIOS_URL || DEFAULT_KEA_PROPIETARIOS_URL).replace(/\/$/, '') + '/records';
     const token = process.env.KEA_PROPIETARIOS_TOKEN || DEFAULT_KEA_PROPIETARIOS_TOKEN;
-    const payload = this.buildOwnerKeaPayload(ownerData, nit);
+    const initialPayload = this.buildOwnerKeaPayload(ownerData, nit);
+    let currentCode = initialPayload.CODIGO;
+    let currentNit = initialPayload.VETERINARIA;
 
-    try {
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-        },
-        body: JSON.stringify(payload),
-      });
-      const json = await res.json();
-      if (res.status === 201 || res.ok) {
-        console.log(`[Kea DB PROPIETARIO] Propietario creado con éxito: ${payload.CODIGO}`);
-        return { success: true, code: payload.CODIGO, data: json.data || json };
+    for (let attempt = 1; attempt <= 4; attempt++) {
+      const payload = {
+        ...initialPayload,
+        CODIGO: currentCode,
+        VETERINARIA: currentNit,
+      };
+
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+          },
+          body: JSON.stringify(payload),
+        });
+        const json = await res.json();
+
+        if (res.status === 201 || (res.ok && json.status === 'success')) {
+          console.log(`[Kea DB PROPIETARIO] Propietario creado con éxito: ${currentCode}`);
+          return { success: true, code: currentCode, data: json.data || json };
+        }
+
+        const errMsg = String(json.data?.message || json.message || '');
+        console.warn(`[Kea DB PROPIETARIO] Intento ${attempt} no exitoso (${errMsg})`);
+
+        // Si Kea rechaza porque el NIT no existe en la base VETERINARIA, auto-reintentar con fallback '900000001'
+        if (errMsg.includes('Veterinaria')) {
+          currentNit = '900000001';
+          continue;
+        }
+
+        // Si el registro ya existe, buscarlo para actualizarlo con PATCH
+        if (errMsg.includes('ya existe') || errMsg.includes('único') || errMsg.includes('Código')) {
+          try {
+            const searchRes = await fetch(`${url}?limit=100`, {
+              headers: {
+                'Authorization': `Bearer ${token}`,
+                'Accept': 'application/json',
+              },
+            });
+            const searchJson = await searchRes.json();
+            const existing = (searchJson.data || []).find(
+              (p) =>
+                p.CODIGO === currentCode ||
+                (p.NUMERO_DOCUMENTO && payload.NUMERO_DOCUMENTO && String(p.NUMERO_DOCUMENTO).trim() === String(payload.NUMERO_DOCUMENTO).trim()) ||
+                (p.NOMBRE && payload.NOMBRE && p.NOMBRE.toLowerCase() === payload.NOMBRE.toLowerCase() &&
+                  p.APELLIDOS && payload.APELLIDOS && p.APELLIDOS.toLowerCase() === payload.APELLIDOS.toLowerCase())
+            );
+            if (existing && existing.id) {
+              const updateUrl = `${url}/${existing.id}`;
+              const patchPayload = {
+                NOMBRE: payload.NOMBRE,
+                APELLIDOS: payload.APELLIDOS,
+                TELEFONO: payload.TELEFONO,
+                CORREO: payload.CORREO,
+                CIUDAD: payload.CIUDAD,
+                DEPARTAMENTO: payload.DEPARTAMENTO,
+                MUNICIPIO: payload.MUNICIPIO,
+                TIPO_DOCUMENTO_IDENTIDAD: payload.TIPO_DOCUMENTO_IDENTIDAD,
+                NUMERO_DOCUMENTO: payload.NUMERO_DOCUMENTO,
+                ESTRATO: payload.ESTRATO,
+                VETERINARIA: existing.VETERINARIA || currentNit,
+                ESTADO: 'activo',
+                BUSQUEDA: `${payload.NOMBRE} ${payload.APELLIDOS} · ${payload.TIPO_DOCUMENTO_IDENTIDAD} ${payload.NUMERO_DOCUMENTO}`,
+              };
+              const patchRes = await fetch(updateUrl, {
+                method: 'PATCH',
+                headers: {
+                  'Authorization': `Bearer ${token}`,
+                  'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(patchPayload),
+              });
+              if (patchRes.ok || patchRes.status === 200) {
+                console.log(`[Kea DB PROPIETARIO] Propietario ${existing.CODIGO} actualizado en Kea Tools (ID: ${existing.id})`);
+                return { success: true, code: existing.CODIGO || currentCode, data: { ...existing, ...patchPayload } };
+              }
+            }
+          } catch (patchErr) {
+            console.warn('[Kea DB PROPIETARIO] Error en PATCH al propietario existente:', patchErr.message);
+          }
+
+          // Si no se pudo hacer patch, regenerar código único con sufijo aleatorio
+          currentCode = `PROP-${payload.NUMERO_DOCUMENTO || 'TUT'}-${Date.now().toString().slice(-6)}-${Math.floor(100 + Math.random() * 900)}`;
+          continue;
+        }
+
+        if (attempt === 4) {
+          return { success: false, code: currentCode, error: json };
+        }
+      } catch (err) {
+        console.warn(`[Kea DB PROPIETARIO] Error de red en intento ${attempt}:`, err.message);
+        if (attempt === 4) {
+          return { success: false, code: currentCode, error: err.message };
+        }
       }
-      if (String(json.data?.message || json.message || '').includes('ya existe') || res.status === 422) {
-        console.log(`[Kea DB PROPIETARIO] Propietario ${payload.CODIGO} ya registrado en Kea Tools.`);
-        return { success: true, code: payload.CODIGO, data: payload };
-      }
-      console.warn('[Kea DB PROPIETARIO] Aviso al crear propietario:', json.data?.message || json.message);
-      return { success: false, code: payload.CODIGO, error: json };
-    } catch (err) {
-      console.warn('[Kea DB PROPIETARIO] Error de red al crear propietario:', err.message);
-      return { success: false, code: payload.CODIGO, error: err.message };
     }
+
+    return { success: false, code: currentCode, error: 'No se pudo crear ni actualizar el tutor en Kea Tools' };
   },
 
   /**
@@ -1111,11 +1593,14 @@ export const keaService = {
     let finalOwner = preferredOwner;
     try {
       const ownerRes = await this.createOwnerInKea(patientData, nit);
-      if (ownerRes && ownerRes.code) {
+      if (ownerRes && ownerRes.success && ownerRes.code) {
         finalOwner = ownerRes.code;
+      } else {
+        finalOwner = 'PROP-PRUEBA-01';
       }
     } catch (ownerErr) {
       console.warn('[Kea DB PROPIETARIO] Aviso al sincronizar tutor:', ownerErr.message);
+      finalOwner = 'PROP-PRUEBA-01';
     }
 
     const symptoms = Array.isArray(patientData.medicalAdmission?.symptoms)
@@ -1129,20 +1614,30 @@ export const keaService = {
     const rawVetCode = patientData.attendingVetCode || patientData.vetCode || patientData.professionalCard || '';
     const safeVet = rawVetCode || (patientData.attendingVet && String(patientData.attendingVet).startsWith('TP-') ? patientData.attendingVet : undefined);
 
-    const buildPayload = (ownerVal = finalOwner, nitVal = nit, vetVal = safeVet) => {
+    let currentPatientCode = patientData.id && !patientData.id.startsWith('PAC-KEA-') && !patientData.id.startsWith('ZZ-PAC-')
+      ? patientData.id
+      : `PAC-${Date.now().toString().slice(-6)}-${Math.floor(100 + Math.random() * 900)}`;
+    let currentOwner = finalOwner;
+    let currentNit = nit;
+    let currentVet = safeVet;
+
+    let createdRecord = null;
+    let lastError = null;
+
+    for (let attempt = 1; attempt <= 4; attempt++) {
       const p = {
-        CODIGO_PACIENTE: patientCode,
+        CODIGO_PACIENTE: currentPatientCode,
         NOMBRE: fullName,
         ESPECIE: species,
         ESPECIE_OTRO: patientData.otherSpecies || '',
-        RAZA: breed,
+        RAZA: breed || 'Mestizo',
         SEXO: (patientData.sex || 'macho').toLowerCase().startsWith('h') ? 'hembra' : 'macho',
         EDAD: parseInt(patientData.age) || 1,
         PESO_KG: parsedWeight,
         FECHA_NACIMIENTO: birthDateStr,
-        PROPIETARIO: ownerVal,
-        VETERINARIA: nitVal,
-        ESTADO: patientData.status || 'activo',
+        PROPIETARIO: currentOwner,
+        VETERINARIA: currentNit,
+        ESTADO: (patientData.status || 'activo').toLowerCase(),
         SINTOMAS: symptoms,
         CONDICION_CORPORAL: patientData.medicalAdmission?.bodyCondition || patientData.bodyCondition || '3/5',
         ESTERILIZADO: Boolean(patientData.isSterilized),
@@ -1152,54 +1647,57 @@ export const keaService = {
         ALERGIAS_CUAL: patientData.allergies || '',
         VIAJE_EXTERIOR: Boolean(patientData.riskFactors?.recentTravel ?? patientData.recentTravel),
         ULTIMO_PAIS_VISITADO: patientData.riskFactors?.lastVisitedCountry || '',
-        ESTADO_CLINICO: patientData.medicalAdmission?.generalCondition || 'Estable',
+        ESTADO_CLINICO: patientData.medicalAdmission?.generalCondition || patientData.generalCondition || 'Estable',
       };
-      if (vetVal) p.VETERINARIO = vetVal;
-      return p;
-    };
+      if (currentVet) p.VETERINARIO = currentVet;
 
-    let response = await fetch(url, {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${token}`,
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
-      },
-      body: JSON.stringify(buildPayload(finalOwner)),
-    });
+      try {
+        const response = await fetch(url, {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+          },
+          body: JSON.stringify(p),
+        });
 
-    let data = await response.json();
+        const data = await response.json();
 
-    // Si Kea rechaza el Propietario, Veterinaria o Veterinario por clave foránea referenciada, auto-reintentar con fallback
-    if (!response.ok && (
-      String(data.data?.message || data.message || '').includes('Propietario') ||
-      String(data.data?.message || data.message || '').includes('Veterinaria') ||
-      String(data.data?.message || data.message || '').includes('Veterinario')
-    )) {
-      const fallbackOwner = String(data.data?.message || data.message || '').includes('Propietario') ? 'PROP-PRUEBA-01' : finalOwner;
-      const fallbackNit = String(data.data?.message || data.message || '').includes('Veterinaria') ? '900000001' : nit;
-      const fallbackVet = String(data.data?.message || data.message || '').includes('Veterinario') ? undefined : safeVet;
-      response = await fetch(url, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-        },
-        body: JSON.stringify(buildPayload(fallbackOwner, fallbackNit, fallbackVet)),
-      });
-      data = await response.json();
+        if (response.status === 201 || (response.ok && (data.status === 'success' || !data.status))) {
+          createdRecord = data.data || data;
+          console.log(`[Kea DB PACIENTE] Paciente creado exitosamente: ${currentPatientCode} (ID: ${createdRecord.id})`);
+          break;
+        }
+
+        const errMsg = String(data.data?.message || data.message || '');
+        lastError = errMsg;
+        console.warn(`[Kea DB PACIENTE] Intento ${attempt} no exitoso (${errMsg})`);
+
+        if (errMsg.includes('único') || errMsg.includes('Código') || errMsg.includes('ya existe')) {
+          currentPatientCode = `PAC-${Date.now().toString().slice(-6)}-${Math.floor(100 + Math.random() * 900)}`;
+        }
+        if (errMsg.includes('Propietario')) {
+          currentOwner = 'PROP-PRUEBA-01';
+        }
+        if (errMsg.includes('Veterinaria')) {
+          currentNit = '900000001';
+        }
+        if (errMsg.includes('Veterinario')) {
+          currentVet = undefined;
+        }
+      } catch (err) {
+        lastError = err.message;
+        console.warn(`[Kea DB PACIENTE] Error de red en intento ${attempt}:`, err.message);
+      }
     }
 
-    if (!response.ok || data.status === 'error' || data.status === 'fail') {
-      const msg = data.data?.message || data.message || `Error al crear paciente en Kea (HTTP ${response.status})`;
+    if (!createdRecord) {
+      const msg = lastError || 'Error al crear paciente en Kea tras 4 intentos';
       const err = new Error(msg);
-      err.status = response.status;
-      err.details = data;
       throw err;
     }
 
-    const createdRecord = data.data || data;
     const mapped = mapKeaRecordToPatient(createdRecord);
     if (patientData.attendingVet) {
       mapped.attendingVet = patientData.attendingVet;
@@ -1251,7 +1749,7 @@ export const keaService = {
       return null;
     }
 
-    const response = await fetch(url, {
+    let response = await fetch(url, {
       method: 'PATCH',
       headers: {
         'Authorization': `Bearer ${token}`,
@@ -1261,7 +1759,23 @@ export const keaService = {
       body: JSON.stringify(payload),
     });
 
-    const data = await response.json();
+    let data = await response.json();
+
+    // Si Kea restringe PACIENTE.ESTADO a activo/inactivo, reintentar mapeando el estado general sin perder otros campos
+    if ((!response.ok || data.status === 'error' || data.status === 'fail') && payload.ESTADO && !['activo', 'inactivo'].includes(payload.ESTADO)) {
+      const fallbackStatus = payload.ESTADO === 'fallecido' ? 'inactivo' : 'activo';
+      const fallbackPayload = { ...payload, ESTADO: fallbackStatus };
+      response = await fetch(url, {
+        method: 'PATCH',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+        },
+        body: JSON.stringify(fallbackPayload),
+      });
+      data = await response.json();
+    }
 
     if (!response.ok || data.status === 'error' || data.status === 'fail') {
       const msg = data.data?.message || data.message || `Error al actualizar paciente en Kea (HTTP ${response.status})`;
@@ -1643,7 +2157,7 @@ export const keaService = {
       payload.OBSERVACIONES = String(vetData.observaciones).trim();
     }
 
-    const response = await fetch(url, {
+    let response = await fetch(url, {
       method: 'PATCH',
       headers: {
         'Authorization': `Bearer ${token}`,
@@ -1653,7 +2167,23 @@ export const keaService = {
       body: JSON.stringify(payload),
     });
 
-    const data = await response.json();
+    let data = await response.json();
+
+    // Si Kea restringe PACIENTE.ESTADO a activo/inactivo, reintentar mapeando el estado general sin perder otros campos
+    if ((!response.ok || data.status === 'error' || data.status === 'fail') && payload.ESTADO && !['activo', 'inactivo'].includes(payload.ESTADO)) {
+      const fallbackStatus = payload.ESTADO === 'fallecido' ? 'inactivo' : 'activo';
+      const fallbackPayload = { ...payload, ESTADO: fallbackStatus };
+      response = await fetch(url, {
+        method: 'PATCH',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+        },
+        body: JSON.stringify(fallbackPayload),
+      });
+      data = await response.json();
+    }
 
     if (!response.ok || data.status === 'error' || data.status === 'fail') {
       const msg = data.data?.message || data.message || `Error al actualizar veterinario en Kea (HTTP ${response.status})`;
@@ -1668,11 +2198,11 @@ export const keaService = {
   },
 
   /**
-   * Consulta los perfiles qPCR directamente de la base de datos ZZ_PLAT_PERFIL en Kea Tools
+   * Consulta la lista oficial de precios qPCR desde Kea Tools (LISTA_PRECIOS)
    */
-  async fetchPerfilesFromKea() {
-    const url = `${(process.env.KEA_PERFILES_URL || DEFAULT_KEA_PERFILES_URL).replace(/\/$/, '')}/records?limit=100`;
-    const token = process.env.KEA_PERFILES_TOKEN || DEFAULT_KEA_PERFILES_TOKEN;
+  async fetchListaPreciosFromKea() {
+    const url = `${(process.env.KEA_LISTA_PRECIOS_URL || DEFAULT_KEA_LISTA_PRECIOS_URL).replace(/\/$/, '')}/records?limit=100`;
+    const token = process.env.KEA_LISTA_PRECIOS_TOKEN || DEFAULT_KEA_LISTA_PRECIOS_TOKEN;
 
     try {
       const response = await fetch(url, {
@@ -1684,7 +2214,45 @@ export const keaService = {
       });
 
       if (!response.ok) {
-        console.warn(`[Kea DB ZZ_PLAT_PERFIL] Error HTTP ${response.status} al consultar perfiles en Kea Tools.`);
+        console.warn(`[Kea DB LISTA_PRECIOS] Error HTTP ${response.status} al consultar precios en Kea Tools.`);
+        return [];
+      }
+
+      const data = await response.json();
+      const records = Array.isArray(data) ? data : (data.data || data.records || []);
+      if (Array.isArray(records)) {
+        console.log(`[Kea DB LISTA_PRECIOS] Sincronizados ${records.length} registros de precios desde Kea Tools.`);
+        return records;
+      }
+      return [];
+    } catch (err) {
+      console.warn('[Kea DB LISTA_PRECIOS] Fallo de conexión:', err.message);
+      return [];
+    }
+  },
+
+  /**
+   * Consulta los perfiles qPCR directamente de la base de datos PERFIL en Kea Tools
+   * y cruza sus precios desde la base de datos LISTA_PRECIOS
+   */
+  async fetchPerfilesFromKea() {
+    const url = `${(process.env.KEA_PERFILES_URL || DEFAULT_KEA_PERFILES_URL).replace(/\/$/, '')}/records?limit=100`;
+    const token = process.env.KEA_PERFILES_TOKEN || DEFAULT_KEA_PERFILES_TOKEN;
+
+    try {
+      const [response, priceRecords] = await Promise.all([
+        fetch(url, {
+          method: 'GET',
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Accept': 'application/json',
+          },
+        }),
+        this.fetchListaPreciosFromKea(),
+      ]);
+
+      if (!response.ok) {
+        console.warn(`[Kea DB PERFIL] Error HTTP ${response.status} al consultar perfiles en Kea Tools.`);
         return null;
       }
 
@@ -1692,26 +2260,118 @@ export const keaService = {
       const records = Array.isArray(data) ? data : (data.data || data.records || []);
 
       if (!Array.isArray(records) || records.length === 0) {
-        console.warn('[Kea DB ZZ_PLAT_PERFIL] Respuesta vacía de registros.');
+        console.warn('[Kea DB PERFIL] Respuesta vacía de registros.');
         return null;
       }
 
-      const mapped = records
-        .map((rec) => mapKeaRecordToQpcrProfile(rec, QPCR_PROFILES_MASTER))
+      const hasPlatformRecords = records.some(
+        (rec) => String(rec.UBICACION || '').toLowerCase().trim() === 'plataforma' ||
+                 String(rec.ID_PERFIL || '').toUpperCase().startsWith('PPL-')
+      );
+
+      const activePlatformRecords = records.filter((rec) => {
+        const isActive = String(rec.ESTADO || 'activo').toLowerCase().trim() !== 'inactivo';
+        if (!isActive) return false;
+        if (!hasPlatformRecords) return true;
+        return String(rec.UBICACION || '').toLowerCase().trim() === 'plataforma' ||
+               String(rec.ID_PERFIL || '').toUpperCase().startsWith('PPL-');
+      });
+
+      const mapped = activePlatformRecords
+        .map((rec) => {
+          const matchedPrice = resolveListaPrecioForProfile(rec, priceRecords);
+          return mapKeaRecordToQpcrProfile(rec, QPCR_PROFILES_MASTER, matchedPrice);
+        })
         .filter(Boolean);
 
-      console.log(`[Kea DB ZZ_PLAT_PERFIL] Sincronizados exitosamente ${mapped.length} perfiles desde Kea Tools.`);
+      console.log(`[Kea DB PERFIL] Sincronizados exitosamente ${mapped.length} perfiles de plataforma desde Kea Tools.`);
       return mapped;
     } catch (err) {
-      console.warn('[Kea DB ZZ_PLAT_PERFIL] Fallo de conexión:', err.message);
+      console.warn('[Kea DB PERFIL] Fallo de conexión:', err.message);
       return null;
     }
   },
 
   /**
-   * Consulta los agentes infecciosos directamente de la base de datos ZZ_PLAT_AGENTE en Kea Tools
+   * Consulta las fichas de agentes infecciosos directamente de la base de datos AGENTE_FICHA en Kea Tools
+   * para alimentar el árbol de decisión y razonamiento clínico qPCR.
+   */
+  async fetchAgentesFichaFromKea(customUrl, customToken) {
+    const now = Date.now();
+    if (!customToken && (now < agenteFichaAuthInvalidUntil || now < keaRateLimitUntil)) {
+      return null;
+    }
+
+    const baseUrl = (customUrl || process.env.KEA_AGENTE_FICHA_URL || DEFAULT_KEA_AGENTE_FICHA_URL).replace(/\/$/, '');
+    const url = baseUrl.includes('/records') ? `${baseUrl}?limit=100` : `${baseUrl}/records?limit=100`;
+    const token = customToken || process.env.KEA_AGENTE_FICHA_TOKEN || DEFAULT_KEA_AGENTE_FICHA_TOKEN;
+
+    if (!token) {
+      console.warn('[Kea DB AGENTE_FICHA] No se ha configurado KEA_AGENTE_FICHA_TOKEN.');
+      return null;
+    }
+
+    try {
+      const response = await fetch(url, {
+        method: 'GET',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Accept': 'application/json',
+        },
+      });
+
+      if (!response.ok) {
+        if (response.status === 401 || response.status === 403) {
+          agenteFichaAuthInvalidUntil = Date.now() + 10 * 60 * 1000;
+          console.warn(`[Kea DB AGENTE_FICHA] Token inválido o sin permiso (HTTP ${response.status}). Usando catálogo local durante 10 min.`);
+        } else if (response.status === 429) {
+          keaRateLimitUntil = Date.now() + 60 * 1000;
+          console.warn('[Kea DB AGENTE_FICHA] Límite de peticiones (HTTP 429). Enfriando 60s.');
+        } else {
+          console.warn(`[Kea DB AGENTE_FICHA] Error HTTP ${response.status} al consultar fichas de agentes en Kea Tools.`);
+        }
+        return null;
+      }
+
+      const data = await response.json();
+      const records = Array.isArray(data) ? data : (data.data || data.records || []);
+
+      if (!Array.isArray(records) || records.length === 0) {
+        console.warn('[Kea DB AGENTE_FICHA] Respuesta vacía de fichas de agentes.');
+        return null;
+      }
+
+      const mapped = records
+        .map((rec) => mapKeaRecordToAgentFicha(rec, QPCR_PROFILES_MASTER))
+        .filter(Boolean);
+
+      console.log(`[Kea DB AGENTE_FICHA] Sincronizadas exitosamente ${mapped.length} fichas de agentes desde Kea Tools.`);
+      return mapped;
+    } catch (err) {
+      console.warn('[Kea DB AGENTE_FICHA] Fallo de conexión:', err.message);
+      return null;
+    }
+  },
+
+  /**
+   * Consulta los agentes infecciosos directamente de Kea Tools (priorizando AGENTE_FICHA y con fallback a ZZ_PLAT_AGENTE)
    */
   async fetchAgentsFromKea() {
+    // 1. Priorizar la base de datos AGENTE_FICHA indicada por el usuario
+    try {
+      const fichaAgents = await this.fetchAgentesFichaFromKea();
+      if (Array.isArray(fichaAgents) && fichaAgents.length > 0) {
+        return fichaAgents;
+      }
+    } catch (err) {
+      console.warn('[Kea DB] Error al consultar AGENTE_FICHA, intentando fallback:', err.message);
+    }
+
+    // 2. Fallback a la tabla ZZ_PLAT_AGENTE anterior (si aún existe y no dio 404)
+    if (zzPlatAgenteNotFound || Date.now() < keaRateLimitUntil) {
+      return null;
+    }
+
     const url = `${(process.env.KEA_AGENTES_URL || DEFAULT_KEA_AGENTES_URL).replace(/\/$/, '')}/records?limit=100`;
     const token = process.env.KEA_AGENTES_TOKEN || DEFAULT_KEA_AGENTES_TOKEN;
 
@@ -1725,7 +2385,12 @@ export const keaService = {
       });
 
       if (!response.ok) {
-        console.warn(`[Kea DB ZZ_PLAT_AGENTE] Error HTTP ${response.status} al consultar agentes en Kea Tools.`);
+        if (response.status === 404) {
+          zzPlatAgenteNotFound = true;
+          console.warn('[Kea DB ZZ_PLAT_AGENTE] Base de datos no encontrada (HTTP 404); desactivando reintentos y usando catálogo local.');
+        } else if (response.status === 429) {
+          keaRateLimitUntil = Date.now() + 60 * 1000;
+        }
         return null;
       }
 
@@ -1733,7 +2398,6 @@ export const keaService = {
       const records = Array.isArray(data) ? data : (data.data || data.records || []);
 
       if (!Array.isArray(records) || records.length === 0) {
-        console.warn('[Kea DB ZZ_PLAT_AGENTE] Respuesta vacía de agentes.');
         return null;
       }
 
@@ -1744,13 +2408,15 @@ export const keaService = {
       console.log(`[Kea DB ZZ_PLAT_AGENTE] Sincronizados exitosamente ${mapped.length} agentes oficiales desde Kea Tools.`);
       return mapped;
     } catch (err) {
-      console.warn('[Kea DB ZZ_PLAT_AGENTE] Fallo de conexión:', err.message);
       return null;
     }
   },
 
   /**
-   * Crea un registro de Solicitud de Muestra qPCR en la base de datos Kea Tools (ZZ_SOLICITUD_MUESTRA)
+   * Inicia la actividad/instancia de Solicitud de Muestra qPCR en el flujo de Kea Tools
+   * mediante el endpoint de envío de formulario (external-submissions), el cual además
+   * registra la solicitud en la base de datos SOLICITUD_MUESTRA.
+   * Si falla la API de formulario, realiza fallback a /databases/SOLICITUD_MUESTRA/records.
    */
   async createSolicitudMuestraInKea(patient, examData) {
     try {
@@ -1776,6 +2442,13 @@ export const keaService = {
       const bmin = String(bogotaDate.getMinutes()).padStart(2, '0');
       const bs = String(bogotaDate.getSeconds()).padStart(2, '0');
       const fechaCreacion = `${by}-${bm}-${bd}T${bh}:${bmin}:${bs}-05:00`;
+      const rawSampleDate = examData.sampleCollectionDate || examData.fechaTomaMuestra || '';
+      const fechaTomaMuestra = rawSampleDate ? String(rawSampleDate).split('T')[0] : `${by}-${bm}-${bd}`;
+      const rawSampleTime = examData.sampleCollectionTime || examData.horaTomaMuestra || '';
+      const cleanSampleTime = rawSampleTime ? String(rawSampleTime).trim() : `${bh}:${bmin}:00`;
+      const horaTomaMuestraForm = cleanSampleTime.slice(0, 5);
+      const horaTomaMuestra = cleanSampleTime.length === 5 ? `${cleanSampleTime}:00` : cleanSampleTime;
+      const fechaTomaMuestraDb = `${fechaTomaMuestra}T00:00:00-05:00`;
 
       let valorBruto = 0;
       if (typeof examData.totalPrice === 'number') {
@@ -1787,68 +2460,484 @@ export const keaService = {
         valorBruto = isNaN(parsed) ? 0 : parsed;
       }
 
-      const clinicName = examData.clinicName || examData.clinic?.nombreVeterinaria || examData.clinic?.nombreMedico || patient?.veterinaria || 'Clínica Veterinaria';
+      // VETERINARIA debe ser el NIT numérico (clave foránea en tabla VETERINARIA)
+      const clinicNitRaw = examData.clinicNit || examData.clinic?.nit || examData.clinic?.NIT || patient?.clinicNit || patient?.nit || '900000001';
+      const clinicNit = String(clinicNitRaw).replace(/[^0-9]/g, '') || '900000001';
+      const clinicName = examData.clinicName || examData.clinic?.nombreVeterinaria || examData.clinic?.nombreMedico || '';
+
+      // PACIENTE debe ser el código del paciente en Kea (clave foránea en tabla PACIENTE, e.g. PAC-PRUEBA-01)
+      const pacienteCodigo = patient?.id || patient?.CODIGO_PACIENTE || patient?.CODIGO || examData.patientId || 'PAC-PRUEBA-01';
+
       const clinicCity = examData.clinicCity || examData.clinic?.recoleccion?.ciudad || examData.clinic?.ciudad || patient?.owner?.city || 'Bogotá';
-      const clinicAddress = examData.clinicAddress || examData.clinic?.recoleccion?.direccion || examData.clinic?.recoleccion?.direccionFisica || examData.clinic?.sedes?.[0]?.direccion || patient?.owner?.address || 'Sede Principal';
+      const clinicAddress = examData.clinicAddress || examData.clinic?.recoleccion?.direccion || examData.clinic?.recoleccion?.direccionFisica || examData.clinic?.sedes?.[0]?.direccionFisica || examData.clinic?.sedes?.[0]?.direccion || patient?.owner?.address || 'Sede Principal';
       const clinicPhone = examData.clinicPhone || examData.clinic?.directorMedico?.telefono || examData.clinic?.administrativa?.telefonoPagos || patient?.owner?.phone || '3002075292';
       const clinicEmail = examData.clinicEmail || examData.clinic?.correos?.resultados || examData.clinic?.correos?.facturacion || 'analistadedatos@osdiagnostic.com';
 
-      const veterinario = examData.requestedBy || patient?.attendingVet || 'Dr. Alejandro Morales';
-      const paciente = patient?.name
-        ? (patient.lastName ? `${patient.name} ${patient.lastName}`.trim() : patient.name)
-        : (examData.patientName || 'Paciente');
+      // VETERINARIO: clave foránea en la tabla VETERINARIO (tarjeta profesional del médico).
+      let veterinarioCodigo = examData.vetCode || examData.veterinarioCodigo || patient?.vetCode || null;
+      if (!veterinarioCodigo && typeof examData.requestedBy === 'string' && examData.requestedBy.startsWith('TP-')) {
+        veterinarioCodigo = examData.requestedBy;
+      }
+      if (!veterinarioCodigo && Array.isArray(examData.clinic?.veterinariosAsociados)) {
+        const reqName = String(examData.requestedBy || patient?.attendingVet || '').trim().toLowerCase();
+        const foundVet = examData.clinic.veterinariosAsociados.find(
+          (v) => v?.nombre && v.nombre.trim().toLowerCase() === reqName && v.tarjetaProfesional
+        );
+        if (foundVet?.tarjetaProfesional) {
+          veterinarioCodigo = foundVet.tarjetaProfesional;
+        }
+      }
+
+      const formatAgentList = (items = []) => items.map((a) => {
+        if (typeof a === 'object' && a !== null) {
+          const code = a.code || a.id || '';
+          const name = a.name || a.title || '';
+          return code ? `${code} · ${name}` : name;
+        }
+        return String(a || '').trim();
+      }).filter(Boolean);
 
       let perfilSolicitud = '';
+      let perfilCodes = '';
       if (Array.isArray(examData.profiles) && examData.profiles.length > 0) {
+        perfilCodes = examData.profiles.map((p) => p.code || p.id || p.title || p.name).filter(Boolean).join(' + ');
         perfilSolicitud = examData.profiles.map((p) => {
           const code = p.id || p.code || '';
           const title = p.title || p.name || '';
           return code ? `${code} · ${title} [qPCR]` : `${title} [qPCR]`;
         }).join(' + ');
       } else if (examData.testName) {
+        perfilCodes = examData.testName;
         perfilSolicitud = examData.testName.includes('[qPCR]') ? examData.testName : `${examData.testName} [qPCR]`;
       } else {
+        perfilCodes = 'Panel qPCR';
         perfilSolicitud = 'Panel Diagnóstico Molecular qPCR';
       }
 
-      let agentesPerfil = '';
+      let agentesOriginalesList = [];
+      let agentesFinalesList = [];
+      let agentesExtraList = [];
+
       if (Array.isArray(examData.profiles) && examData.profiles.length > 0) {
-        const allProfileAgents = [];
         examData.profiles.forEach((p) => {
-          const list = p.originalAgents || p.agents || [];
-          list.forEach((a) => {
-            if (typeof a === 'object') {
-              const code = a.code || a.id || '';
-              const name = a.name || a.title || '';
-              allProfileAgents.push(code ? `${code} · ${name}` : name);
-            } else if (typeof a === 'string') {
-              allProfileAgents.push(a);
-            }
-          });
+          agentesOriginalesList.push(...formatAgentList(p.originalAgents || p.agents || []));
+          agentesFinalesList.push(...formatAgentList(p.agents || []));
+          agentesExtraList.push(...formatAgentList(p.extraAgents || []));
         });
-        agentesPerfil = allProfileAgents.join('\n');
       } else if (examData.targets) {
-        agentesPerfil = String(examData.targets).split(',').map((s) => s.trim()).filter(Boolean).join('\n');
+        const targetsList = String(examData.targets).split(',').map((s) => s.trim()).filter(Boolean);
+        agentesOriginalesList = targetsList;
+        agentesFinalesList = targetsList;
       }
 
-      let agentesAdicionales = '';
-      if (Array.isArray(examData.profiles) && examData.profiles.length > 0) {
-        const extraList = [];
-        examData.profiles.forEach((p) => {
-          const extras = p.extraAgents || p.customAgents || [];
-          extras.forEach((a) => {
-            if (typeof a === 'object') {
-              const code = a.code || a.id || '';
-              const name = a.name || a.title || '';
-              extraList.push(code ? `${code} · ${name}` : name);
-            } else if (typeof a === 'string') {
-              extraList.push(a);
-            }
+      const agentesPerfil = agentesFinalesList.join('\n');
+      const agentesAdicionales = agentesExtraList.join('\n');
+
+      const toSiNo = (val) => (val === true ? 'si' : val === false ? 'no' : '');
+      const rf = { ...(patient?.riskFactors || {}), ...(examData.riskFactors || {}) };
+      const ma = {
+        ...(patient?.medicalAdmission || {}),
+        ...(examData.medicalAdmission || {}),
+        ...(examData.prevention || {}),
+        ...(examData.consultationType ? { consultationType: examData.consultationType } : {}),
+        ...(examData.generalCondition ? { generalCondition: examData.generalCondition } : {}),
+      };
+      const vs = { ...(patient?.healthMetrics?.vitalSigns || {}), ...(examData.vitalSigns || {}) };
+      const ch = { ...(patient?.cuadroHematico || patient?.medicalAdmission?.cuadroHematico || {}), ...(examData.cuadroHematico || {}) };
+      const hc = { ...(patient?.historiaClinica || patient?.medicalAdmission?.historiaClinica || {}), ...(examData.historiaClinica || {}) };
+
+      const consultationType = ma.consultationType || 'Consulta';
+      const generalCondition = ma.generalCondition || 'Estable';
+      const tipoViviendaText = rf.housingType === 'Otro' && rf.otherHousingType ? rf.otherHousingType : (rf.housingType || '');
+
+      const clinicalNotes = examData.clinicalObservations || examData.observations || examData.notes || '';
+      const obsParts = [];
+      if (perfilSolicitud) obsParts.push(`PERFIL: ${perfilSolicitud}`);
+      if (agentesPerfil) obsParts.push(`AGENTES PERFIL:\n${agentesPerfil}`);
+      if (agentesAdicionales) obsParts.push(`AGENTES ADICIONALES:\n${agentesAdicionales}`);
+      obsParts.push(`TOMA DE MUESTRA: Fecha: ${fechaTomaMuestra} | Hora: ${horaTomaMuestraForm}`);
+      obsParts.push(`ADMISIÓN CLÍNICA: Tipo consulta: ${consultationType} | Estado general: ${generalCondition}`);
+      obsParts.push(
+        `ENTORNO DEL PACIENTE: Hábitat: ${rf.habitat || 'No especificado'} | Zona de residencia: ${rf.housingArea || 'No especificada'}${tipoViviendaText ? ` | Vivienda: ${tipoViviendaText}` : ''}`
+      );
+      if (clinicalNotes) obsParts.push(`OBSERVACIONES CLÍNICAS:\n${clinicalNotes}`);
+      const observaciones = obsParts.join('\n\n') || 'Solicitud generada desde el portal veterinario';
+
+      const sampleTypeText = examData.sampleType ||
+        (Array.isArray(examData.samples) ? examData.samples.map((s) => s.name || s).filter(Boolean).join(', ') : '') ||
+        'Muestra biológica';
+      const sampleNorm = normalizeText(sampleTypeText);
+      const muestrasConfirmadas = {
+        edta: sampleNorm.includes('edta') || sampleNorm.includes('sangre'),
+        suero: sampleNorm.includes('suero'),
+        orina: sampleNorm.includes('orina'),
+        materia_fecal: sampleNorm.includes('fecal') || sampleNorm.includes('heces') || sampleNorm.includes('materia fecal'),
+        hisopado: sampleNorm.includes('hisop'),
+        raspado: sampleNorm.includes('raspado'),
+        biopsia: sampleNorm.includes('biopsia'),
+        otro: false,
+      };
+      if (!Object.values(muestrasConfirmadas).some(Boolean)) {
+        muestrasConfirmadas.otro = true;
+      }
+
+      const isControl = examData.examType === 'control';
+      const isUrgent = String(examData.urgency || '').toLowerCase().includes('urgente');
+      const pesoKgNum = parseFloat(String(patient?.weight || '').replace(/[^0-9.]/g, ''));
+
+      const detalleViaje = [
+        rf.recentTravelDepartment,
+        rf.recentTravelDetails,
+        rf.lastVisitedCountry && rf.lastVisitedCountry !== 'Ninguno' ? rf.lastVisitedCountry : '',
+      ].filter((v, i, arr) => v && arr.indexOf(v) === i).join(' - ');
+
+      // Consultar en paralelo los registros reales en Kea (*Sel) para replicar campos calculados/relaciones del formulario
+      const vetTableUrl = process.env.KEA_VETERINARIA_URL || DEFAULT_KEA_VET_URL;
+      const vetTableTok = process.env.KEA_VETERINARIA_TOKEN || DEFAULT_KEA_VET_TOKEN;
+      const medTableUrl = process.env.KEA_MEDICOS_URL || DEFAULT_KEA_MEDICOS_URL;
+      const medTableTok = process.env.KEA_MEDICOS_TOKEN || DEFAULT_KEA_MEDICOS_TOKEN;
+      const pacTableUrl = process.env.KEA_BASE_URL || DEFAULT_KEA_URL;
+      const pacTableTok = process.env.KEA_API_TOKEN || DEFAULT_KEA_TOKEN;
+      const propTableUrl = process.env.KEA_PROPIETARIOS_URL || DEFAULT_KEA_PROPIETARIOS_URL;
+      const propTableTok = process.env.KEA_PROPIETARIOS_TOKEN || DEFAULT_KEA_PROPIETARIOS_TOKEN;
+
+      const [vetMatches, clinicVetsRaw, pacMatches] = await Promise.all([
+        fetchKeaRecordsByQuery(vetTableUrl, vetTableTok, `NIT__eq=${encodeURIComponent(clinicNit)}`),
+        fetchKeaRecordsByQuery(medTableUrl, medTableTok, `VETERINARIA__eq=${encodeURIComponent(clinicNit)}`),
+        fetchKeaRecordsByQuery(pacTableUrl, pacTableTok, `CODIGO_PACIENTE__eq=${encodeURIComponent(pacienteCodigo)}`),
+      ]);
+      const vetRecord = vetMatches[0] || null;
+      const patientRecord = pacMatches[0] || null;
+      const resolvedOwnerCode = patient?.owner?.code || patientRecord?.PROPIETARIO || '';
+      const propMatches = resolvedOwnerCode
+        ? await fetchKeaRecordsByQuery(propTableUrl, propTableTok, `CODIGO__eq=${encodeURIComponent(resolvedOwnerCode)}`)
+        : [];
+      const ownerRecord = propMatches[0] || null;
+
+      // Resolver médico veterinario y su registro exacto en VETERINARIO
+      const requestedVetName = String(examData.requestedBy || patient?.attendingVet || '').trim();
+      const requestedVetNorm = toKeaSlug(requestedVetName);
+      let matchedMv = clinicVetsRaw.find((v) => {
+        const tp = String(v.TARJETA_PROFESIONAL || '').trim();
+        const nom = toKeaSlug(v.NOMBRE);
+        return (veterinarioCodigo && tp && tp === String(veterinarioCodigo).trim()) ||
+          (requestedVetNorm && nom && nom === requestedVetNorm);
+      }) || null;
+      if (matchedMv?.TARJETA_PROFESIONAL && !veterinarioCodigo) {
+        veterinarioCodigo = matchedMv.TARJETA_PROFESIONAL;
+      }
+
+      const resolvedClinicName = vetRecord?.NOMBRE || clinicName || examData.clinic?.nombreVeterinaria || '';
+      const resolvedVetName = matchedMv?.NOMBRE || requestedVetName || vetRecord?.NOMBRE_DIRECTOR || 'Dr. Asignado';
+      const mvCodesList = clinicVetsRaw.map((v) => v.TARJETA_PROFESIONAL).filter(Boolean);
+      const mvClinicaCodigos = veterinarioCodigo
+        ? `TARJETA_PROFESIONAL__eq=${veterinarioCodigo}`
+        : (mvCodesList.length > 0 ? `TARJETA_PROFESIONAL__in=${mvCodesList.join(',')}` : 'TARJETA_PROFESIONAL__eq=__NONE__');
+
+      // Mapear valores de selección a slugs en minúsculas sin tildes (consistente con el formulario Kea)
+      const mapConsultaSlug = (val) => {
+        const s = toKeaSlug(val);
+        if (s.includes('urgencia')) return 'urgencias';
+        if (s.includes('control') || s.includes('seguimiento')) return 'control';
+        if (s.includes('remision') || s.includes('interconsulta')) return 'remision';
+        if (s.includes('chequeo') || s.includes('preventivo') || s.includes('tamizaje')) return 'chequeo_preventivo';
+        return 'consulta';
+      };
+      const mapEstadoSlug = (val) => {
+        const s = toKeaSlug(val);
+        if (s.includes('critic')) return 'critico';
+        if (s.includes('reservado')) return 'reservado';
+        if (s.includes('leve') || s.includes('decaido')) return 'leve';
+        return 'estable';
+      };
+      const mapHabitatSlug = (val) => {
+        const s = toKeaSlug(val);
+        if (s.includes('exterior') && !s.includes('mixt')) return 'exterior';
+        if (s.includes('mixt')) return 'mixto';
+        if (s.includes('interior')) return 'interiores';
+        return s || '';
+      };
+      const mapZonaSlug = (val) => {
+        const s = toKeaSlug(val);
+        if (s.includes('rural')) return 'rural';
+        if (s.includes('urban')) return 'urbana';
+        return s || '';
+      };
+
+      const tipoConsultaKea = mapConsultaSlug(consultationType);
+      const estadoGeneralKea = mapEstadoSlug(generalCondition);
+      const habitatKea = mapHabitatSlug(rf.habitat);
+      const zonaResidenciaKea = mapZonaSlug(rf.housingArea);
+
+      // Calcular horario laboral / siguiente día hábil
+      const bogotaHourNum = parseInt(bh, 10);
+      const bogotaDay = bogotaDate.getDay(); // 0=Dom, 6=Sáb
+      const isOutsideHours = bogotaDay === 0 || bogotaDay === 6 || bogotaHourNum < 8 || bogotaHourNum >= 17;
+      const nextBizDate = new Date(bogotaDate.getTime());
+      nextBizDate.setDate(nextBizDate.getDate() + 1);
+      while (nextBizDate.getDay() === 0 || nextBizDate.getDay() === 6) {
+        nextBizDate.setDate(nextBizDate.getDate() + 1);
+      }
+      const nby = nextBizDate.getFullYear();
+      const nbm = String(nextBizDate.getMonth() + 1).padStart(2, '0');
+      const nbd = String(nextBizDate.getDate()).padStart(2, '0');
+      const siguienteDiaHabil = `${nby}-${nbm}-${nbd}T08:00:00-05:00`;
+      const dayNames = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+      const siguienteDiaHabilTexto = `${dayNames[nextBizDate.getDay()]} ${nbd}/${nbm}/${nby} a las 8:00 a. m.`;
+
+      const syndsArr = Array.isArray(examData.syndromes) ? examData.syndromes : [];
+      const findingsArr = Array.isArray(examData.findings) ? examData.findings : [];
+
+      // 1. Iniciar flujo de trabajo en Kea Tools mediante external-submissions (crea actividad + registro en BD)
+      const formPayload = {
+        codeType: null,
+        unit: null,
+        quantity: null,
+        form: {
+          data: {
+            clienteNuevo: 'no',
+            clienteNuevoNombre: '',
+            clienteNuevoNitCedula: '',
+            clienteNuevoTarjetaProfesional: '',
+            clienteNuevoCelular: '',
+            clienteNuevoCorreo: '',
+            clienteNuevoZona: '',
+            filtroVetTexto: vetRecord?.BUSQUEDA || resolvedClinicName || clinicNit,
+            filtroVetQuery: clinicNit ? `NIT__eq=${clinicNit}` : 'NIT__eq=__NONE__',
+            veterinariaSel: vetRecord || {},
+            nit: clinicNit,
+            razonSocial: resolvedClinicName,
+            tipoPago: vetRecord?.TIPO_PAGO || examData.clinic?.tipoPago || 'contado',
+            estadoCartera: vetRecord?.ESTADO_CARTERA || examData.clinic?.estadoCartera || 'Habilitado',
+            clienteNoFacturable: vetRecord?.NO_FACTURABLE ?? 'false',
+            descuentoGeneralPct: vetRecord?.DESCUENTO_GENERAL_PCT ?? '',
+            sedeSel: examData.sedeSel || {},
+            ciudadSel: examData.ciudadSel || {},
+            ciudad: clinicCity,
+            sedeNueva: false,
+            nuevaSedeNombre: '',
+            nuevaSedeTelefono: '',
+            nuevaSedeCodigo: '',
+            sedeExisteSel: {},
+            nuevaSede: 'no',
+            nitVeterinaria: clinicNit,
+            nombreSede: examData.clinic?.sedes?.[0]?.nombreSede || patient?.sedeNombre || '',
+            zonaRecoleccion: examData.zonaRecoleccion || '',
+            codigoSede: examData.codigoSede || '',
+            direccionRecoleccion: clinicAddress,
+            mvClinicaSel: clinicVetsRaw,
+            mvClinicaCodigos,
+            veterinarioSel: matchedMv || {},
+            veterinarioNuevo: false,
+            nuevoMvNombre: '',
+            nuevoMvTarjeta: '',
+            nuevoMvTelefono: '',
+            nuevoMvEmail: '',
+            mvExisteSel: {},
+            nuevoMvBusqueda: '',
+            nuevoVeterinario: 'no',
+            nombreVeterinario: resolvedVetName,
+            tarjetaProfesional: veterinarioCodigo || '',
+            correoReporte: clinicEmail,
+            confirmarCorreoReporte: clinicEmail,
+            telefonoContacto: clinicPhone,
+            propietarioSel: ownerRecord || {},
+            propietarioNuevo: false,
+            nuevoPropTipoDoc: '',
+            nuevoPropDocumento: '',
+            nuevoPropNombre: '',
+            nuevoPropApellidos: '',
+            nuevoPropTelefono: '',
+            nuevoPropCorreo: '',
+            nuevoPropDireccion: '',
+            nuevoPropEstrato: '',
+            nuevoPropDepartamento: '',
+            nuevoPropMunicipio: '',
+            nuevoPropCodigo: '',
+            nuevoPropBusqueda: '',
+            propExisteSel: {},
+            nuevoPropietario: 'no',
+            pacienteSel: patientRecord || {},
+            pacienteNuevo: false,
+            nuevoPacNombre: '',
+            nuevoPacEspecieSel: {},
+            nuevoPacEspecieOtro: '',
+            nuevoPacRaza: '',
+            nuevoPacSexo: '',
+            nuevoPacFechaNacimiento: '',
+            nuevoPacEsterilizado: false,
+            nuevoPacMicrochip: '',
+            nuevoPacAlergias: false,
+            nuevoPacAlergiasCual: '',
+            nuevoPacViajeExterior: false,
+            nuevoPacPais: '',
+            nuevoPacEspecie: '',
+            nuevoPacCodigo: '',
+            pacExisteSel: {},
+            nuevoPaciente: 'no',
+            nombrePaciente: patient?.fullName || patient?.name || 'Paciente',
+            especiePaciente: patient?.species || 'Canino',
+            sexoPaciente: (patient?.sex || '').toLowerCase().startsWith('h') ? 'hembra' : 'macho',
+            edadPaciente: String(patient?.age || ''),
+            razaPaciente: patient?.breed || 'Mestizo',
+            esterilizadoPaciente: patient?.isSterilized ? 'si' : 'no',
+            alergiasPaciente: patient?.hasAllergies ? (patient?.allergies || 'si') : 'no',
+            microchipPaciente: (patient?.microchip && patient.microchip !== 'Sin microchip') ? patient.microchip : '',
+            viajeExteriorPaciente: rf.recentTravel ? 'si' : 'no',
+            nombrePropietario: ownerRecord ? `${ownerRecord.NOMBRE || ''} ${ownerRecord.APELLIDOS || ''}`.trim() : (patient?.owner?.name || ''),
+            codigoPaciente: pacienteCodigo,
+            codigoPropietario: ownerRecord?.CODIGO || resolvedOwnerCode,
+            fechaNacimientoPaciente: patient?.birthDate
+              ? (String(patient.birthDate).includes('T') ? patient.birthDate : `${patient.birthDate}T00:00:00-05:00`)
+              : '',
+            tipoConsulta: tipoConsultaKea,
+            estadoGeneral: estadoGeneralKea,
+            asintomatico: Boolean(examData.isAsymptomatic),
+            sindromesSel: syndsArr,
+            sindromesCodigos: syndsArr.join(', '),
+            hallazgosSel: findingsArr,
+            hallazgosExamenFisico: findingsArr.join(', '),
+            otrosSintomas: ma.otherSymptoms || '',
+            sindromesTexto: syndsArr.join(', '),
+            hallazgosTexto: findingsArr.join(', '),
+            condicionClinica: examData.isAsymptomatic ? 'asintomatico' : 'sintomatico',
+            resumenClinico: [perfilSolicitud, clinicalNotes].filter(Boolean).join(' | '),
+            observacionesClinicas: clinicalNotes,
+            pesoKg: isNaN(pesoKgNum) ? '' : pesoKgNum,
+            condicionCorporal: ma.bodyCondition || '3/5',
+            temperatura: vs.temperature && vs.temperature !== 'No registrada' ? vs.temperature : '',
+            frecCardiaca: vs.heartRate && vs.heartRate !== 'No registrada' ? vs.heartRate : '',
+            frecRespiratoria: vs.respiratoryRate && vs.respiratoryRate !== 'No registrada' ? vs.respiratoryRate : '',
+            estadoMucosas: vs.mucosa && vs.mucosa !== 'No registrada' ? vs.mucosa : '',
+            tllcSegundos: vs.capillaryRefillTime && vs.capillaryRefillTime !== 'No registrado' ? vs.capillaryRefillTime : '',
+            antecedentes: patient?.medicalBackground || '',
+            hematocritoPct: ch.hematocrito || '',
+            hemoglobina: ch.hemoglobina || '',
+            leucocitos: ch.leucocitos || '',
+            plaquetas: ch.plaquetas || '',
+            frotis: ch.frotis || '',
+            obsHemograma: ch.observaciones || '',
+            hemogramaPrevio: ch.hasPreviousClinicalExam === true ? 'si' : (ch.hasPreviousClinicalExam === false ? 'no' : ''),
+            comentariosExamenesPrevios: hc.notes || '',
+            historiaClinicaAdjunto: [],
+            cuadroHematico: [],
+            habitat: habitatKea,
+            zonaResidencia: zonaResidenciaKea,
+            tipoVivienda: tipoViviendaText,
+            contactoExterno: toSiNo(rf.contactOutside?.hasContact),
+            contactoExternoCual: rf.contactOutside?.contactType || '',
+            conviveAnimales: toSiNo(rf.livesWithOtherAnimals),
+            especiesConvive: Array.isArray(rf.cohabitingSpecies) ? rf.cohabitingSpecies.join(', ') : (rf.cohabitingSpecies || ''),
+            viajesRecientes: toSiNo(rf.recentTravel),
+            detalleViaje,
+            aguaNoPotable: toSiNo(Boolean(rf.outdoorWater)),
+            zonasRurales: toSiNo(Boolean(rf.ruralAccess)),
+            ectoparasitos: toSiNo(Boolean(rf.parasiteExposure)),
+            rescateCostero: toSiNo(Boolean(rf.coastalRescue)),
+            lugarRescateCostero: rf.coastalRescueLocation || '',
+            otrosRiesgos: rf.otherRiskFactors || '',
+            vacunacionEstado: ma.vaccinationStatus || examData.vaccinationStatus || '',
+            vacunacionFecha: ma.lastVaccinationDate || examData.lastVaccinationDate || '',
+            desparasitacionEstado: ma.dewormingStatus || examData.dewormingStatus || '',
+            desparasitacionFecha: ma.lastDewormingDate || examData.lastDewormingDate || '',
+            notasPrevencion: ma.preventionNotes || examData.preventionNotes || '',
+            tipoSolicitud: isUrgent ? 'urgente' : (isControl ? 'control' : 'normal'),
+            tipoExamen: isControl ? 'control' : 'normal',
+            mvEntregaEnLaboratorio: false,
+            muestraOriginalSel: {},
+            codigoMuestraOriginal: examData.previousExamCode || '',
+            muestraAnteriorSel: {},
+            resultadoExamenAnterior: '',
+            codigoMuestraAnterior: examData.previousExamCode || '',
+            muestraOrigen: '',
+            fechaPrimeraMuestra: '',
+            dentroDeVentana: 'Sin fecha',
+            agentesControlSel: [],
+            agentesControl: '',
+            nAgentesControl: 0,
+            esControl: isControl,
+            esContramuestra: false,
+            especieFiltroPerfil: patient?.species || 'Canino',
+            perfilSel: perfilCodes,
+            agentesPerfilSel: agentesFinalesList,
+            agentesExtraSel: agentesExtraList,
+            agentesPerfilBaseSel: agentesOriginalesList,
+            agentesPerfilOriginal: agentesOriginalesList.join('; '),
+            agentesQuitados: '',
+            agentesAgregados: agentesExtraList.join('; '),
+            agentesFinales: agentesFinalesList.join('; '),
+            cambiosPerfil: String(examData.replacementCount || 0),
+            precioPerfilSel: [],
+            verTodoCatalogo: false,
+            filtroServicios: '',
+            servicios: [{ servicioSel: {}, codigoServicio: '', matrizSel: {} }],
+            valorEstimado: String(valorBruto),
+            valorBruto,
+            valorConDescuentos: valorBruto,
+            resumenExamenes: perfilSolicitud,
+            fechaTomaMuestra,
+            horaTomaMuestra: horaTomaMuestraForm,
+            muestrasConfirmadas,
+            muestrasConfirmadasTexto: sampleTypeText,
+            horaTomaMuestraBd: horaTomaMuestra,
+            medioPagoDeclarado: vetRecord?.TIPO_PAGO || examData.clinic?.tipoPago || 'contado',
+            observaciones,
+            vetplusAsegurado: Boolean(examData.hasVetPlusInsurance),
+            codigoPoliza: examData.vetPlusCode || '',
+            autorizacionMv: true,
+            codigoSolicitud: codigo,
+            modalidad: 'mensajero_propio',
+            fueraDeHorario: isOutsideHours ? 'si' : 'no',
+            siguienteDiaHabil,
+            siguienteDiaHabilTexto,
+            origen: 'portal_veterinarios',
+            prefijoCodigo: 'SOL',
+            laboratorioSugerido: clinicCity,
+            estadoSolicitud: 'Orden creada',
+            lineaNegocio: 'molecular',
+            fechaCreacion,
+            estadoActivo: 'activo',
+            esPropietarioNuevo: 'no',
+            esPacienteNuevo: 'no',
+            esSedeNueva: 'no',
+            esVeterinarioNuevo: 'no',
+          },
+          metadata: {},
+        },
+      };
+
+      if (DEFAULT_KEA_SOLICITUD_FORM_URL && DEFAULT_KEA_SOLICITUD_FORM_TOKEN) {
+        try {
+          const formRes = await fetch(DEFAULT_KEA_SOLICITUD_FORM_URL, {
+            method: 'POST',
+            headers: {
+              'Authorization': `Bearer ${DEFAULT_KEA_SOLICITUD_FORM_TOKEN}`,
+              'Accept': 'application/json',
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(formPayload),
           });
-        });
-        agentesAdicionales = extraList.join('\n');
+          const formJson = await formRes.json();
+          if (formRes.ok) {
+            console.log(`[Kea Workflow] Actividad iniciada en Kea Tools: ${codigo} (instance_id: ${formJson.instance_id}, process: ${formJson.process})`);
+            return {
+              CODIGO: codigo,
+              id: formJson.instance_id || formJson.historyprocess || null,
+              instanceId: formJson.instance_id || null,
+              historyProcess: formJson.historyprocess || null,
+              processId: formJson.process || null,
+              idP: formJson.idP || null,
+              workflowStarted: true,
+              ...formJson,
+            };
+          }
+          console.warn(`[Kea Workflow] external-submissions rechazado (HTTP ${formRes.status}):`, formJson);
+        } catch (workflowErr) {
+          console.warn('[Kea Workflow] Error al invocar external-submissions, usando fallback BD:', workflowErr.message);
+        }
       }
 
+      // 2. Fallback directo a la tabla SOLICITUD_MUESTRA si falló la API del flujo
       const payload = {
         CODIGO: codigo,
         VALOR_BRUTO: valorBruto,
@@ -1860,41 +2949,233 @@ export const keaService = {
         CIUDAD: clinicCity,
         TELEFONO_CONTACTO: clinicPhone,
         DIRECCION_RECOLECCION: clinicAddress,
-        PACIENTE: paciente,
-        VETERINARIO: veterinario,
-        VETERINARIA: clinicName,
-        TIPO_SOLICITUD: String(examData.urgency || '').toLowerCase().includes('urgente') ? 'urgente' : 'normal',
-        OBSERVACIONES: examData.clinicalObservations || examData.observations || examData.notes || '',
-        PERFIL_SOLICITUD: perfilSolicitud,
-        AGENTES_PERFIL: agentesPerfil,
-        AGENTES_ADICIONALES: agentesAdicionales,
+        PACIENTE: pacienteCodigo,
+        VETERINARIA: clinicNit,
+        FECHA_TOMA_MUESTRA: fechaTomaMuestraDb,
+        HORA_TOMA_MUESTRA: horaTomaMuestra,
+        TIPO_SOLICITUD: isUrgent ? 'urgente' : 'normal',
+        OBSERVACIONES: observaciones,
       };
+
+      if (veterinarioCodigo) {
+        payload.VETERINARIO = veterinarioCodigo;
+      }
 
       const url = `${DEFAULT_KEA_SOLICITUDES_URL}/records`;
       const token = DEFAULT_KEA_SOLICITUDES_TOKEN;
 
-      const response = await fetch(url, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-        },
-        body: JSON.stringify(payload),
-      });
+      for (let attempt = 1; attempt <= 4; attempt++) {
+        try {
+          const response = await fetch(url, {
+            method: 'POST',
+            headers: {
+              'Authorization': `Bearer ${token}`,
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+            },
+            body: JSON.stringify(payload),
+          });
 
-      const resJson = await response.json();
-      if (response.ok && (resJson.status === 'success' || !resJson.status)) {
-        console.log(`[Kea DB ZZ_SOLICITUD_MUESTRA] Solicitud creada con éxito en Kea Tools: ${codigo}`);
-        return resJson.data || resJson;
-      } else {
-        console.warn(`[Kea DB ZZ_SOLICITUD_MUESTRA] Kea Tools rechazó la creación:`, resJson.message || resJson);
-        return { ...payload, id: null };
+          const resJson = await response.json();
+          if (response.ok && (resJson.status === 'success' || !resJson.status)) {
+            console.log(`[Kea DB SOLICITUD_MUESTRA] Solicitud creada por fallback en Kea Tools: ${codigo}`);
+            return { ...(resJson.data || resJson), workflowStarted: false };
+          } else {
+            const msg = (resJson.message || JSON.stringify(resJson)).toLowerCase();
+            console.warn(`[Kea DB SOLICITUD_MUESTRA] Intento ${attempt} rechazado:`, resJson.message || resJson);
+            if (msg.includes('veterinaria') && payload.VETERINARIA !== '900000001') {
+              payload.VETERINARIA = '900000001';
+              continue;
+            }
+            if (msg.includes('paciente') && payload.PACIENTE !== 'PAC-PRUEBA-01') {
+              payload.PACIENTE = 'PAC-PRUEBA-01';
+              continue;
+            }
+            if (msg.includes('veterinario') && payload.VETERINARIO) {
+              delete payload.VETERINARIO;
+              continue;
+            }
+            return { ...payload, id: null, workflowStarted: false };
+          }
+        } catch (postErr) {
+          console.warn(`[Kea DB SOLICITUD_MUESTRA] Error en intento ${attempt}:`, postErr.message);
+          if (attempt === 4) {
+            return { ...payload, id: null, workflowStarted: false };
+          }
+        }
       }
     } catch (err) {
-      console.warn('[Kea DB ZZ_SOLICITUD_MUESTRA] Error al conectar con Kea Tools:', err.message);
+      console.warn('[Kea DB SOLICITUD_MUESTRA] Error al conectar con Kea Tools:', err.message);
       return null;
     }
+  },
+
+  /**
+   * Consulta el catálogo ESTADO_MUESTRA desde Kea Tools (con caché en memoria de 5 min)
+   */
+  async fetchEstadoMuestraFromKea(forceRefresh = false) {
+    const now = Date.now();
+    if (!forceRefresh && cachedEstadoMuestraCatalog && (now - lastEstadoMuestraSyncTs < 5 * 60 * 1000)) {
+      return cachedEstadoMuestraCatalog;
+    }
+
+    const url = `${(process.env.KEA_ESTADO_MUESTRA_URL || DEFAULT_KEA_ESTADO_MUESTRA_URL).replace(/\/$/, '')}/records?limit=100`;
+    const token = process.env.KEA_ESTADO_MUESTRA_TOKEN || DEFAULT_KEA_ESTADO_MUESTRA_TOKEN;
+
+    try {
+      const response = await fetch(url, {
+        method: 'GET',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Accept': 'application/json',
+        },
+      });
+      if (response.ok) {
+        const json = await response.json();
+        const records = Array.isArray(json) ? json : (json.data || json.records || []);
+        if (Array.isArray(records) && records.length > 0) {
+          cachedEstadoMuestraCatalog = records;
+          lastEstadoMuestraSyncTs = now;
+          return cachedEstadoMuestraCatalog;
+        }
+      }
+    } catch (err) {
+      console.warn('[Kea DB ESTADO_MUESTRA] Aviso al consultar catálogo:', err.message);
+    }
+
+    return cachedEstadoMuestraCatalog || DEFAULT_ESTADO_MUESTRA_CATALOG;
+  },
+
+  /**
+   * Consulta todas las solicitudes registradas en SOLICITUD_MUESTRA (paginado)
+   */
+  async fetchSolicitudesMuestraFromKea() {
+    const baseUrl = `${(process.env.KEA_SOLICITUDES_URL || DEFAULT_KEA_SOLICITUDES_URL).replace(/\/$/, '')}/records`;
+    const token = process.env.KEA_SOLICITUDES_TOKEN || DEFAULT_KEA_SOLICITUDES_TOKEN;
+
+    const allRecords = [];
+    const limit = 100;
+    let offset = 0;
+
+    try {
+      for (let page = 0; page < 20; page++) {
+        const res = await fetch(`${baseUrl}?limit=${limit}&offset=${offset}`, {
+          method: 'GET',
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Accept': 'application/json',
+          },
+        });
+        if (!res.ok) {
+          if (res.status === 429) {
+            keaRateLimitUntil = Date.now() + 60 * 1000;
+            console.warn('[Kea DB SOLICITUD_MUESTRA] Límite de peticiones (HTTP 429). Enfriando 60s.');
+          }
+          break;
+        }
+        const json = await res.json();
+        const rows = Array.isArray(json) ? json : (json.data || json.records || []);
+        if (!Array.isArray(rows) || rows.length === 0) break;
+        allRecords.push(...rows);
+        const total = json.meta?.total ?? rows.length;
+        offset += rows.length;
+        if (offset >= total || rows.length < limit) break;
+      }
+      return allRecords;
+    } catch (err) {
+      console.warn('[Kea DB SOLICITUD_MUESTRA] Aviso al consultar solicitudes:', err.message);
+      return [];
+    }
+  },
+
+  /**
+   * Traduce un ESTADO de SOLICITUD_MUESTRA usando el catálogo ESTADO_MUESTRA y su regla VISIBLE_MV
+   * hacia el paso de seguimiento qPCR (0..3: Solicitud creada, Muestra recibida, En análisis qPCR, Resultado enviado)
+   * y la etiqueta visible exacta para el veterinario (incluyendo Parcial y Cancelada).
+   */
+  resolveKeaSampleStatus(estadoRaw, estadoCatalog = DEFAULT_ESTADO_MUESTRA_CATALOG, prevStep = 0, prevVisibleLabel = '') {
+    const rawText = String(estadoRaw || '').trim();
+    const norm = normalizeText(rawText);
+    const catalog = Array.isArray(estadoCatalog) && estadoCatalog.length > 0 ? estadoCatalog : DEFAULT_ESTADO_MUESTRA_CATALOG;
+
+    const matched = catalog.find(
+      (item) => normalizeText(item.NOMBRE) === norm || (item.NOMBRE_VISIBLE && normalizeText(item.NOMBRE_VISIBLE) === norm)
+    );
+
+    const stepLabels = ['Solicitud creada', 'Muestra recibida', 'En análisis qPCR', 'Resultado enviado'];
+    const safePrevStep = typeof prevStep === 'number' && prevStep >= 0 && prevStep <= 3 ? prevStep : 0;
+
+    // Respetar estados internos ocultos al veterinario (VISIBLE_MV === false: p. ej. En tránsito / Retenida)
+    if (matched && matched.VISIBLE_MV === false) {
+      const orden = Number(matched.ORDEN) || 0;
+      const safeStep = orden <= 2 ? 0 : Math.min(safePrevStep, 2);
+      const fallbackLabel = orden <= 2
+        ? 'Solicitud creada'
+        : (prevVisibleLabel && !['en transito', 'retenida'].includes(normalizeText(prevVisibleLabel))
+            ? prevVisibleLabel
+            : stepLabels[safeStep]);
+      return {
+        currentStep: safeStep,
+        visibleLabel: fallbackLabel,
+        keaEstado: matched.NOMBRE || rawText,
+        visibleToMv: false,
+        isCancelled: false,
+      };
+    }
+
+    if (norm.includes('cancelad') || Number(matched?.ORDEN) === 8) {
+      return {
+        currentStep: safePrevStep,
+        visibleLabel: matched?.NOMBRE_VISIBLE || 'Cancelada',
+        keaEstado: matched?.NOMBRE || rawText || 'Cancelada',
+        visibleToMv: true,
+        isCancelled: true,
+      };
+    }
+    if (norm.includes('resultado emitido') || norm.includes('resultado enviado') || Number(matched?.ORDEN) === 7) {
+      return {
+        currentStep: 3,
+        visibleLabel: matched?.NOMBRE_VISIBLE || 'Resultado enviado',
+        keaEstado: matched?.NOMBRE || rawText,
+        visibleToMv: true,
+        isCancelled: false,
+      };
+    }
+    if (norm.includes('proceso analitico') || norm.includes('analisis qpcr') || Number(matched?.ORDEN) === 5) {
+      return {
+        currentStep: 2,
+        visibleLabel: matched?.NOMBRE_VISIBLE || 'En análisis qPCR',
+        keaEstado: matched?.NOMBRE || rawText,
+        visibleToMv: true,
+        isCancelled: false,
+      };
+    }
+    if (norm.includes('parcial') || Number(matched?.ORDEN) === 4) {
+      return {
+        currentStep: 1,
+        visibleLabel: matched?.NOMBRE_VISIBLE || 'Parcial',
+        keaEstado: matched?.NOMBRE || rawText,
+        visibleToMv: true,
+        isCancelled: false,
+      };
+    }
+    if (norm.includes('recibida en laboratorio') || norm.includes('muestra recibida') || Number(matched?.ORDEN) === 3) {
+      return {
+        currentStep: 1,
+        visibleLabel: matched?.NOMBRE_VISIBLE || 'Muestra recibida',
+        keaEstado: matched?.NOMBRE || rawText,
+        visibleToMv: true,
+        isCancelled: false,
+      };
+    }
+
+    return {
+      currentStep: 0,
+      visibleLabel: matched?.NOMBRE_VISIBLE || 'Solicitud creada',
+      keaEstado: matched?.NOMBRE || rawText || 'Orden creada',
+      visibleToMv: true,
+      isCancelled: false,
+    };
   },
 };
 

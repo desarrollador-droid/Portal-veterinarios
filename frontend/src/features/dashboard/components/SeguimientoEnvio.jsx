@@ -3,8 +3,8 @@ import React from 'react';
 export default function SeguimientoEnvio({ order }) {
   if (!order) return null;
 
-  const currentStep = order.currentStep ?? 0;
   const totalSteps = order.steps?.length || 5;
+  const currentStep = Math.min(Math.max(order.currentStep ?? 0, 0), Math.max(totalSteps - 1, 0));
 
   return (
     <div className="bg-gradient-to-br from-sky-50/90 via-blue-50/60 to-indigo-50/80 dark:from-[#150f2e] dark:via-[#191338] dark:to-[#1c1540] rounded-2xl p-5 sm:p-6 border border-sky-100 dark:border-[#2e2358] shadow-2xs mt-4 space-y-5">
@@ -23,6 +23,11 @@ export default function SeguimientoEnvio({ order }) {
                 <span className="px-2.5 py-0.5 rounded-full text-xs font-mono font-bold bg-sky-50 dark:bg-sky-950/70 text-sky-700 dark:text-[#01FADA] border border-sky-200 dark:border-sky-800">
                   {order.id}
                 </span>
+                {order.keaCodigoMuestra && (
+                  <span className="px-2.5 py-0.5 rounded-full text-xs font-mono font-bold bg-purple-50 dark:bg-purple-950/70 text-[#6F2BCC] dark:text-purple-200 border border-purple-200 dark:border-purple-800">
+                    Muestra: {order.keaCodigoMuestra}
+                  </span>
+                )}
                 <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
                   {order.priority || 'Normal (24-48h)'}
                 </span>
@@ -35,10 +40,32 @@ export default function SeguimientoEnvio({ order }) {
 
           <div className="flex items-center gap-2 self-start md:self-auto">
             <span className="text-xs font-semibold text-slate-500 dark:text-slate-300">Estado actual:</span>
-            <span className="px-3 py-1 rounded-full text-xs font-bold bg-[#6F2BCC] text-white shadow-2xs flex items-center gap-1.5 border border-[#6F2BCC]">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-              {order.steps[currentStep]?.label || 'En proceso'}
-            </span>
+            {(() => {
+              const visibleText = order.isCancelled
+                ? 'Cancelada'
+                : (order.keaVisibleStatus || order.steps?.[currentStep]?.label || 'En proceso');
+              const normVis = visibleText.toLowerCase();
+              const badgeCls = order.isCancelled
+                ? 'bg-rose-600 border-rose-600'
+                : normVis === 'parcial'
+                ? 'bg-amber-600 border-amber-600'
+                : normVis === 'resultado enviado'
+                ? 'bg-emerald-600 border-emerald-600'
+                : 'bg-[#6F2BCC] border-[#6F2BCC]';
+              const dotCls = order.isCancelled
+                ? 'bg-rose-200'
+                : normVis === 'parcial'
+                ? 'bg-amber-200 animate-pulse'
+                : normVis === 'resultado enviado'
+                ? 'bg-emerald-200'
+                : 'bg-emerald-400 animate-pulse';
+              return (
+                <span className={`px-3 py-1 rounded-full text-xs font-bold text-white shadow-2xs flex items-center gap-1.5 border ${badgeCls}`}>
+                  <span className={`w-2 h-2 rounded-full ${dotCls}`}></span>
+                  {visibleText}
+                </span>
+              );
+            })()}
           </div>
         </div>
 
@@ -59,6 +86,11 @@ export default function SeguimientoEnvio({ order }) {
             <span className="font-bold text-slate-800 dark:text-slate-100">
               {order.requestedAt}
             </span>
+            {(order.sampleCollectionDate || order.sampleCollectionTime) && (
+              <span className="text-[11px] font-semibold text-[#6F2BCC] dark:text-[#01FADA] block mt-0.5">
+                Toma: {order.sampleCollectionDate || '—'}{order.sampleCollectionTime ? ` · ${order.sampleCollectionTime}` : ''}
+              </span>
+            )}
           </div>
           <div>
             <span className="font-semibold text-slate-400 dark:text-purple-300 block text-[10px] uppercase tracking-wider">
@@ -78,7 +110,11 @@ export default function SeguimientoEnvio({ order }) {
             <span>⏱️</span> Línea de Tiempo y Avances del Examen
           </span>
           <span className="text-xs font-semibold text-slate-500 dark:text-slate-300">
-            Paso {currentStep + 1} de {totalSteps}
+            {order.isCancelled
+              ? 'Orden cancelada'
+              : (String(order.keaVisibleStatus || '').toLowerCase() === 'resultado enviado' || currentStep >= totalSteps - 1)
+              ? 'Resultado enviado'
+              : `Paso ${Math.min(currentStep + 1, totalSteps)} de ${totalSteps}`}
           </span>
         </div>
 

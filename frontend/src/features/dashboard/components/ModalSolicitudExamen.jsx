@@ -282,8 +282,9 @@ export function getPatientExamHistoryInfo(patient) {
   const exams = Array.isArray(patient.qpcrExams) ? patient.qpcrExams : (Array.isArray(patient.exams) ? patient.exams : []);
 
   // Si activeExamOrder ya fue emitido y tiene resultados completos
-  const emittedActiveOrder = patient.activeExamOrder && (
-    patient.activeExamOrder.currentStep >= 4 ||
+  const emittedActiveOrder = patient.activeExamOrder && !patient.activeExamOrder.isCancelled && (
+    patient.activeExamOrder.currentStep >= ((patient.activeExamOrder.steps?.length || 4) - 1) ||
+    patient.activeExamOrder.keaVisibleStatus === 'Resultado enviado' ||
     patient.activeExamOrder.status === 'Resultado enviado' ||
     patient.activeExamOrder.status === 'Completado' ||
     patient.activeExamOrder.status === 'Emitido'
@@ -538,6 +539,7 @@ export default function ModalSolicitudExamen({
   patient: initialPatient,
   patients = [],
   currentUser = null,
+  activeClinic = null,
   initialExamType = 'nuevo',
   initialRequestCategory = null,
   initialClinicalExam = null,
@@ -565,6 +567,47 @@ export default function ModalSolicitudExamen({
     }
     return 'Dr. Alejandro Morales';
   };
+
+  // Médicos veterinarios disponibles de la clínica para la solicitud
+  const availableClinicVets = useMemo(() => {
+    const list = [];
+    const seen = new Set();
+    const pushVet = (nombre, tarjetaProfesional = '') => {
+      const cleanName = String(nombre || '').trim();
+      if (!cleanName || cleanName === 'Dr. Asignado' || cleanName === 'Responsable Médico') return;
+      const key = cleanName.toLowerCase();
+      if (seen.has(key)) return;
+      seen.add(key);
+      list.push({ nombre: cleanName, tarjetaProfesional: String(tarjetaProfesional || '').trim() });
+    };
+
+    const user = currentUser || authService.getCurrentUser();
+    if (user?.isVeterinarioAsociado && user?.vetNombre) {
+      pushVet(user.vetNombre, user.vetTarjetaProfesional || '');
+    }
+    if (Array.isArray(activeClinic?.veterinariosAsociados)) {
+      activeClinic.veterinariosAsociados
+        .filter((v) => !v?.estado || v.estado === 'activo')
+        .forEach((v) => pushVet(v.nombre, v.tarjetaProfesional || ''));
+    }
+    if (activeClinic?.directorMedico?.nombre) {
+      pushVet(activeClinic.directorMedico.nombre, '');
+    }
+    if (user?.director) {
+      pushVet(user.director, '');
+    }
+    const fallbackName = getLoggedInDoctorName();
+    pushVet(fallbackName, user?.vetTarjetaProfesional || '');
+    return list;
+  }, [currentUser, activeClinic, initialPatient?.attendingVet]);
+
+  const [selectedDoctorName, setSelectedDoctorName] = useState(() => getLoggedInDoctorName());
+  const selectedDoctorInfo = useMemo(() => {
+    const found = availableClinicVets.find(
+      (v) => v.nombre.toLowerCase() === String(selectedDoctorName || '').trim().toLowerCase()
+    );
+    return found || { nombre: selectedDoctorName || getLoggedInDoctorName(), tarjetaProfesional: '' };
+  }, [availableClinicVets, selectedDoctorName]);
 
   // Estado de paso actual (Inicia en 1 para validar paciente, esterilización y alergias)
   const [currentStep, setCurrentStep] = useState(1);
@@ -657,6 +700,15 @@ export default function ModalSolicitudExamen({
     const val = initialPatient?.isAsymptomatic ?? initialPatient?.medicalAdmission?.isAsymptomatic;
     if (typeof val === 'boolean') return val;
     return null;
+  });
+
+  // Tipo de consulta y estado general de ingreso (Paso 1)
+  const [consultationType, setConsultationType] = useState(() => {
+    return initialPatient?.medicalAdmission?.consultationType || '';
+  });
+  const [generalCondition, setGeneralCondition] = useState(() => {
+    const cond = initialPatient?.medicalAdmission?.generalCondition || '';
+    return cond === 'Bueno' ? 'Estable' : cond;
   });
 
   // ============================================================================
@@ -853,7 +905,7 @@ export default function ModalSolicitudExamen({
   // Paso 4: Filtro interactivo por síndrome clínico
   const [step4SyndromeFilter, setStep4SyndromeFilter] = useState('all');
 
-  // Estado para desplegar/recoger la explicación: "¿A qué se deben los síntomas del paciente?"
+  // Estado para desplegar/recoger la explicación: "¿A qué se deben los síntomas del paciente?" (Recogido por defecto)
   const [expandedAttributionProfiles, setExpandedAttributionProfiles] = useState({});
 
   const handleToggleAttribution = (profileKey) => {
@@ -883,7 +935,9 @@ export default function ModalSolicitudExamen({
   const [editingAgentIndex, setEditingAgentIndex] = useState(null); // índice del agente que se está editando
   const [manualAgentInput, setManualAgentInput] = useState(''); // texto tipeado manualmente
 
-  // Paso 5: Checkbox de confirmación obligatorio
+  // Paso 5: Fecha y hora obligatorias de toma de la muestra + checkbox de confirmación
+  const [sampleCollectionDate, setSampleCollectionDate] = useState('');
+  const [sampleCollectionTime, setSampleCollectionTime] = useState('');
   const [confirmedSamples, setConfirmedSamples] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -989,6 +1043,9 @@ export default function ModalSolicitudExamen({
       } else {
         setIsAsymptomatic(null);
       }
+      setConsultationType(activePatient.medicalAdmission?.consultationType || '');
+      const rawCond = activePatient.medicalAdmission?.generalCondition || '';
+      setGeneralCondition(rawCond === 'Bueno' ? 'Estable' : rawCond);
       setIsClinicalDeclinedConfirmed(false);
 
       // 1. Estado de esterilización
@@ -1015,28 +1072,28 @@ export default function ModalSolicitudExamen({
       setPatientAllergiesList(initialAllergiesList);
       setHasAllergiesOption(initialAllergiesList.length > 0);
 
-      // 3. Factores de riesgo previos si los tuviera
-      if (activePatient.riskFactors) {
-        const rf = activePatient.riskFactors;
-        setRiskFactors((prev) => ({
-          ...prev,
-          habitat: rf.habitat || prev.habitat,
-          housingArea: rf.housingArea || prev.housingArea,
-          housingType: rf.housingType || prev.housingType,
-          livesWithOtherAnimals: typeof rf.livesWithOtherAnimals === 'boolean' ? rf.livesWithOtherAnimals : null,
-          cohabitingSpecies: Array.isArray(rf.cohabitingSpecies) ? rf.cohabitingSpecies : prev.cohabitingSpecies,
-          recentTravel: typeof rf.recentTravel === 'boolean' ? rf.recentTravel : null,
-          recentTravelDetails: rf.recentTravelDetails || prev.recentTravelDetails,
-          ruralAccess: Boolean(rf.ruralAccess ?? prev.ruralAccess),
-          parasiteExposure: Boolean(rf.parasiteExposure ?? prev.parasiteExposure),
-          outdoorWater: Boolean(rf.outdoorWater ?? prev.outdoorWater),
-          coastalRescue: Boolean(rf.coastalRescue ?? prev.coastalRescue),
-          coastalRescueLocation: rf.coastalRescueLocation || prev.coastalRescueLocation,
-        }));
-        if (rf.otherRiskFactors && typeof rf.otherRiskFactors === 'string' && rf.otherRiskFactors.trim()) {
-          const parts = rf.otherRiskFactors.split(',').map((s) => s.trim()).filter(Boolean);
-          if (parts.length > 0) setOtherRiskFactorsList(parts);
-        }
+      // 3. Factores de riesgo previos si los tuviera (sin arrastrar estado de un paciente anterior)
+      const rf = activePatient.riskFactors || {};
+      setRiskFactors({
+        habitat: rf.habitat || '',
+        housingArea: rf.housingArea || '',
+        housingType: rf.housingType || '',
+        otherHousingType: rf.otherHousingType || '',
+        livesWithOtherAnimals: typeof rf.livesWithOtherAnimals === 'boolean' ? rf.livesWithOtherAnimals : null,
+        cohabitingSpecies: Array.isArray(rf.cohabitingSpecies) ? rf.cohabitingSpecies : [],
+        recentTravel: typeof rf.recentTravel === 'boolean' ? rf.recentTravel : null,
+        recentTravelDetails: rf.recentTravelDetails || '',
+        ruralAccess: Boolean(rf.ruralAccess),
+        parasiteExposure: Boolean(rf.parasiteExposure),
+        outdoorWater: Boolean(rf.outdoorWater),
+        coastalRescue: Boolean(rf.coastalRescue),
+        coastalRescueLocation: rf.coastalRescueLocation || '',
+      });
+      if (rf.otherRiskFactors && typeof rf.otherRiskFactors === 'string' && rf.otherRiskFactors.trim()) {
+        const parts = rf.otherRiskFactors.split(',').map((s) => s.trim()).filter(Boolean);
+        setOtherRiskFactorsList(parts);
+      } else {
+        setOtherRiskFactorsList([]);
       }
 
       // 4. Constantes vitales previas si las tuviera (no volver a pedir)
@@ -1078,6 +1135,24 @@ export default function ModalSolicitudExamen({
       }
     } else {
       setExamIsSterilized(null);
+      setConsultationType('');
+      setGeneralCondition('');
+      setRiskFactors({
+        habitat: '',
+        housingArea: '',
+        housingType: '',
+        otherHousingType: '',
+        livesWithOtherAnimals: null,
+        cohabitingSpecies: [],
+        recentTravel: null,
+        recentTravelDetails: '',
+        ruralAccess: false,
+        parasiteExposure: false,
+        outdoorWater: false,
+        coastalRescue: false,
+        coastalRescueLocation: '',
+      });
+      setOtherRiskFactorsList([]);
       setPatientAllergiesList([]);
       setHasAllergiesOption(null);
       setHasPreviousClinicalExam(null);
@@ -1268,9 +1343,12 @@ export default function ModalSolicitudExamen({
       setLoadingProfiles(true);
       try {
         const patientSymptoms = [
-          ...(Array.isArray(activePatient?.clinicalSymptoms) ? activePatient.clinicalSymptoms : []),
-          ...(Array.isArray(activePatient?.symptoms) ? activePatient.symptoms : []),
-          ...(Array.isArray(activePatient?.medicalAdmission?.symptoms) ? activePatient.medicalAdmission.symptoms : []),
+          ...(Array.isArray(activePatient?.clinicalSymptoms) ? activePatient.clinicalSymptoms : (activePatient?.clinicalSymptoms ? [activePatient.clinicalSymptoms] : [])),
+          ...(Array.isArray(activePatient?.symptoms) ? activePatient.symptoms : (activePatient?.symptoms ? [activePatient.symptoms] : [])),
+          ...(Array.isArray(activePatient?.medicalAdmission?.symptoms) ? activePatient.medicalAdmission.symptoms : (activePatient?.medicalAdmission?.symptoms ? [activePatient.medicalAdmission.symptoms] : [])),
+          ...(activePatient?.otherSymptoms ? [activePatient.otherSymptoms] : []),
+          ...(activePatient?.medicalAdmission?.otherSymptoms ? [activePatient.medicalAdmission.otherSymptoms] : []),
+          ...(activePatient?.motivoConsulta ? [activePatient.motivoConsulta] : []),
         ];
         const results = await qpcrApi.filterProfiles({
           syndromes: selectedSyndromes,
@@ -1861,6 +1939,22 @@ export default function ModalSolicitudExamen({
 
   // Confirmar y enviar la orden -> Lleva a la pantalla final de resumen integral
   const handleSubmitFinalOrder = async () => {
+    const missingStep5 = [];
+    if (!sampleCollectionDate) missingStep5.push('step5-sample-date-card');
+    if (!sampleCollectionTime) missingStep5.push('step5-sample-time-card');
+
+    if (missingStep5.length > 0) {
+      setStepValidationErrors((prev) => Array.from(new Set([...prev, ...missingStep5])));
+      scrollToField(missingStep5[0]);
+      showAestheticAlert({
+        title: 'Fecha y Hora de Toma Requeridas',
+        message: 'Por favor ingrese obligatoriamente la fecha y la hora en que se realizó la toma de la muestra antes de enviar la solicitud.',
+        type: 'warning',
+        confirmText: 'Completar datos',
+      });
+      return;
+    }
+
     if (!areAllSamplesConfirmed || !confirmedSamples) {
       showAestheticAlert({
         title: 'Confirmación de Muestras Requerida',
@@ -1912,6 +2006,8 @@ export default function ModalSolicitudExamen({
         findings: selectedFindings,
         samples: consolidatedSamples,
         sampleType: consolidatedSamples.map((s) => s.name).join(', '),
+        sampleCollectionDate,
+        sampleCollectionTime,
         totalPrice: `$${orderFinancials.finalTotal.toLocaleString('es-CO')}`,
         replacementCount: replacementMetrics.totalReplacementsCount,
         additionalCost: replacementMetrics.additionalCost,
@@ -1920,9 +2016,12 @@ export default function ModalSolicitudExamen({
         hasVetPlusInsurance: Boolean(hasVetPlusInsurance),
         vetPlusCode: hasVetPlusInsurance ? (vetPlusCode.trim() || 'VETP-REG') : null,
         isAsymptomatic: Boolean(isAsymptomatic),
+        consultationType: consultationType || activePatient?.medicalAdmission?.consultationType || 'Consulta',
+        generalCondition: generalCondition || activePatient?.medicalAdmission?.generalCondition || 'Estable',
         urgency: 'Normal (24-48h)',
         logistics: 'Toma en clínica',
-        requestedBy: getLoggedInDoctorName(),
+        requestedBy: selectedDoctorInfo.nombre || getLoggedInDoctorName(),
+        vetCode: selectedDoctorInfo.tarjetaProfesional || '',
         targets: profilesData.flatMap((p) => p.agents).join(', '),
 
         // Actualizaciones de esterilización y alergias
@@ -1930,10 +2029,23 @@ export default function ModalSolicitudExamen({
         allergies: patientAllergiesList.join(', '),
         hasAllergies: patientAllergiesList.length > 0,
 
-        // Factores de riesgo epidemiológicos y constantes vitales
+        // Factores de riesgo epidemiológicos, prevención y constantes vitales
         riskFactors: {
+          ...(activePatient?.riskFactors || {}),
           ...riskFactors,
           otherRiskFactors: otherRiskFactorsList.join(', '),
+        },
+        prevention: {
+          vaccinationStatus: activePatient?.medicalAdmission?.vaccinationStatus || 'No registrado',
+          lastVaccinationDate: activePatient?.medicalAdmission?.lastVaccinationDate || '',
+          dewormingStatus: activePatient?.medicalAdmission?.dewormingStatus || 'No registrado',
+          lastDewormingDate: activePatient?.medicalAdmission?.lastDewormingDate || '',
+          preventionNotes: activePatient?.medicalAdmission?.preventionNotes || '',
+        },
+        medicalAdmission: {
+          ...(activePatient?.medicalAdmission || {}),
+          consultationType: consultationType || activePatient?.medicalAdmission?.consultationType || 'Consulta',
+          generalCondition: generalCondition || activePatient?.medicalAdmission?.generalCondition || 'Estable',
         },
         vitalSigns: {
           heartRate: vitalSignsHeartRate.trim() ? (vitalSignsHeartRate.trim().toLowerCase().includes('bpm') ? vitalSignsHeartRate.trim() : `${vitalSignsHeartRate.trim()} bpm`) : 'No registrada',
@@ -2010,6 +2122,21 @@ export default function ModalSolicitudExamen({
       return;
     }
 
+    const missingCtrl = [];
+    if (!sampleCollectionDate) missingCtrl.push('control-sample-date-card');
+    if (!sampleCollectionTime) missingCtrl.push('control-sample-time-card');
+    if (missingCtrl.length > 0) {
+      setStepValidationErrors((prev) => Array.from(new Set([...prev, ...missingCtrl])));
+      scrollToField(missingCtrl[0]);
+      showAestheticAlert({
+        title: 'Fecha y Hora de Toma Requeridas',
+        message: 'Por favor ingrese obligatoriamente la fecha y la hora en que se realizó la toma de la muestra antes de solicitar el control.',
+        type: 'warning',
+        confirmText: 'Completar datos',
+      });
+      return;
+    }
+
     setIsSubmitting(true);
     try {
       const code = previousExamCode || controlHistoryInfo.lastExamId || 'CTRL-3-2026';
@@ -2034,19 +2161,37 @@ export default function ModalSolicitudExamen({
           { name: 'Hisopado rectal / Heces', desc: 'Hisopo estéril sin medio de cultivo o en medio molecular' },
         ],
         sampleType: controlHistoryInfo.sampleType || 'Sangre total con EDTA (2 ml) / Hisopado rectal',
+        sampleCollectionDate,
+        sampleCollectionTime,
         hasVetPlusInsurance: Boolean(hasVetPlusInsurance),
         vetPlusCode: hasVetPlusInsurance ? (vetPlusCode.trim() || 'VETP-REG') : null,
         isAsymptomatic: Boolean(isAsymptomatic),
+        consultationType: consultationType || activePatient?.medicalAdmission?.consultationType || 'Control',
+        generalCondition: generalCondition || activePatient?.medicalAdmission?.generalCondition || 'Estable',
         urgency: 'Control ambulatorio (24-48h)',
         logistics: 'Toma en clínica',
-        requestedBy: getLoggedInDoctorName(),
+        requestedBy: selectedDoctorInfo.nombre || getLoggedInDoctorName(),
+        vetCode: selectedDoctorInfo.tarjetaProfesional || '',
         targets: activeControlAgents.map((a) => a.name).join(', '),
         isSterilized: isAlreadySterilized ? true : (examIsSterilized !== null ? examIsSterilized : activePatient.isSterilized),
         allergies: patientAllergiesList.join(', '),
         hasAllergies: patientAllergiesList.length > 0,
         riskFactors: {
+          ...(activePatient?.riskFactors || {}),
           ...riskFactors,
           otherRiskFactors: otherRiskFactorsList.join(', '),
+        },
+        prevention: {
+          vaccinationStatus: activePatient?.medicalAdmission?.vaccinationStatus || 'No registrado',
+          lastVaccinationDate: activePatient?.medicalAdmission?.lastVaccinationDate || '',
+          dewormingStatus: activePatient?.medicalAdmission?.dewormingStatus || 'No registrado',
+          lastDewormingDate: activePatient?.medicalAdmission?.lastDewormingDate || '',
+          preventionNotes: activePatient?.medicalAdmission?.preventionNotes || '',
+        },
+        medicalAdmission: {
+          ...(activePatient?.medicalAdmission || {}),
+          consultationType: consultationType || activePatient?.medicalAdmission?.consultationType || 'Consulta',
+          generalCondition: generalCondition || activePatient?.medicalAdmission?.generalCondition || 'Estable',
         },
         cuadroHematico: {
           hasPreviousClinicalExam: hasPreviousClinicalExam === 'si',
@@ -2117,12 +2262,18 @@ export default function ModalSolicitudExamen({
     setHasVetPlusInsurance(false);
     setVetPlusCode('');
     setIsAsymptomatic(false);
+    setConsultationType('');
+    setGeneralCondition('');
     setSelectedClinicalExams([]);
     setClinicalSearchTerm('');
     setClinicalCategoryFilter('all');
     setClinicalObservations('');
     setClinicalStep(1);
     setMicrobiotaSubtype('kit');
+    setSampleCollectionDate('');
+    setSampleCollectionTime('');
+    setConfirmedSamples(false);
+    setExpandedAttributionProfiles({});
   };
 
   // ============================================================================
@@ -2987,6 +3138,13 @@ export default function ModalSolicitudExamen({
                           <span>Hisopado rectal / Heces</span>
                         </span>
                       </div>
+                      {(submittedOrderData.sampleCollectionDate || submittedOrderData.sampleCollectionTime) && (
+                        <div className="pt-1 flex flex-wrap items-center gap-2 text-xs text-slate-700">
+                          <span className="px-3 py-1 rounded-full bg-purple-50 text-[#6F2BCC] border border-purple-200 font-bold">
+                            📅 Toma de muestra: {submittedOrderData.sampleCollectionDate || '—'} · 🕒 {submittedOrderData.sampleCollectionTime || '—'}
+                          </span>
+                        </div>
+                      )}
                     </div>
 
                     <p className="text-[11px] text-slate-400 italic">
@@ -3102,6 +3260,12 @@ export default function ModalSolicitudExamen({
                                   <span>{samp.name || samp}</span>
                                 </span>
                               ))}
+                              {(submittedOrderData.sampleCollectionDate || submittedOrderData.sampleCollectionTime) && (
+                                <span className="px-3 py-1 rounded-full bg-purple-50 text-[#6F2BCC] border border-purple-200 text-xs font-bold flex items-center gap-1.5">
+                                  <span>📅</span>
+                                  <span>Toma: {submittedOrderData.sampleCollectionDate || '—'} · {submittedOrderData.sampleCollectionTime || '—'}</span>
+                                </span>
+                              )}
                             </div>
                           </div>
                         );
@@ -3364,6 +3528,77 @@ export default function ModalSolicitudExamen({
                     <span>No has seleccionado ningún agente para este control. Marca al menos un agente positivo de la tabla para solicitar la orden.</span>
                   </div>
                 )}
+              </div>
+
+              {/* FECHA Y HORA DE TOMA DE LA MUESTRA (OBLIGATORIO EN CONTROL) */}
+              <div className="p-5 bg-white border-2 border-[#6F2BCC]/25 rounded-2xl shadow-2xs space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                  <div>
+                    <h4 className="text-xs sm:text-sm font-black uppercase tracking-wide text-[#2B017C]">
+                      Fecha y Hora de Toma de la Muestra <span className="text-rose-500 font-bold">*</span>
+                    </h4>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      Campos obligatorios para registrar la trazabilidad exacta de la recolección.
+                    </p>
+                  </div>
+                  <span className={`px-3 py-1 rounded-full text-[11px] font-black border self-start sm:self-auto ${
+                    sampleCollectionDate && sampleCollectionTime
+                      ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
+                      : 'bg-amber-50 text-amber-900 border-amber-300'
+                  }`}>
+                    {sampleCollectionDate && sampleCollectionTime ? '✓ Fecha y hora registradas' : '⚠️ Obligatorio'}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div
+                    id="control-sample-date-card"
+                    className={`p-3.5 rounded-xl border transition-all ${
+                      stepValidationErrors.includes('control-sample-date-card') && !sampleCollectionDate
+                        ? 'border-2 border-rose-500 ring-4 ring-rose-200/60 bg-rose-50/10'
+                        : 'border-slate-200 bg-slate-50/70'
+                    }`}
+                  >
+                    <label htmlFor="control-sample-date-input" className="block text-xs font-bold text-slate-700 mb-1.5">
+                      📅 Fecha de toma de la muestra <span className="text-rose-500">*</span>
+                    </label>
+                    <input
+                      id="control-sample-date-input"
+                      type="date"
+                      required
+                      value={sampleCollectionDate}
+                      onChange={(e) => {
+                        setSampleCollectionDate(e.target.value);
+                        clearValidationError('control-sample-date-card');
+                      }}
+                      className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:ring-2 focus:ring-[#6F2BCC] focus:outline-none"
+                    />
+                  </div>
+
+                  <div
+                    id="control-sample-time-card"
+                    className={`p-3.5 rounded-xl border transition-all ${
+                      stepValidationErrors.includes('control-sample-time-card') && !sampleCollectionTime
+                        ? 'border-2 border-rose-500 ring-4 ring-rose-200/60 bg-rose-50/10'
+                        : 'border-slate-200 bg-slate-50/70'
+                    }`}
+                  >
+                    <label htmlFor="control-sample-time-input" className="block text-xs font-bold text-slate-700 mb-1.5">
+                      🕒 Hora de toma de la muestra <span className="text-rose-500">*</span>
+                    </label>
+                    <input
+                      id="control-sample-time-input"
+                      type="time"
+                      required
+                      value={sampleCollectionTime}
+                      onChange={(e) => {
+                        setSampleCollectionTime(e.target.value);
+                        clearValidationError('control-sample-time-card');
+                      }}
+                      className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:ring-2 focus:ring-[#6F2BCC] focus:outline-none"
+                    />
+                  </div>
+                </div>
               </div>
             </div>
           )}
@@ -3887,6 +4122,95 @@ export default function ModalSolicitudExamen({
                           </button>
                         </div>
                       </div>
+
+                      {/* 4. TIPO DE CONSULTA Y ESTADO GENERAL DE INGRESO */}
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        <div
+                          id="step1-consultation-type-card"
+                          className={`p-4 rounded-2xl space-y-2 transition-all ${
+                            stepValidationErrors.includes('step1-consultation-type-card')
+                              ? 'border-2 border-rose-500 ring-4 ring-rose-200/60 bg-rose-50/10'
+                              : 'bg-slate-50 border border-slate-200'
+                          }`}
+                        >
+                          <span className="text-xs font-black text-slate-800 flex items-center gap-1.5">
+                            <span>🩺</span> Tipo de consulta <span className="text-rose-500 font-bold">*</span>
+                          </span>
+                          <select
+                            value={consultationType}
+                            onChange={(e) => {
+                              setConsultationType(e.target.value);
+                              clearValidationError('step1-consultation-type-card');
+                            }}
+                            className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:ring-2 focus:ring-[#6F2BCC] focus:outline-none cursor-pointer"
+                          >
+                            <option value="">-- Seleccione tipo de consulta --</option>
+                            <option value="Consulta">Consulta general</option>
+                            <option value="Urgencias">Urgencias</option>
+                            <option value="Control">Control / Seguimiento</option>
+                            <option value="Remisión">Remisión / Interconsulta</option>
+                            <option value="Chequeo preventivo">Chequeo preventivo</option>
+                          </select>
+                        </div>
+
+                        <div
+                          id="step1-general-condition-card"
+                          className={`p-4 rounded-2xl space-y-2 transition-all ${
+                            stepValidationErrors.includes('step1-general-condition-card')
+                              ? 'border-2 border-rose-500 ring-4 ring-rose-200/60 bg-rose-50/10'
+                              : 'bg-slate-50 border border-slate-200'
+                          }`}
+                        >
+                          <span className="text-xs font-black text-slate-800 flex items-center gap-1.5">
+                            <span>❤️‍🩹</span> Estado general de ingreso <span className="text-rose-500 font-bold">*</span>
+                          </span>
+                          <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                            {['Estable', 'Leve / Decaído', 'Reservado', 'Crítico'].map((cond) => (
+                              <button
+                                key={cond}
+                                type="button"
+                                onClick={() => {
+                                  setGeneralCondition(cond);
+                                  clearValidationError('step1-general-condition-card');
+                                }}
+                                className={`py-2 px-2 rounded-xl text-[11px] font-bold transition-all cursor-pointer ${
+                                  generalCondition === cond
+                                    ? cond === 'Estable'
+                                      ? 'bg-emerald-600 text-white shadow-xs'
+                                      : cond === 'Leve / Decaído'
+                                      ? 'bg-amber-600 text-white shadow-xs'
+                                      : cond === 'Reservado'
+                                      ? 'bg-orange-600 text-white shadow-xs'
+                                      : 'bg-rose-600 text-white shadow-xs'
+                                    : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-100'
+                                }`}
+                              >
+                                {cond}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* 5. MÉDICO VETERINARIO SOLICITANTE */}
+                      {availableClinicVets.length > 0 && (
+                        <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+                          <label className="block text-xs font-black text-slate-800">
+                            👨‍⚕️ Médico veterinario solicitante
+                          </label>
+                          <select
+                            value={selectedDoctorName}
+                            onChange={(e) => setSelectedDoctorName(e.target.value)}
+                            className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:ring-2 focus:ring-[#6F2BCC] focus:outline-none cursor-pointer"
+                          >
+                            {availableClinicVets.map((v) => (
+                              <option key={v.nombre} value={v.nombre}>
+                                {v.nombre}{v.tarjetaProfesional ? ` · TP ${v.tarjetaProfesional}` : ''}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      )}
 
                     </div>
                   )}
@@ -5137,6 +5461,25 @@ export default function ModalSolicitudExamen({
                 </div>
               </div>
 
+              {/* AVISO INFORMATIVO: Dónde ver las explicaciones fisiopatológicas por síntoma */}
+              {selectedFindings.length > 0 && (
+                <div className="p-4 bg-gradient-to-r from-purple-50 via-amber-50/40 to-sky-50/50 border border-purple-200/80 rounded-2xl flex items-start gap-3 shadow-2xs">
+                  <span className="text-xl shrink-0">🔬</span>
+                  <div className="space-y-1">
+                    <h4 className="text-xs font-black text-[#2B017C] uppercase tracking-wider flex items-center gap-1.5">
+                      <span>Razonamiento Fisiopatológico Activado</span>
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#6F2BCC] text-white">
+                        {selectedFindings.length} síntoma{selectedFindings.length === 1 ? '' : 's'}
+                      </span>
+                    </h4>
+                    <p className="text-xs text-slate-700 leading-relaxed">
+                      Al continuar al <strong>Paso 4 (Perfiles qPCR)</strong>, podrás desplegar la sección 
+                      <strong className="text-[#6F2BCC]"> «¿A qué se deben los síntomas del paciente?»</strong> dentro de cada perfil recomendado para ver en detalle la causa clínica de cada síntoma seleccionado según cada agente infeccioso.
+                    </p>
+                  </div>
+                </div>
+              )}
+
             </div>
           )}
 
@@ -5318,84 +5661,88 @@ export default function ModalSolicitudExamen({
                         );
                       })()}
 
-                      {/* ATRIBUCIÓN CAUSAL: ¿A qué se deben estos síntomas en el paciente? (DESPLEGABLE INTERACTIVO) */}
-                      {profile.symptomAttribution && profile.symptomAttribution.length > 0 ? (
-                        <div className="my-3 border border-amber-200/90 rounded-2xl overflow-hidden shadow-2xs transition-all">
-                          {/* Botón Cabecera Desplegable con Flechita */}
-                          <button
-                            type="button"
-                            onClick={() => handleToggleAttribution(profile.id)}
-                            className={`w-full p-3.5 flex items-center justify-between text-left transition-colors cursor-pointer select-none ${
-                              expandedAttributionProfiles[profile.id]
-                                ? 'bg-amber-100/70 border-b border-amber-200/80'
-                                : 'bg-gradient-to-r from-amber-50/80 via-white to-sky-50/40 hover:bg-amber-50'
-                            }`}
-                          >
-                            <div className="flex items-center gap-2 flex-wrap">
-                              <span className="text-sm">🔬</span>
-                              <span className="text-xs font-black text-slate-900 tracking-tight">
-                                ¿A qué se deben los síntomas del paciente?
-                              </span>
-                              <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-200/80 text-amber-950 border border-amber-300">
-                                {profile.symptomAttribution.length} síntoma{profile.symptomAttribution.length === 1 ? '' : 's'}
-                              </span>
-                            </div>
+                      {/* ATRIBUCIÓN CAUSAL: ¿A qué se deben estos síntomas en el paciente? (DESPLEGABLE INTERACTIVO - RECOGIDO POR DEFECTO) */}
+                      {(() => {
+                        const isAttributionExpanded = Boolean(expandedAttributionProfiles[profile.id]);
 
-                            <div className="flex items-center gap-1.5 text-slate-600 font-bold text-xs shrink-0">
-                              <span className="text-[11px] text-slate-500 hidden sm:inline">
-                                {expandedAttributionProfiles[profile.id] ? 'Recoger' : 'Desplegar'}
-                              </span>
-                              <span
-                                className={`transform transition-transform duration-200 text-xs text-[#6F2BCC] font-black ${
-                                  expandedAttributionProfiles[profile.id] ? 'rotate-180' : 'rotate-0'
-                                }`}
-                              >
-                                ▼
-                              </span>
-                            </div>
-                          </button>
-
-                          {/* Contenido Desplegable (se muestra u oculta a voluntad del usuario) */}
-                          {expandedAttributionProfiles[profile.id] && (
-                            <div className="p-3.5 bg-gradient-to-br from-amber-50/50 via-white to-sky-50/30 space-y-2.5 animate-in fade-in duration-150">
-                              <div className="grid grid-cols-1 gap-2 pt-0.5">
-                                {profile.symptomAttribution.map((attr, attrIdx) => (
-                                  <div key={attrIdx} className="bg-white rounded-xl p-2.5 border border-amber-200/60 shadow-2xs text-xs space-y-1.5">
-                                    <div className="flex items-center gap-2 font-bold text-slate-900">
-                                      <span className="w-2 h-2 rounded-full bg-amber-500 shrink-0" />
-                                      <span className="text-xs font-black text-[#6F2BCC]">{attr.symptom}</span>
-                                      <span className="text-[11px] text-slate-400 font-normal">explicado por:</span>
-                                    </div>
-
-                                    <div className="space-y-1 pl-4">
-                                      {attr.explainingAgents.map((agItem, agIdx) => (
-                                        <div key={agIdx} className="text-[11px] text-slate-700 leading-snug">
-                                          <span className="font-bold italic text-slate-900">{agItem.agentName}: </span>
-                                          <span className="text-slate-600">{agItem.explanation}</span>
-                                        </div>
-                                      ))}
-                                    </div>
-                                  </div>
-                                ))}
+                        return profile.symptomAttribution && profile.symptomAttribution.length > 0 ? (
+                          <div className="my-3 border-2 border-amber-300/80 rounded-2xl overflow-hidden shadow-xs transition-all">
+                            {/* Botón Cabecera Desplegable con Flechita */}
+                            <button
+                              type="button"
+                              onClick={() => handleToggleAttribution(profile.id)}
+                              className={`w-full p-3.5 flex items-center justify-between text-left transition-colors cursor-pointer select-none ${
+                                isAttributionExpanded
+                                  ? 'bg-amber-100/90 border-b border-amber-300'
+                                  : 'bg-gradient-to-r from-amber-50/90 via-white to-sky-50/40 hover:bg-amber-100/60'
+                              }`}
+                            >
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <span className="text-base">🔬</span>
+                                <span className="text-xs font-black text-slate-900 tracking-tight">
+                                  ¿A qué se deben los síntomas del paciente?
+                                </span>
+                                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-amber-200 text-amber-950 border border-amber-300">
+                                  {profile.symptomAttribution.length} síntoma{profile.symptomAttribution.length === 1 ? '' : 's'}
+                                </span>
                               </div>
 
-                              {profile.clinicalRationale && (
-                                <div className="pt-1 flex items-center gap-1.5 text-[11px] text-emerald-800 font-medium">
-                                  <span>💡</span>
-                                  <span>{profile.clinicalRationale}</span>
+                              <div className="flex items-center gap-1.5 text-slate-600 font-bold text-xs shrink-0">
+                                <span className="text-[11px] text-slate-600 font-bold hidden sm:inline">
+                                  {isAttributionExpanded ? 'Recoger' : 'Desplegar'}
+                                </span>
+                                <span
+                                  className={`transform transition-transform duration-200 text-xs text-[#6F2BCC] font-black ${
+                                    isAttributionExpanded ? 'rotate-180' : 'rotate-0'
+                                  }`}
+                                >
+                                  ▼
+                                </span>
+                              </div>
+                            </button>
+
+                            {/* Contenido Desplegable (abierto por defecto) */}
+                            {isAttributionExpanded && (
+                              <div className="p-3.5 bg-gradient-to-br from-amber-50/60 via-white to-sky-50/30 space-y-2.5 animate-in fade-in duration-150">
+                                <div className="grid grid-cols-1 gap-2 pt-0.5">
+                                  {profile.symptomAttribution.map((attr, attrIdx) => (
+                                    <div key={attrIdx} className="bg-white rounded-xl p-3 border border-amber-200 shadow-2xs text-xs space-y-1.5">
+                                      <div className="flex items-center gap-2 font-bold text-slate-900">
+                                        <span className="w-2.5 h-2.5 rounded-full bg-amber-500 shrink-0" />
+                                        <span className="text-xs font-black text-[#6F2BCC]">{attr.symptom}</span>
+                                        <span className="text-[11px] text-slate-400 font-normal">explicado por:</span>
+                                      </div>
+
+                                      <div className="space-y-1.5 pl-4">
+                                        {attr.explainingAgents.map((agItem, agIdx) => (
+                                          <div key={agIdx} className="text-[11px] text-slate-700 leading-snug">
+                                            <span className="font-bold italic text-slate-900">{agItem.agentName}: </span>
+                                            <span className="text-slate-600">{agItem.explanation}</span>
+                                          </div>
+                                        ))}
+                                      </div>
+                                    </div>
+                                  ))}
                                 </div>
-                              )}
-                            </div>
-                          )}
-                        </div>
-                      ) : (
-                        profile.clinicalRationale && (
-                          <div className="mb-2 text-[11px] text-emerald-800 bg-emerald-50/80 border border-emerald-200/80 rounded-xl px-3 py-1.5 flex items-center gap-1.5">
-                            <span>💡</span>
-                            <span>{profile.clinicalRationale}</span>
+
+                                {profile.clinicalRationale && (
+                                  <div className="pt-1 flex items-center gap-1.5 text-[11px] text-emerald-800 font-medium">
+                                    <span>💡</span>
+                                    <span>{profile.clinicalRationale}</span>
+                                  </div>
+                                )}
+                              </div>
+                            )}
                           </div>
-                        )
-                      )}
+                        ) : (
+                          profile.clinicalRationale && (
+                            <div className="mb-2 text-[11px] text-emerald-800 bg-emerald-50/80 border border-emerald-200/80 rounded-xl px-3 py-1.5 flex items-center gap-1.5">
+                              <span>💡</span>
+                              <span>{profile.clinicalRationale}</span>
+                            </div>
+                          )
+                        );
+                      })()}
 
                       {/* Alerta de Factor de Riesgo Epidemiológico */}
                       {profile.epidemiologicalAlert && (
@@ -5469,7 +5816,7 @@ export default function ModalSolicitudExamen({
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2">
                         <div className="flex items-baseline gap-2">
                           <span className="text-base sm:text-lg font-extrabold text-[#6F2BCC]">
-                            ${(profile.basePrice || profile.price || 0).toLocaleString('es-CO')}
+                            ${(profile.basePrice ?? profile.price ?? 0).toLocaleString('es-CO')}
                           </span>
                           <span className="text-[11px] text-slate-400 font-semibold uppercase">
                             IVA incluido 2026
@@ -5751,45 +6098,60 @@ export default function ModalSolicitudExamen({
                         </div>
                       </div>
 
-                      {/* Atribución causal en el resumen de orden del Paso 5 (DESPLEGABLE INTERACTIVO) */}
-                      {profile.symptomAttribution && profile.symptomAttribution.length > 0 && (
-                        <div className="pt-2.5 border-t border-slate-100">
-                          <button
-                            type="button"
-                            onClick={() => handleToggleAttribution(`step5-${profile.id}`)}
-                            className="w-full flex items-center justify-between text-left p-2.5 bg-amber-50/70 hover:bg-amber-100/70 border border-amber-200/70 rounded-xl transition-colors cursor-pointer select-none"
-                          >
-                            <div className="flex items-center gap-1.5 text-amber-950 font-bold text-xs">
-                              <span>🔬</span>
-                              <span>¿A qué se deben los síntomas del paciente?</span>
-                              <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-200/80 text-amber-900 border border-amber-300">
-                                {profile.symptomAttribution.length}
-                              </span>
-                            </div>
-                            <div className="flex items-center gap-1 text-[11px] font-bold text-amber-900">
-                              <span>{expandedAttributionProfiles[`step5-${profile.id}`] ? 'Recoger' : 'Desplegar'}</span>
-                              <span className={`transform transition-transform text-xs text-[#6F2BCC] font-black ${expandedAttributionProfiles[`step5-${profile.id}`] ? 'rotate-180' : 'rotate-0'}`}>
-                                ▼
-                              </span>
-                            </div>
-                          </button>
+                      {/* Atribución causal en el resumen de orden del Paso 5 (DESPLEGABLE INTERACTIVO - RECOGIDO POR DEFECTO) */}
+                      {profile.symptomAttribution && profile.symptomAttribution.length > 0 && (() => {
+                        const isStep5AttributionOpen = Boolean(expandedAttributionProfiles[`step5-${profile.id}`]);
 
-                          {expandedAttributionProfiles[`step5-${profile.id}`] && (
-                            <div className="mt-2 p-3 bg-amber-50/40 border border-amber-100 rounded-xl space-y-1.5 text-xs animate-in fade-in duration-150">
-                              <div className="space-y-1.5 pl-1">
-                                {profile.symptomAttribution.map((attr, aIdx) => (
-                                  <div key={aIdx} className="text-[11px] text-slate-700 leading-snug">
-                                    <strong className="text-[#6F2BCC]">{attr.symptom}:</strong>{' '}
-                                    <span className="text-slate-600">
-                                      explicado por {attr.explainingAgents.map((ag) => ag.agentName).join(', ')}
-                                    </span>
-                                  </div>
-                                ))}
+                        return (
+                          <div className="pt-2.5 border-t border-slate-100">
+                            <button
+                              type="button"
+                              onClick={() => handleToggleAttribution(`step5-${profile.id}`)}
+                              className="w-full flex items-center justify-between text-left p-3 bg-amber-50/80 hover:bg-amber-100/80 border border-amber-200/90 rounded-2xl transition-colors cursor-pointer select-none"
+                            >
+                              <div className="flex items-center gap-2 flex-wrap text-amber-950 font-bold text-xs">
+                                <span className="text-base">🔬</span>
+                                <span className="font-extrabold">¿A qué se deben los síntomas del paciente?</span>
+                                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-amber-200 text-amber-950 border border-amber-300">
+                                  {profile.symptomAttribution.length} síntoma{profile.symptomAttribution.length === 1 ? '' : 's'}
+                                </span>
                               </div>
-                            </div>
-                          )}
-                        </div>
-                      )}
+                              <div className="flex items-center gap-1.5 text-xs font-bold text-amber-950">
+                                <span className="text-[11px] text-slate-500 hidden sm:inline">
+                                  {isStep5AttributionOpen ? 'Recoger' : 'Desplegar'}
+                                </span>
+                                <span className={`transform transition-transform duration-200 text-xs text-[#6F2BCC] font-black ${isStep5AttributionOpen ? 'rotate-180' : 'rotate-0'}`}>
+                                  ▼
+                                </span>
+                              </div>
+                            </button>
+
+                            {isStep5AttributionOpen && (
+                              <div className="mt-2.5 p-3.5 bg-gradient-to-br from-amber-50/60 via-white to-sky-50/30 border border-amber-200/70 rounded-2xl space-y-2.5 text-xs animate-in fade-in duration-150">
+                                <div className="grid grid-cols-1 gap-2">
+                                  {profile.symptomAttribution.map((attr, aIdx) => (
+                                    <div key={aIdx} className="bg-white rounded-xl p-3 border border-amber-200 shadow-2xs space-y-1.5">
+                                      <div className="flex items-center gap-2 font-bold text-slate-900">
+                                        <span className="w-2.5 h-2.5 rounded-full bg-amber-500 shrink-0" />
+                                        <span className="text-xs font-black text-[#6F2BCC]">{attr.symptom}</span>
+                                        <span className="text-[11px] text-slate-400 font-normal">explicado por:</span>
+                                      </div>
+                                      <div className="space-y-1.5 pl-4">
+                                        {attr.explainingAgents.map((agItem, agIdx) => (
+                                          <div key={agIdx} className="text-[11px] text-slate-700 leading-snug">
+                                            <span className="font-bold italic text-slate-900">{agItem.agentName}: </span>
+                                            <span className="text-slate-600">{agItem.explanation}</span>
+                                          </div>
+                                        ))}
+                                      </div>
+                                    </div>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })()}
 
                       {/* REQUERIMIENTO DEL USUARIO: Menú desplegable "Argumentación clínica" */}
                       {(() => {
@@ -6368,6 +6730,86 @@ export default function ModalSolicitudExamen({
                 </div>
               </div>
 
+              {/* 5.3.1 FECHA Y HORA DE TOMA DE LA MUESTRA (CAMPOS OBLIGATORIOS) */}
+              <div className="p-5 bg-white border-2 border-[#6F2BCC]/25 rounded-2xl shadow-xs space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                  <div className="flex items-start sm:items-center gap-3">
+                    <div className="w-10 h-10 rounded-xl bg-purple-100 text-[#6F2BCC] flex items-center justify-center text-lg shrink-0 shadow-2xs">
+                      🕒
+                    </div>
+                    <div>
+                      <h4 className="text-xs sm:text-sm font-black uppercase tracking-wide text-[#2B017C]">
+                        Fecha y Hora de Toma de la Muestra <span className="text-rose-500 font-bold">*</span>
+                      </h4>
+                      <p className="text-xs text-slate-500 mt-0.5">
+                        Ingresa obligatoriamente la fecha y hora exacta en que se tomó la muestra biológica.
+                      </p>
+                    </div>
+                  </div>
+                  <span className={`px-3 py-1 rounded-full text-[11px] font-black border self-start sm:self-auto shrink-0 ${
+                    sampleCollectionDate && sampleCollectionTime
+                      ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
+                      : 'bg-amber-50 text-amber-900 border-amber-300'
+                  }`}>
+                    {sampleCollectionDate && sampleCollectionTime ? '✓ Fecha y hora registradas' : '⚠️ Campos Obligatorios'}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div
+                    id="step5-sample-date-card"
+                    className={`p-3.5 rounded-xl border transition-all ${
+                      stepValidationErrors.includes('step5-sample-date-card') && !sampleCollectionDate
+                        ? 'border-2 border-rose-500 ring-4 ring-rose-200/60 bg-rose-50/10'
+                        : sampleCollectionDate
+                        ? 'border-emerald-300 bg-emerald-50/30'
+                        : 'border-slate-200 bg-slate-50/70'
+                    }`}
+                  >
+                    <label htmlFor="step5-sample-date-input" className="block text-xs font-bold text-slate-700 mb-1.5">
+                      📅 Fecha de toma de la muestra <span className="text-rose-500">*</span>
+                    </label>
+                    <input
+                      id="step5-sample-date-input"
+                      type="date"
+                      required
+                      value={sampleCollectionDate}
+                      onChange={(e) => {
+                        setSampleCollectionDate(e.target.value);
+                        clearValidationError('step5-sample-date-card');
+                      }}
+                      className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:ring-2 focus:ring-[#6F2BCC] focus:outline-none"
+                    />
+                  </div>
+
+                  <div
+                    id="step5-sample-time-card"
+                    className={`p-3.5 rounded-xl border transition-all ${
+                      stepValidationErrors.includes('step5-sample-time-card') && !sampleCollectionTime
+                        ? 'border-2 border-rose-500 ring-4 ring-rose-200/60 bg-rose-50/10'
+                        : sampleCollectionTime
+                        ? 'border-emerald-300 bg-emerald-50/30'
+                        : 'border-slate-200 bg-slate-50/70'
+                    }`}
+                  >
+                    <label htmlFor="step5-sample-time-input" className="block text-xs font-bold text-slate-700 mb-1.5">
+                      🕒 Hora de toma de la muestra <span className="text-rose-500">*</span>
+                    </label>
+                    <input
+                      id="step5-sample-time-input"
+                      type="time"
+                      required
+                      value={sampleCollectionTime}
+                      onChange={(e) => {
+                        setSampleCollectionTime(e.target.value);
+                        clearValidationError('step5-sample-time-card');
+                      }}
+                      className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:ring-2 focus:ring-[#6F2BCC] focus:outline-none"
+                    />
+                  </div>
+                </div>
+              </div>
+
               {/* 5.4 Resumen Financiero y Métricas de la Orden */}
               <div className="p-5 bg-white border border-slate-200 rounded-2xl space-y-3 shadow-2xs text-xs">
                 <div className="flex items-center justify-between pb-2 border-b border-slate-100">
@@ -6564,6 +7006,12 @@ export default function ModalSolicitudExamen({
                       if (isAsymptomatic === null) {
                         missingStep1.push('step1-condition-card');
                       }
+                      if (!consultationType) {
+                        missingStep1.push('step1-consultation-type-card');
+                      }
+                      if (!generalCondition) {
+                        missingStep1.push('step1-general-condition-card');
+                      }
                       if (missingStep1.length > 0) {
                         setStepValidationErrors(missingStep1);
                         scrollToField(missingStep1[0]);
@@ -6653,10 +7101,10 @@ export default function ModalSolicitudExamen({
               {currentStep === 5 && (
                 <button
                   type="button"
-                  disabled={!confirmedSamples || !areAllSamplesConfirmed || isSubmitting}
+                  disabled={!confirmedSamples || !areAllSamplesConfirmed || !sampleCollectionDate || !sampleCollectionTime || isSubmitting}
                   onClick={handleSubmitFinalOrder}
                   className={`px-6 py-2.5 rounded-xl text-xs font-black transition-all flex items-center gap-2 ${
-                    confirmedSamples && areAllSamplesConfirmed && !isSubmitting
+                    confirmedSamples && areAllSamplesConfirmed && sampleCollectionDate && sampleCollectionTime && !isSubmitting
                       ? 'bg-[#6F2BCC] hover:bg-[#581ea3] text-white shadow-md cursor-pointer'
                       : 'bg-slate-200 text-slate-400 cursor-not-allowed select-none'
                   }`}

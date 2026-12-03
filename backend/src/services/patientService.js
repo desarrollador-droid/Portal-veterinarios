@@ -6,6 +6,57 @@ export const PAUSE_DATABASE_CONNECTION = false;
 
 let hasInitialKeaSyncCompleted = false;
 let initialSyncPromise = null;
+let lastPatientsKeaSyncTs = 0;
+let patientsKeaSyncPromise = null;
+const PATIENTS_KEA_SYNC_TTL_MS = 25 * 1000;
+let lastSampleStatusSyncTs = 0;
+let sampleStatusSyncPromise = null;
+const SAMPLE_STATUS_SYNC_TTL_MS = 8 * 1000;
+
+function formatKeaIsoDate(isoStr) {
+  if (!isoStr) return '';
+  try {
+    const d = new Date(isoStr);
+    if (isNaN(d.getTime())) return String(isoStr).split('T')[0];
+    return `${d.toLocaleDateString('es-ES')} - ${d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}`;
+  } catch (_) {
+    return String(isoStr).split('T')[0];
+  }
+}
+
+function buildOrderStepsFromStatus(existingSteps, currentStep, solRec, isCancelled = false, visibleLabel = '') {
+  const createdDate = solRec?.FECHA_CREACION ? formatKeaIsoDate(solRec.FECHA_CREACION) : (existingSteps?.[0]?.date || 'Reciente');
+  const receivedDate = solRec?.FECHA_INGRESO_LAB ? formatKeaIsoDate(solRec.FECHA_INGRESO_LAB) : null;
+  const existingFour = Array.isArray(existingSteps) && existingSteps.length === 4 ? existingSteps : null;
+  const baseSteps = [
+    { label: 'Solicitud creada', desc: 'Orden médica generada en clínica', date: existingFour?.[0]?.date || existingSteps?.[0]?.date || createdDate },
+    { label: 'Muestra recibida', desc: 'Recepción y código de barras en laboratorio', date: existingFour?.[1]?.date || existingSteps?.[1]?.date || 'Pendiente' },
+    { label: 'En análisis qPCR', desc: 'Extracción de ácidos nucleicos y amplificación en termociclador', date: existingFour?.[2]?.date || existingSteps?.[2]?.date || 'Pendiente' },
+    { label: 'Resultado enviado', desc: 'Informe emitido y disponible para descarga', date: existingFour?.[3]?.date || existingSteps?.[4]?.date || 'Pendiente' },
+  ];
+
+  const isPartial = String(visibleLabel || '').toLowerCase() === 'parcial';
+
+  return baseSteps.map((st, idx) => {
+    const completed = !isCancelled && idx <= currentStep;
+    let stepDate = st.date;
+    if (idx === 0) {
+      stepDate = st.date && st.date !== 'Pendiente' ? st.date : createdDate;
+    } else if (idx === 1 && completed) {
+      stepDate = receivedDate || (st.date && st.date !== 'Pendiente' ? st.date : 'Confirmado en Kea');
+    } else if (completed) {
+      stepDate = st.date && st.date !== 'Pendiente' ? st.date : 'Completado';
+    } else {
+      stepDate = 'Pendiente';
+    }
+    return {
+      ...st,
+      label: idx === 1 && isPartial ? 'Parcial' : st.label,
+      date: stepDate,
+      completed,
+    };
+  });
+}
 
 function cleanNumber(val) {
   if (!val) return '';
@@ -66,6 +117,11 @@ export const patientService = {
         });
       }
       await initialSyncPromise;
+    } else if (!PAUSE_DATABASE_CONNECTION) {
+      await Promise.all([
+        this.syncPatientsWithKeaIfStale(),
+        this.syncSampleStatusesWithKea(),
+      ]);
     }
 
     let list = patientsStore;
@@ -92,10 +148,23 @@ export const patientService = {
     }
 
     const activePatients = list.filter((p) => p.status === 'activo').length;
+    const isOrderCompleted = (order) => {
+      if (!order || order.isCancelled) return false;
+      const lastIdx = Array.isArray(order.steps) && order.steps.length > 0 ? order.steps.length - 1 : 3;
+      const vis = String(order.keaVisibleStatus || '').toLowerCase();
+      return order.currentStep >= lastIdx || vis === 'resultado enviado';
+    };
     const ordersInProgress = list.filter(
-      (p) => p.activeExamOrder && p.activeExamOrder.currentStep < 4
+      (p) => p.activeExamOrder && !p.activeExamOrder.isCancelled && !isOrderCompleted(p.activeExamOrder)
     ).length;
-    const resultsReady = list.filter((p) => (p.activeExamOrder && p.activeExamOrder.currentStep === 4) || (p.qpcrExams && p.qpcrExams.length > 0) || (p.clinicalExams && p.clinicalExams.length > 0)).length;
+    const resultsReady = list.filter((p) =>
+      isOrderCompleted(p.activeExamOrder) ||
+      (p.qpcrExams && p.qpcrExams.some((ex) => {
+        const s = String(ex.status || '').toLowerCase();
+        return s.includes('emitido') || s.includes('enviado') || s.includes('complet');
+      })) ||
+      (p.clinicalExams && p.clinicalExams.length > 0)
+    ).length;
     const hospitalized = list.filter((p) => p.status === 'internado' || p.status === 'critico').length;
 
     return {
@@ -116,6 +185,11 @@ export const patientService = {
         });
       }
       await initialSyncPromise;
+    } else if (!PAUSE_DATABASE_CONNECTION) {
+      await Promise.all([
+        this.syncPatientsWithKeaIfStale(),
+        this.syncSampleStatusesWithKea(),
+      ]);
     }
 
     const { search, species, breed, sampleStatus, sedeId, clinicId, nit, clinicNit } = filters;
@@ -169,7 +243,8 @@ export const patientService = {
       result = result.filter((p) => {
         if (!p.activeExamOrder) return sampleStatus.toLowerCase() === 'sin examen activo';
         const currentStepObj = p.activeExamOrder.steps[p.activeExamOrder.currentStep];
-        return currentStepObj && currentStepObj.label.toLowerCase() === sampleStatus.toLowerCase();
+        const effectiveLabel = p.activeExamOrder.keaVisibleStatus || currentStepObj?.label || '';
+        return effectiveLabel.toLowerCase() === sampleStatus.toLowerCase();
       });
     }
 
@@ -191,8 +266,10 @@ export const patientService = {
     const sampleStatuses = [
       'Resultado enviado',
       'En análisis qPCR',
+      'Parcial',
       'Muestra recibida',
       'Solicitud creada',
+      'Cancelada',
     ];
 
     return {
@@ -222,9 +299,10 @@ export const patientService = {
     }
 
     // Sincronizar actualización con Kea Tools
+    let syncedKeaRecord = null;
     if (currentPatient.keaRecordId) {
       try {
-        await keaService.updatePatientInKea(currentPatient.keaRecordId, updateData);
+        syncedKeaRecord = await keaService.updatePatientInKea(currentPatient.keaRecordId, updateData);
       } catch (err) {
         console.warn('Advertencia al sincronizar actualización con Kea:', err.message);
       }
@@ -272,6 +350,12 @@ export const patientService = {
       const crf = currentPatient.riskFactors || {};
       if (rf.habitat !== undefined && rf.habitat !== crf.habitat) {
         auditChanges.push({ campo: 'Hábitat', categoria: 'Factores de Riesgo', anterior: crf.habitat || 'No especificado', nuevo: rf.habitat });
+      }
+      if (rf.housingArea !== undefined && rf.housingArea !== crf.housingArea) {
+        auditChanges.push({ campo: 'Zona de Residencia', categoria: 'Factores de Riesgo', anterior: crf.housingArea || 'No especificada', nuevo: rf.housingArea || 'No especificada' });
+      }
+      if (rf.housingType !== undefined && rf.housingType !== crf.housingType) {
+        auditChanges.push({ campo: 'Tipo de Vivienda', categoria: 'Factores de Riesgo', anterior: crf.housingType || 'No especificado', nuevo: rf.housingType || 'No especificado' });
       }
       if (rf.coastalRescue !== undefined && rf.coastalRescue !== crf.coastalRescue) {
         auditChanges.push({ campo: 'Rescate Zona Costera', categoria: 'Factores de Riesgo', anterior: crf.coastalRescue ? 'Sí' : 'No', nuevo: rf.coastalRescue ? 'Sí' : 'No' });
@@ -336,6 +420,12 @@ export const patientService = {
     if (updateData.medicalAdmission) {
       const ma = updateData.medicalAdmission;
       const cma = currentPatient.medicalAdmission || {};
+      if (ma.consultationType && ma.consultationType !== cma.consultationType) {
+        auditChanges.push({ campo: 'Tipo de Consulta', categoria: 'Admisión Clínica', anterior: cma.consultationType || 'N/A', nuevo: ma.consultationType });
+      }
+      if (ma.generalCondition && ma.generalCondition !== cma.generalCondition) {
+        auditChanges.push({ campo: 'Estado General de Ingreso', categoria: 'Admisión Clínica', anterior: cma.generalCondition || 'N/A', nuevo: ma.generalCondition });
+      }
       if (ma.vaccinationStatus && ma.vaccinationStatus !== cma.vaccinationStatus) {
         hasPreventiveChange = true;
         auditChanges.push({ campo: 'Estado de Vacunación', categoria: 'Estado Preventivo', anterior: cma.vaccinationStatus || 'N/A', nuevo: ma.vaccinationStatus });
@@ -408,6 +498,7 @@ export const patientService = {
     const updated = {
       ...currentPatient,
       ...allowedUpdates,
+      lastKeaStatus: syncedKeaRecord?.status || currentPatient.lastKeaStatus,
       name: currentPatient.name,
       lastName: currentPatient.lastName,
       sex: currentPatient.sex,
@@ -516,7 +607,14 @@ export const patientService = {
   },
 
   async requestNewExam(id, examData) {
-    const patient = patientsStore.find((p) => p.id === id);
+    const findPatient = (targetId) => patientsStore.find(
+      (p) => p.id === targetId || (targetId && p.id === `PAC-${targetId}`) || (`PAC-${p.id}` === targetId)
+    );
+    let patient = findPatient(id);
+    if (!patient) {
+      await this.syncPatientsWithKea();
+      patient = findPatient(id);
+    }
     if (!patient) throw new Error('Paciente no encontrado');
 
     if (patient.status === 'fallecido') {
@@ -579,6 +677,8 @@ export const patientService = {
       examCode,
       solicitudCodigo: keaSolicitud?.CODIGO || null,
       keaRecordId: keaSolicitud?.id || null,
+      keaInstanceId: keaSolicitud?.instanceId || keaSolicitud?.instance_id || null,
+      workflowStarted: Boolean(keaSolicitud?.workflowStarted),
       testName: examData.testName || (isClinicas ? 'Pruebas Diagnósticas Clínicas' : isMicrobiota ? 'Microbiota Gastrointestinal' : 'qPCR Panel Diagnóstico Molecular'),
       category: orderCategory,
       requestCategory: reqCat,
@@ -597,6 +697,13 @@ export const patientService = {
       additionalCost: examData.additionalCost || 0,
       cuadroHematico: examData.cuadroHematico || null,
       historiaClinica: examData.historiaClinica || null,
+      sampleCollectionDate: examData.sampleCollectionDate || null,
+      sampleCollectionTime: examData.sampleCollectionTime || null,
+      consultationType: examData.consultationType || examData.medicalAdmission?.consultationType || patient.medicalAdmission?.consultationType || 'Consulta',
+      generalCondition: examData.generalCondition || examData.medicalAdmission?.generalCondition || patient.medicalAdmission?.generalCondition || 'Estable',
+      keaEstado: 'Orden creada',
+      keaVisibleStatus: 'Solicitud creada',
+      isCancelled: false,
       requestedAt: formattedDate,
       currentStep: 0,
       steps: isClinicas ? [
@@ -615,7 +722,6 @@ export const patientService = {
         { label: 'Solicitud creada', desc: 'Orden médica generada en clínica', date: formattedDate, completed: true },
         { label: 'Muestra recibida', desc: 'Recepción y código de barras en laboratorio', date: 'Pendiente', completed: false },
         { label: 'En análisis qPCR', desc: 'Extracción de ácidos nucleicos y amplificación en termociclador', date: 'Pendiente', completed: false },
-        { label: 'Validación médica', desc: 'Curvas de amplificación verificadas por patólogo molecular', date: 'Pendiente', completed: false },
         { label: 'Resultado enviado', desc: 'Informe emitido y disponible para descarga', date: 'Pendiente', completed: false },
       ],
     };
@@ -650,8 +756,18 @@ export const patientService = {
       if (!patient.medicalAdmission) patient.medicalAdmission = {};
       patient.medicalAdmission.historiaClinica = examData.historiaClinica;
     }
+    if (examData.consultationType || examData.generalCondition || examData.medicalAdmission) {
+      if (!patient.medicalAdmission) patient.medicalAdmission = {};
+      if (examData.consultationType || examData.medicalAdmission?.consultationType) {
+        patient.medicalAdmission.consultationType = examData.consultationType || examData.medicalAdmission.consultationType;
+      }
+      if (examData.generalCondition || examData.medicalAdmission?.generalCondition) {
+        patient.medicalAdmission.generalCondition = examData.generalCondition || examData.medicalAdmission.generalCondition;
+      }
+    }
 
     patient.activeExamOrder = newOrder;
+    patient.sampleStatus = 'Solicitud creada';
 
     let examAgents = [];
     if (isClinicas && examData.selectedClinicalExams && Array.isArray(examData.selectedClinicalExams) && examData.selectedClinicalExams.length > 0) {
@@ -717,6 +833,8 @@ export const patientService = {
       requestCategory: reqCat,
       date: now.toLocaleDateString('es-ES'),
       requestedAt: formattedDate,
+      sampleCollectionDate: examData.sampleCollectionDate || null,
+      sampleCollectionTime: examData.sampleCollectionTime || null,
       receivedAt: 'Pendiente (en recepción)',
       status: 'Solicitud creada',
       sampleType: newOrder.sampleType,
@@ -845,7 +963,7 @@ export const patientService = {
         otherSymptoms: data.otherSymptoms || data.medicalAdmission?.otherSymptoms || '',
         physicalFindings: data.physicalFindings || data.medicalAdmission?.physicalFindings || '',
         consultationType: data.consultationType || data.medicalAdmission?.consultationType || 'Consulta',
-        generalCondition: data.generalCondition || data.medicalAdmission?.generalCondition || 'Bueno',
+        generalCondition: data.generalCondition || data.medicalAdmission?.generalCondition || 'Estable',
         vaccinationStatus: data.vaccinationStatus || data.medicalAdmission?.vaccinationStatus || 'No registrado',
         lastVaccinationDate: (data.vaccinationStatus === 'Desconocido' || data.medicalAdmission?.vaccinationStatus === 'Desconocido')
           ? ''
@@ -927,7 +1045,28 @@ export const patientService = {
     return await keaService.testConnection();
   },
 
-  async syncPatientsWithKea() {
+  async syncPatientsWithKeaIfStale() {
+    if (PAUSE_DATABASE_CONNECTION) return { updated: 0 };
+    const now = Date.now();
+    if (lastPatientsKeaSyncTs && now - lastPatientsKeaSyncTs < PATIENTS_KEA_SYNC_TTL_MS) {
+      return { updated: 0, cached: true };
+    }
+    if (patientsKeaSyncPromise) {
+      return patientsKeaSyncPromise;
+    }
+    patientsKeaSyncPromise = this.syncPatientsWithKea({ skipForceSampleSync: true })
+      .catch((err) => {
+        console.warn('[Kea DB] Aviso en re-sincronización periódica de pacientes:', err.message);
+        return { updated: 0 };
+      })
+      .finally(() => {
+        patientsKeaSyncPromise = null;
+      });
+    return patientsKeaSyncPromise;
+  },
+
+  async syncPatientsWithKea(options = {}) {
+    const skipForceSampleSync = Boolean(options?.skipForceSampleSync);
     if (PAUSE_DATABASE_CONNECTION) {
       console.log('[Kea DB] Conexión a base de datos externa pausada temporalmente (PAUSE_DATABASE_CONNECTION = true). Usando datos quemados de demostración.');
       hasInitialKeaSyncCompleted = true;
@@ -962,9 +1101,17 @@ export const patientService = {
             ? currentAttending
             : (keaAttending || currentAttending);
 
+          const prevKeaStatus = current.lastKeaStatus;
+          const keaStatusChanged = prevKeaStatus !== undefined
+            ? keaPat.status !== prevKeaStatus
+            : (!current.status || ['activo', 'inactivo'].includes(String(current.status).toLowerCase()));
+          const resolvedStatus = keaStatusChanged ? keaPat.status : (current.status || keaPat.status);
+
           patientsStore[existingIdx] = {
             ...current,
             ...keaPat,
+            status: resolvedStatus,
+            lastKeaStatus: keaPat.status,
             // Conservar información enriquecida local/histórica que Kea no almacena
             name: current.name || keaPat.name,
             lastName: (current.lastName && !current.lastName.includes('PRUEBA')) ? current.lastName : (keaPat.lastName || current.lastName),
@@ -1008,13 +1155,18 @@ export const patientService = {
           };
           updated++;
         } else {
-          patientsStore.unshift(keaPat);
+          patientsStore.unshift({
+            ...keaPat,
+            lastKeaStatus: keaPat.status,
+          });
           added++;
         }
       });
 
+      await this.syncSampleStatusesWithKea(!skipForceSampleSync);
       savePatientsToDisk();
       hasInitialKeaSyncCompleted = true;
+      lastPatientsKeaSyncTs = Date.now();
 
       return {
         success: true,
@@ -1029,8 +1181,10 @@ export const patientService = {
       };
     }
 
+    await this.syncSampleStatusesWithKea(!skipForceSampleSync);
     savePatientsToDisk();
     hasInitialKeaSyncCompleted = true;
+    lastPatientsKeaSyncTs = Date.now();
 
     return {
       success: true,
@@ -1043,5 +1197,184 @@ export const patientService = {
         age: calculateAgeFromBirthDate(p.birthDate),
       })),
     };
+  },
+
+  /**
+   * Sincroniza los estados de las muestras desde Kea (SOLICITUD_MUESTRA + ESTADO_MUESTRA)
+   * respetando el campo VISIBLE_MV para no exponer estados internos al veterinario.
+   */
+  async syncSampleStatusesWithKea(force = false) {
+    if (PAUSE_DATABASE_CONNECTION) return { updated: 0 };
+    const now = Date.now();
+    if (!force && lastSampleStatusSyncTs && (now - lastSampleStatusSyncTs < SAMPLE_STATUS_SYNC_TTL_MS)) {
+      return { updated: 0, cached: true };
+    }
+    if (sampleStatusSyncPromise) {
+      return sampleStatusSyncPromise;
+    }
+
+    sampleStatusSyncPromise = (async () => {
+      try {
+        const [estadoCatalog, solicitudes] = await Promise.all([
+          keaService.fetchEstadoMuestraFromKea(force),
+          keaService.fetchSolicitudesMuestraFromKea(),
+        ]);
+
+        if (!Array.isArray(solicitudes) || solicitudes.length === 0) {
+          lastSampleStatusSyncTs = Date.now();
+          return { updated: 0 };
+        }
+
+        const byCode = new Map();
+        const latestByPatient = new Map();
+
+        const sortedSolicitudes = [...solicitudes].sort((a, b) => {
+          const da = a.FECHA_CREACION ? new Date(a.FECHA_CREACION).getTime() : 0;
+          const db = b.FECHA_CREACION ? new Date(b.FECHA_CREACION).getTime() : 0;
+          if (db !== da) return db - da;
+          return (Number(b.id) || 0) - (Number(a.id) || 0);
+        });
+
+        for (const sol of sortedSolicitudes) {
+          const code = String(sol.CODIGO || '').trim();
+          if (code) byCode.set(code, sol);
+          const patCode = String(sol.PACIENTE || '').trim();
+          if (patCode && !latestByPatient.has(patCode)) {
+            latestByPatient.set(patCode, sol);
+          }
+        }
+
+        let updatedCount = 0;
+
+        for (const patient of patientsStore) {
+          const activeOrder = patient.activeExamOrder;
+          let matchedSol = null;
+
+          if (activeOrder) {
+            const lookupKey = activeOrder.solicitudCodigo || activeOrder.id || activeOrder.examCode;
+            if (lookupKey && byCode.has(String(lookupKey).trim())) {
+              matchedSol = byCode.get(String(lookupKey).trim());
+            } else if (
+              patient.id &&
+              latestByPatient.has(String(patient.id).trim()) &&
+              String(lookupKey || '').startsWith('SOL-')
+            ) {
+              matchedSol = latestByPatient.get(String(patient.id).trim());
+              if (matchedSol?.CODIGO && activeOrder.solicitudCodigo !== matchedSol.CODIGO) {
+                activeOrder.solicitudCodigo = matchedSol.CODIGO;
+              }
+            }
+          } else if (patient.id && latestByPatient.has(String(patient.id).trim())) {
+            // Solo crear activeExamOrder desde Kea si el paciente aún no tiene orden activa
+            matchedSol = latestByPatient.get(String(patient.id).trim());
+          }
+
+          // Sincronizar también cualquier examen histórico en qpcrExams que exista en Kea
+          if (Array.isArray(patient.qpcrExams)) {
+            for (const ex of patient.qpcrExams) {
+              const exKey = String(ex.solicitudCodigo || ex.id || ex.orderId || '').trim();
+              if (!exKey || !byCode.has(exKey)) continue;
+              const solForEx = byCode.get(exKey);
+              const exStatusInfo = keaService.resolveKeaSampleStatus(solForEx.ESTADO, estadoCatalog, 0);
+              if (ex.status !== exStatusInfo.visibleLabel) {
+                ex.status = exStatusInfo.visibleLabel;
+                updatedCount++;
+              }
+              if (solForEx.FECHA_INGRESO_LAB && !ex.receivedAt) {
+                ex.receivedAt = formatKeaIsoDate(solForEx.FECHA_INGRESO_LAB);
+              }
+            }
+          }
+
+          if (!matchedSol) continue;
+
+          const prevStep = activeOrder?.currentStep ?? 0;
+          const prevLabel = activeOrder?.keaVisibleStatus || patient.sampleStatus || '';
+          const statusInfo = keaService.resolveKeaSampleStatus(matchedSol.ESTADO, estadoCatalog, prevStep, prevLabel);
+
+          if (activeOrder) {
+            const nextSteps = buildOrderStepsFromStatus(
+              activeOrder.steps,
+              statusInfo.currentStep,
+              matchedSol,
+              statusInfo.isCancelled,
+              statusInfo.visibleLabel
+            );
+            const stepsMismatch = !Array.isArray(activeOrder.steps) ||
+              activeOrder.steps.length !== nextSteps.length ||
+              activeOrder.steps.some((st, i) => st.label !== nextSteps[i]?.label || st.completed !== nextSteps[i]?.completed);
+            const changed =
+              stepsMismatch ||
+              activeOrder.currentStep !== statusInfo.currentStep ||
+              activeOrder.keaEstado !== statusInfo.keaEstado ||
+              activeOrder.keaVisibleStatus !== statusInfo.visibleLabel ||
+              patient.sampleStatus !== statusInfo.visibleLabel ||
+              Boolean(activeOrder.isCancelled) !== Boolean(statusInfo.isCancelled) ||
+              (matchedSol.CODIGO_MUESTRA && activeOrder.keaCodigoMuestra !== matchedSol.CODIGO_MUESTRA);
+
+            if (changed) {
+              activeOrder.currentStep = statusInfo.currentStep;
+              activeOrder.keaEstado = statusInfo.keaEstado;
+              activeOrder.keaVisibleStatus = statusInfo.visibleLabel;
+              activeOrder.isCancelled = statusInfo.isCancelled;
+              activeOrder.keaCodigoMuestra = matchedSol.CODIGO_MUESTRA || activeOrder.keaCodigoMuestra || null;
+              activeOrder.steps = nextSteps;
+              patient.sampleStatus = statusInfo.visibleLabel;
+
+              if (Array.isArray(patient.qpcrExams)) {
+                const examMatch = patient.qpcrExams.find(
+                  (ex) => ex.id === matchedSol.CODIGO || ex.orderId === matchedSol.CODIGO || ex.solicitudCodigo === matchedSol.CODIGO
+                );
+                if (examMatch) {
+                  examMatch.status = statusInfo.visibleLabel;
+                  if (matchedSol.FECHA_INGRESO_LAB) {
+                    examMatch.receivedAt = formatKeaIsoDate(matchedSol.FECHA_INGRESO_LAB);
+                  }
+                }
+              }
+              updatedCount++;
+            }
+          } else {
+            const createdOrder = {
+              id: matchedSol.CODIGO,
+              examCode: matchedSol.CODIGO,
+              solicitudCodigo: matchedSol.CODIGO,
+              keaRecordId: matchedSol.id || null,
+              keaEstado: statusInfo.keaEstado,
+              keaVisibleStatus: statusInfo.visibleLabel,
+              keaCodigoMuestra: matchedSol.CODIGO_MUESTRA || null,
+              isCancelled: statusInfo.isCancelled,
+              testName: matchedSol.PERFIL ? `qPCR · ${matchedSol.PERFIL}` : 'Panel Diagnóstico Molecular qPCR',
+              category: 'Biología Molecular Cuantitativa (qPCR)',
+              requestCategory: 'qpcr',
+              sampleType: matchedSol.MUESTRAS_CONFIRMADAS || 'Muestra biológica',
+              priority: String(matchedSol.TIPO_SOLICITUD || '').toLowerCase().includes('urgente') ? 'Urgente' : 'Normal (24-48h)',
+              requestedBy: matchedSol.VETERINARIO || patient.attendingVet || 'Dr. Asignado',
+              targets: matchedSol.AGENTES_FINALES || 'Patógenos moleculares específicos del panel',
+              requestedAt: formatKeaIsoDate(matchedSol.FECHA_CREACION) || 'Reciente',
+              currentStep: statusInfo.currentStep,
+              steps: buildOrderStepsFromStatus(null, statusInfo.currentStep, matchedSol, statusInfo.isCancelled, statusInfo.visibleLabel),
+            };
+            patient.activeExamOrder = createdOrder;
+            patient.sampleStatus = statusInfo.visibleLabel;
+            updatedCount++;
+          }
+        }
+
+        if (updatedCount > 0) {
+          savePatientsToDisk();
+          console.log(`[Kea Status Sync] ${updatedCount} orden(es) actualizadas desde SOLICITUD_MUESTRA / ESTADO_MUESTRA.`);
+        }
+        lastSampleStatusSyncTs = Date.now();
+        return { updated: updatedCount };
+      } catch (err) {
+        console.warn('[Kea Status Sync] Error sincronizando estados de muestra:', err.message);
+        return { updated: 0 };
+      } finally {
+        sampleStatusSyncPromise = null;
+      }
+    })();
+
+    return sampleStatusSyncPromise;
   },
 };

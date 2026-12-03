@@ -45,6 +45,7 @@ export default function ModalEditarPaciente({ patient, onClose, onSave, currentU
 
     // Hábitat y factores de riesgo
     habitat: patient.riskFactors?.habitat || 'Interiores',
+    housingArea: patient.riskFactors?.housingArea || '',
     coastalRescue: Boolean(patient.riskFactors?.coastalRescue),
     coastalRescueLocation: patient.riskFactors?.coastalRescueLocation || '',
 
@@ -53,7 +54,11 @@ export default function ModalEditarPaciente({ patient, onClose, onSave, currentU
     sedeNombre: patient.sedeNombre || 'Sede Principal - Calle 80',
     codigoSedeNit: patient.codigoSedeNit || '#nit-1',
 
-    // Vacunación y desparasitación
+    // Admisión clínica, vacunación y desparasitación
+    consultationType: patient.medicalAdmission?.consultationType || 'Consulta',
+    generalCondition: patient.medicalAdmission?.generalCondition === 'Bueno'
+      ? 'Estable'
+      : (patient.medicalAdmission?.generalCondition || 'Estable'),
     vaccinationStatus: patient.medicalAdmission?.vaccinationStatus || 'Al día',
     lastVaccinationDate: patient.medicalAdmission?.lastVaccinationDate || '',
     dewormingStatus: patient.medicalAdmission?.dewormingStatus || 'Al día',
@@ -138,11 +143,14 @@ export default function ModalEditarPaciente({ patient, onClose, onSave, currentU
         riskFactors: {
           ...patient.riskFactors,
           habitat: formData.habitat,
+          housingArea: formData.housingArea,
           coastalRescue: Boolean(patient.riskFactors?.coastalRescue),
           coastalRescueLocation: patient.riskFactors?.coastalRescueLocation || '',
         },
         medicalAdmission: {
           ...patient.medicalAdmission,
+          consultationType: formData.consultationType,
+          generalCondition: formData.generalCondition,
           vaccinationStatus: formData.vaccinationStatus,
           lastVaccinationDate: formData.lastVaccinationDate,
           dewormingStatus: formData.dewormingStatus,
@@ -352,6 +360,57 @@ export default function ModalEditarPaciente({ patient, onClose, onSave, currentU
                     <option value="Interiores">Interiores</option>
                     <option value="Exterior">Exterior</option>
                     <option value="Mixto">Mixto</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Zona de Residencia
+                  </label>
+                  <select
+                    name="housingArea"
+                    value={formData.housingArea}
+                    onChange={handleChange}
+                    className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 bg-white"
+                  >
+                    <option value="">-- Sin especificar --</option>
+                    <option value="Urbana">Urbana</option>
+                    <option value="Rural">Rural</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Tipo de Consulta
+                  </label>
+                  <select
+                    name="consultationType"
+                    value={formData.consultationType}
+                    onChange={handleChange}
+                    className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 bg-white"
+                  >
+                    <option value="Consulta">Consulta general</option>
+                    <option value="Urgencias">Urgencias</option>
+                    <option value="Control">Control / Seguimiento</option>
+                    <option value="Remisión">Remisión / Interconsulta</option>
+                    <option value="Chequeo preventivo">Chequeo preventivo</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Estado General de Ingreso
+                  </label>
+                  <select
+                    name="generalCondition"
+                    value={formData.generalCondition}
+                    onChange={handleChange}
+                    className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 bg-white"
+                  >
+                    <option value="Estable">Estable</option>
+                    <option value="Leve / Decaído">Leve / Decaído</option>
+                    <option value="Reservado">Reservado</option>
+                    <option value="Crítico">Crítico</option>
                   </select>
                 </div>
               </div>

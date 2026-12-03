@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { patientApi } from '../services/patientApi.js';
 import { clinicApi } from '../services/clinicApi.js';
 import BarraLateralAdmin from '../components/BarraLateralAdmin.jsx';
@@ -60,22 +60,37 @@ export default function PortalVeterinarios({ currentUser = null, onLogout = null
     return currentUser?.clinicId || activeClinic?.id || '';
   };
 
+  const [isSyncingStatuses, setIsSyncingStatuses] = useState(false);
+  const syncHandlersRef = useRef(null);
+  const isFirstModuleRender = useRef(true);
+
   useEffect(() => {
     loadPatients();
     loadStats(filters.sedeId);
   }, [filters, activeClinic]);
 
   useEffect(() => {
+    if (isFirstModuleRender.current) {
+      isFirstModuleRender.current = false;
+      return;
+    }
+    if (activeModule === 'pacientes' || activeModule === 'seguimiento') {
+      syncHandlersRef.current?.loadPatients();
+      syncHandlersRef.current?.loadStats(syncHandlersRef.current?.sedeId);
+    }
+  }, [activeModule]);
+
+  useEffect(() => {
     loadInitialStats();
 
-    // Sincronización automática periódica en segundo plano respetando la clínica activa:
+    // Sincronización automática periódica en segundo plano usando refs actuales:
     const doAutoSync = () => {
-      loadPatients();
-      loadStats(filters.sedeId);
+      syncHandlersRef.current?.loadPatients();
+      syncHandlersRef.current?.loadStats(syncHandlersRef.current?.sedeId);
     };
 
     window.addEventListener('focus', doAutoSync);
-    const syncInterval = setInterval(doAutoSync, 45000);
+    const syncInterval = setInterval(doAutoSync, 30000);
 
     return () => {
       window.removeEventListener('focus', doAutoSync);
@@ -149,6 +164,39 @@ export default function PortalVeterinarios({ currentUser = null, onLogout = null
       console.error('Error cargando pacientes:', error);
     }
   };
+
+  const handleManualSyncStatuses = async () => {
+    if (isSyncingStatuses) return;
+    setIsSyncingStatuses(true);
+    try {
+      await patientApi.syncKea();
+      await Promise.all([loadPatients(), loadStats(filters.sedeId)]);
+    } catch (err) {
+      console.error('Error sincronizando estados con Kea:', err);
+    } finally {
+      setIsSyncingStatuses(false);
+    }
+  };
+
+  syncHandlersRef.current = {
+    loadPatients,
+    loadStats,
+    sedeId: filters.sedeId,
+  };
+
+  useEffect(() => {
+    if (!selectedPatient?.id) return;
+    const updated = patients.find((p) => p.id === selectedPatient.id);
+    if (
+      updated &&
+      (updated.status !== selectedPatient.status ||
+        updated.sampleStatus !== selectedPatient.sampleStatus ||
+        updated.activeExamOrder?.keaEstado !== selectedPatient.activeExamOrder?.keaEstado ||
+        updated.activeExamOrder?.currentStep !== selectedPatient.activeExamOrder?.currentStep)
+    ) {
+      setSelectedPatient(updated);
+    }
+  }, [patients]);
 
   const handleFilterChange = (key, value) => {
     setFilters((prev) => ({
@@ -226,8 +274,7 @@ export default function PortalVeterinarios({ currentUser = null, onLogout = null
       const updated = await patientApi.updatePatient(id, updatedData);
       showToast(`Ficha de ${updated.name} actualizada correctamente.`);
       setSelectedPatient(updated);
-      await loadPatients();
-      await loadInitialStats();
+      await Promise.all([loadPatients(), loadStats(filters.sedeId)]);
     } catch (err) {
       showAestheticAlert({ title: 'Error al Actualizar Paciente', message: err.message || 'Error al actualizar paciente', type: 'danger' });
       throw err;
@@ -248,9 +295,19 @@ export default function PortalVeterinarios({ currentUser = null, onLogout = null
           currentUser?.nombre ||
           'Dr. Alejandro Morales';
 
+      const vetList = Array.isArray(activeClinic?.veterinariosAsociados) ? activeClinic.veterinariosAsociados : [];
+      const matchedVet = vetList.find(
+        (v) => v?.nombre && resolvedDoctor && v.nombre.trim().toLowerCase() === resolvedDoctor.trim().toLowerCase()
+      );
+      const resolvedVetCode = examData.vetCode ||
+        (currentUser?.isVeterinarioAsociado ? currentUser.vetTarjetaProfesional : '') ||
+        matchedVet?.tarjetaProfesional ||
+        '';
+
       const enrichedExamData = {
         ...examData,
         requestedBy: resolvedDoctor,
+        vetCode: resolvedVetCode || examData.vetCode || '',
         clinicNit: activeNit,
         clinicId: activeId,
         clinicName: activeClinic?.nombreVeterinaria || activeClinic?.nombreMedico || currentUser?.nombre || '',
@@ -394,6 +451,7 @@ export default function PortalVeterinarios({ currentUser = null, onLogout = null
             <ModuloNuevoExamen
               patient={examModulePatient}
               currentUser={currentUser}
+              activeClinic={activeClinic}
               initialExamType={examModuleType}
               initialRequestCategory={examModuleCategory}
               initialClinicalExam={examModuleInitialExam}
@@ -412,6 +470,8 @@ export default function PortalVeterinarios({ currentUser = null, onLogout = null
               patients={patients}
               onNavigateToNewExam={() => handleOpenExamModule(null, 'nuevo')}
               onSelectPatient={(p) => setSelectedPatient(p)}
+              onRefreshStatuses={handleManualSyncStatuses}
+              isRefreshingStatuses={isSyncingStatuses}
             />
           )}
 

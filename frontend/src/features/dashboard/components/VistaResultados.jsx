@@ -100,7 +100,49 @@ export default function VistaResultados({
     return 'qpcr';
   };
 
-  // Consolidar todos los exámenes de todas las categorías en pacientes
+  const isExamResultIssued = (exam) => {
+    if (!exam) return false;
+    const raw = String(exam.status || '').trim().toLowerCase();
+    if (!raw) return false;
+    return (
+      raw.includes('emitid') ||
+      raw.includes('enviad') ||
+      raw.includes('complet') ||
+      raw.includes('finaliz')
+    );
+  };
+
+  const getResultTimestamp = (item) => {
+    const solMatch = String(item?.rawId || item?.id || '').match(
+      /^SOL-(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2})/
+    );
+    if (solMatch) {
+      const d = new Date(
+        Number(solMatch[1]),
+        Number(solMatch[2]) - 1,
+        Number(solMatch[3]),
+        Number(solMatch[4]),
+        Number(solMatch[5]),
+        Number(solMatch[6])
+      );
+      if (!isNaN(d.getTime())) return d.getTime();
+    }
+    const raw = String(item?.receivedAt || item?.requestedAt || '').trim();
+    const matchDmy = raw.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})(?:[^\d]*(\d{1,2}):(\d{2})(?:\s*(am|pm))?)?/i);
+    if (matchDmy) {
+      let hour = matchDmy[4] ? parseInt(matchDmy[4], 10) : 0;
+      const min = matchDmy[5] ? parseInt(matchDmy[5], 10) : 0;
+      const ampm = matchDmy[6]?.toLowerCase();
+      if (ampm === 'pm' && hour < 12) hour += 12;
+      if (ampm === 'am' && hour === 12) hour = 0;
+      const d = new Date(parseInt(matchDmy[3], 10), parseInt(matchDmy[2], 10) - 1, parseInt(matchDmy[1], 10), hour, min);
+      if (!isNaN(d.getTime())) return d.getTime();
+    }
+    const parsed = Date.parse(raw);
+    return isNaN(parsed) ? 0 : parsed;
+  };
+
+  // Consolidar todos los exámenes emitidos de todas las categorías en pacientes
   const allResults = useMemo(() => {
     const list = [];
     const seenIds = new Set();
@@ -120,10 +162,20 @@ export default function VistaResultados({
         return 'Dr. Alejandro Morales';
       };
 
-      // 1. Exámenes en historial qpcrExams (o genéricos)
+      // 1. Exámenes en historial qpcrExams (solo si el resultado ya fue emitido)
       if (patient.qpcrExams && Array.isArray(patient.qpcrExams)) {
         patient.qpcrExams.forEach((exam) => {
           let examId = exam.id || exam.examCode || `ORD-HIST-${patient.id}-${Math.random().toString(36).slice(2, 6)}`;
+          const activeOrder = patient.activeExamOrder;
+          const activeIsIssued = Boolean(
+            activeOrder &&
+              !activeOrder.isCancelled &&
+              (activeOrder.id === examId || activeOrder.solicitudCodigo === examId) &&
+              (activeOrder.currentStep >= Math.max((activeOrder.steps?.length || 5) - 1, 4) ||
+                activeOrder.keaVisibleStatus === 'Resultado enviado' ||
+                patient.sampleStatus === 'Resultado enviado')
+          );
+          if (!isExamResultIssued(exam) && !activeIsIssued) return;
           if (seenIds.has(examId)) return;
           seenIds.add(examId);
 
@@ -173,10 +225,11 @@ export default function VistaResultados({
         });
       }
 
-      // 2. Exámenes clínicos específicos en historial si los hubiere
+      // 2. Exámenes clínicos específicos emitidos en historial
       const clinicalHist = patient.clinicalExams || patient.clinicalOrders;
       if (clinicalHist && Array.isArray(clinicalHist)) {
         clinicalHist.forEach((exam) => {
+          if (!isExamResultIssued(exam)) return;
           const examId = exam.id || exam.orderId || `CLN-${patient.id}-${Math.random().toString(36).slice(2, 6)}`;
           if (seenIds.has(examId)) return;
           seenIds.add(examId);
@@ -203,10 +256,11 @@ export default function VistaResultados({
         });
       }
 
-      // 3. Exámenes de microbiota específicos en historial si los hubiere
+      // 3. Exámenes de microbiota específicos emitidos en historial
       const microHist = patient.microbiotaOrders || patient.microbiotaExams;
       if (microHist && Array.isArray(microHist)) {
         microHist.forEach((exam) => {
+          if (!isExamResultIssued(exam)) return;
           const examId = exam.id || exam.orderId || `MIC-${patient.id}-${Math.random().toString(36).slice(2, 6)}`;
           if (seenIds.has(examId)) return;
           seenIds.add(examId);
@@ -235,7 +289,14 @@ export default function VistaResultados({
       }
 
       // 4. Orden activa si ya fue emitida o enviada
-      if (patient.activeExamOrder && (patient.activeExamOrder.currentStep >= 3 || patient.sampleStatus === 'Resultado enviado')) {
+      const activeOrderLastIdx = Math.max((patient.activeExamOrder?.steps?.length || 5) - 1, 4);
+      if (
+        patient.activeExamOrder &&
+        !patient.activeExamOrder.isCancelled &&
+        (patient.activeExamOrder.currentStep >= activeOrderLastIdx ||
+          patient.activeExamOrder.keaVisibleStatus === 'Resultado enviado' ||
+          patient.sampleStatus === 'Resultado enviado')
+      ) {
         const order = patient.activeExamOrder;
         if (!seenIds.has(order.id)) {
           seenIds.add(order.id);
@@ -294,6 +355,7 @@ export default function VistaResultados({
       }
     });
 
+    list.sort((a, b) => getResultTimestamp(b) - getResultTimestamp(a));
     return list;
   }, [patients, loggedInDoctorName]);
 

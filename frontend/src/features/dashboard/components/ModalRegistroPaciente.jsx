@@ -116,6 +116,14 @@ export default function ModalRegistroPaciente({
     birthDate: '',
     weight: '',
     isSterilized: null, // true | false | null
+    vaccinationStatus: '', // 'Al día' | 'Incompleto' | 'Desconocido'
+    lastVaccinationDate: '',
+    dewormingStatus: '', // 'Al día' | 'Incompleto' | 'Desconocido'
+    lastDewormingDate: '',
+    consultationType: '', // 'Consulta' | 'Urgencias' | 'Control' | 'Remisión' | 'Chequeo preventivo'
+    generalCondition: '', // 'Estable' | 'Leve / Decaído' | 'Reservado' | 'Crítico'
+    habitat: '', // 'Interiores' | 'Exterior' | 'Mixto'
+    housingArea: '', // 'Urbana' | 'Rural'
     hasAllergies: false,
     allergies: '',
     hasMicrochip: false,
@@ -343,9 +351,9 @@ export default function ModalRegistroPaciente({
     // Enfoque visual suave y scroll hacia el campo requerido (sin popups invasivos)
     if (fieldName) {
       setTimeout(() => {
-        const el = document.querySelector(`[name="${fieldName}"]`);
+        const el = document.querySelector(`[name="${fieldName}"]`) || document.querySelector(`[data-field="${fieldName}"]`);
         if (el) {
-          el.focus();
+          if (typeof el.focus === 'function') el.focus();
           el.scrollIntoView({ behavior: 'smooth', block: 'center' });
         }
       }, 100);
@@ -422,6 +430,62 @@ export default function ModalRegistroPaciente({
       return false;
     }
 
+    if (!formData.vaccinationStatus) {
+      triggerAlert('Por favor seleccione el esquema de vacunación del paciente.', 'vaccinationStatus');
+      return false;
+    }
+
+    if (
+      (formData.vaccinationStatus === 'Al día' || formData.vaccinationStatus === 'Incompleto') &&
+      !formData.lastVaccinationDate
+    ) {
+      triggerAlert('Por favor ingrese la fecha del esquema de vacunación.', 'lastVaccinationDate');
+      return false;
+    }
+
+    if (formData.lastVaccinationDate && formData.lastVaccinationDate > today) {
+      triggerAlert('La fecha del esquema de vacunación no puede ser una fecha futura.', 'lastVaccinationDate');
+      return false;
+    }
+
+    if (!formData.dewormingStatus) {
+      triggerAlert('Por favor seleccione el estado de desparasitación interna del paciente.', 'dewormingStatus');
+      return false;
+    }
+
+    if (
+      (formData.dewormingStatus === 'Al día' || formData.dewormingStatus === 'Incompleto') &&
+      !formData.lastDewormingDate
+    ) {
+      triggerAlert('Por favor ingrese la fecha de desparasitación interna.', 'lastDewormingDate');
+      return false;
+    }
+
+    if (formData.lastDewormingDate && formData.lastDewormingDate > today) {
+      triggerAlert('La fecha de desparasitación interna no puede ser una fecha futura.', 'lastDewormingDate');
+      return false;
+    }
+
+    if (!formData.consultationType) {
+      triggerAlert('Por favor seleccione el tipo de consulta de ingreso.', 'consultationType');
+      return false;
+    }
+
+    if (!formData.generalCondition) {
+      triggerAlert('Por favor seleccione el estado general de ingreso del paciente.', 'generalCondition');
+      return false;
+    }
+
+    if (!formData.habitat) {
+      triggerAlert('Por favor seleccione el hábitat principal del paciente.', 'habitat');
+      return false;
+    }
+
+    if (!formData.housingArea) {
+      triggerAlert('Por favor seleccione la zona de residencia (Urbana o Rural).', 'housingArea');
+      return false;
+    }
+
     if (formData.hasAllergies && !formData.allergies.trim()) {
       triggerAlert('Por favor describa las alergias conocidas del paciente.', 'allergies');
       return false;
@@ -486,6 +550,14 @@ export default function ModalRegistroPaciente({
           ? (formData.weight.trim().toLowerCase().includes('kg') ? formData.weight.trim() : `${formData.weight.trim()} kg`)
           : '',
         isSterilized: formData.isSterilized === null ? false : Boolean(formData.isSterilized),
+        vaccinationStatus: formData.vaccinationStatus,
+        lastVaccinationDate: formData.vaccinationStatus === 'Desconocido' ? '' : formData.lastVaccinationDate,
+        dewormingStatus: formData.dewormingStatus,
+        lastDewormingDate: formData.dewormingStatus === 'Desconocido' ? '' : formData.lastDewormingDate,
+        consultationType: formData.consultationType,
+        generalCondition: formData.generalCondition,
+        habitat: formData.habitat,
+        housingArea: formData.housingArea,
         hasAllergies: Boolean(formData.hasAllergies),
         allergies: formData.hasAllergies ? formData.allergies.trim() : '',
         medicalBackground: formData.medicalBackground.trim(),
@@ -494,12 +566,22 @@ export default function ModalRegistroPaciente({
         hasMicrochip: Boolean(formData.hasMicrochip),
         microchipNumber: formData.hasMicrochip ? formData.microchipNumber.trim() : '',
 
-        // Rescate costero (Historial epidemiológico inmutable)
+        // Hábitat, zona de residencia y rescate costero
         coastalRescue: Boolean(formData.coastalRescue),
         coastalRescueLocation: formData.coastalRescue ? formData.coastalRescueLocation.trim() : '',
         riskFactors: {
+          habitat: formData.habitat,
+          housingArea: formData.housingArea,
           coastalRescue: Boolean(formData.coastalRescue),
           coastalRescueLocation: formData.coastalRescue ? formData.coastalRescueLocation.trim() : '',
+        },
+        medicalAdmission: {
+          consultationType: formData.consultationType,
+          generalCondition: formData.generalCondition,
+          vaccinationStatus: formData.vaccinationStatus,
+          lastVaccinationDate: formData.vaccinationStatus === 'Desconocido' ? '' : formData.lastVaccinationDate,
+          dewormingStatus: formData.dewormingStatus,
+          lastDewormingDate: formData.dewormingStatus === 'Desconocido' ? '' : formData.lastDewormingDate,
         },
 
         // Tutor
@@ -645,9 +727,9 @@ export default function ModalRegistroPaciente({
                     <button
                       type="button"
                       onClick={() => {
-                        const el = document.querySelector(`[name="${formAlert.fieldName}"]`);
+                        const el = document.querySelector(`[name="${formAlert.fieldName}"]`) || document.querySelector(`[data-field="${formAlert.fieldName}"]`);
                         if (el) {
-                          el.focus();
+                          if (typeof el.focus === 'function') el.focus();
                           el.scrollIntoView({ behavior: 'smooth', block: 'center' });
                         }
                       }}
@@ -1305,6 +1387,322 @@ export default function ModalRegistroPaciente({
                 </div>
               </div>
 
+              {/* Esquema de Vacunación y Desparasitación Interna (Obligatorios) */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {/* Esquema de Vacunación */}
+                <div
+                  data-field="vaccinationStatus"
+                  tabIndex={-1}
+                  className={`p-4 rounded-2xl space-y-3 border transition-all ${
+                    formAlert?.fieldName === 'vaccinationStatus' || formAlert?.fieldName === 'lastVaccinationDate'
+                      ? 'border-rose-500 ring-2 ring-rose-300 bg-rose-50/30'
+                      : 'bg-slate-50 border-slate-200'
+                  }`}
+                >
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700">
+                      💉 Esquema de vacunación <span className="text-rose-500">*</span>
+                    </label>
+                    <span className="text-[10px] text-slate-400 block">
+                      Seleccione el estado actual de inmunización del paciente
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2">
+                    {['Al día', 'Incompleto', 'Desconocido'].map((opt) => {
+                      const isSel = formData.vaccinationStatus === opt;
+                      return (
+                        <button
+                          key={opt}
+                          type="button"
+                          onClick={() => {
+                            if (formAlert?.fieldName === 'vaccinationStatus' || (opt === 'Desconocido' && formAlert?.fieldName === 'lastVaccinationDate')) {
+                              setFormAlert(null);
+                            }
+                            setFormData((prev) => ({
+                              ...prev,
+                              vaccinationStatus: opt,
+                              lastVaccinationDate: opt === 'Desconocido' ? '' : prev.lastVaccinationDate,
+                            }));
+                          }}
+                          className={`py-2 px-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                            isSel
+                              ? opt === 'Al día'
+                                ? 'bg-emerald-600 text-white shadow-xs'
+                                : opt === 'Incompleto'
+                                ? 'bg-amber-600 text-white shadow-xs'
+                                : 'bg-slate-700 text-white shadow-xs'
+                              : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-100'
+                          }`}
+                        >
+                          {opt}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {(formData.vaccinationStatus === 'Al día' || formData.vaccinationStatus === 'Incompleto') && (
+                    <div className="pt-2 border-t border-slate-200 animate-in fade-in duration-150">
+                      <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                        📅 Fecha de última vacunación <span className="text-rose-500">*</span>
+                      </label>
+                      <input
+                        type="date"
+                        name="lastVaccinationDate"
+                        value={formData.lastVaccinationDate}
+                        onChange={handleChange}
+                        max={new Date().toISOString().split('T')[0]}
+                        required
+                        className={`w-full px-3 py-2 bg-white border rounded-xl text-xs font-semibold text-slate-800 focus:ring-2 focus:ring-[#6F2BCC] focus:outline-none cursor-pointer ${
+                          formAlert?.fieldName === 'lastVaccinationDate'
+                            ? 'border-rose-500 ring-2 ring-rose-300 bg-rose-50/20'
+                            : 'border-slate-200'
+                        }`}
+                      />
+                    </div>
+                  )}
+                </div>
+
+                {/* Desparasitación Interna */}
+                <div
+                  data-field="dewormingStatus"
+                  tabIndex={-1}
+                  className={`p-4 rounded-2xl space-y-3 border transition-all ${
+                    formAlert?.fieldName === 'dewormingStatus' || formAlert?.fieldName === 'lastDewormingDate'
+                      ? 'border-rose-500 ring-2 ring-rose-300 bg-rose-50/30'
+                      : 'bg-slate-50 border-slate-200'
+                  }`}
+                >
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700">
+                      🪱 Desparasitación interna <span className="text-rose-500">*</span>
+                    </label>
+                    <span className="text-[10px] text-slate-400 block">
+                      Seleccione el estado actual de desparasitación interna
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2">
+                    {['Al día', 'Incompleto', 'Desconocido'].map((opt) => {
+                      const isSel = formData.dewormingStatus === opt;
+                      return (
+                        <button
+                          key={opt}
+                          type="button"
+                          onClick={() => {
+                            if (formAlert?.fieldName === 'dewormingStatus' || (opt === 'Desconocido' && formAlert?.fieldName === 'lastDewormingDate')) {
+                              setFormAlert(null);
+                            }
+                            setFormData((prev) => ({
+                              ...prev,
+                              dewormingStatus: opt,
+                              lastDewormingDate: opt === 'Desconocido' ? '' : prev.lastDewormingDate,
+                            }));
+                          }}
+                          className={`py-2 px-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                            isSel
+                              ? opt === 'Al día'
+                                ? 'bg-emerald-600 text-white shadow-xs'
+                                : opt === 'Incompleto'
+                                ? 'bg-amber-600 text-white shadow-xs'
+                                : 'bg-slate-700 text-white shadow-xs'
+                              : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-100'
+                          }`}
+                        >
+                          {opt}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {(formData.dewormingStatus === 'Al día' || formData.dewormingStatus === 'Incompleto') && (
+                    <div className="pt-2 border-t border-slate-200 animate-in fade-in duration-150">
+                      <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                        📅 Fecha de última desparasitación interna <span className="text-rose-500">*</span>
+                      </label>
+                      <input
+                        type="date"
+                        name="lastDewormingDate"
+                        value={formData.lastDewormingDate}
+                        onChange={handleChange}
+                        max={new Date().toISOString().split('T')[0]}
+                        required
+                        className={`w-full px-3 py-2 bg-white border rounded-xl text-xs font-semibold text-slate-800 focus:ring-2 focus:ring-[#6F2BCC] focus:outline-none cursor-pointer ${
+                          formAlert?.fieldName === 'lastDewormingDate'
+                            ? 'border-rose-500 ring-2 ring-rose-300 bg-rose-50/20'
+                            : 'border-slate-200'
+                        }`}
+                      />
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Admisión Clínica: Tipo de Consulta y Estado General de Ingreso */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div
+                  data-field="consultationType"
+                  tabIndex={-1}
+                  className={`p-4 rounded-2xl space-y-2.5 border transition-all ${
+                    formAlert?.fieldName === 'consultationType'
+                      ? 'border-rose-500 ring-2 ring-rose-300 bg-rose-50/30'
+                      : 'bg-slate-50 border-slate-200'
+                  }`}
+                >
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700">
+                      🩺 Tipo de consulta <span className="text-rose-500">*</span>
+                    </label>
+                    <span className="text-[10px] text-slate-400 block">
+                      Motivo o modalidad de ingreso clínico del paciente
+                    </span>
+                  </div>
+                  <select
+                    name="consultationType"
+                    value={formData.consultationType}
+                    onChange={handleChange}
+                    className={`w-full px-3 py-2.5 bg-white border rounded-xl text-xs font-semibold text-slate-800 focus:ring-2 focus:ring-[#6F2BCC] focus:outline-none cursor-pointer ${
+                      formAlert?.fieldName === 'consultationType' ? 'border-rose-500' : 'border-slate-200'
+                    }`}
+                  >
+                    <option value="">-- Seleccione tipo de consulta --</option>
+                    <option value="Consulta">Consulta general</option>
+                    <option value="Urgencias">Urgencias</option>
+                    <option value="Control">Control / Seguimiento</option>
+                    <option value="Remisión">Remisión / Interconsulta</option>
+                    <option value="Chequeo preventivo">Chequeo preventivo</option>
+                  </select>
+                </div>
+
+                <div
+                  data-field="generalCondition"
+                  tabIndex={-1}
+                  className={`p-4 rounded-2xl space-y-2.5 border transition-all ${
+                    formAlert?.fieldName === 'generalCondition'
+                      ? 'border-rose-500 ring-2 ring-rose-300 bg-rose-50/30'
+                      : 'bg-slate-50 border-slate-200'
+                  }`}
+                >
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700">
+                      ❤️‍🩹 Estado general de ingreso <span className="text-rose-500">*</span>
+                    </label>
+                    <span className="text-[10px] text-slate-400 block">
+                      Condición clínica general observada al momento del ingreso
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    {['Estable', 'Leve / Decaído', 'Reservado', 'Crítico'].map((cond) => {
+                      const isSel = formData.generalCondition === cond;
+                      return (
+                        <button
+                          key={cond}
+                          type="button"
+                          onClick={() => {
+                            if (formAlert?.fieldName === 'generalCondition') setFormAlert(null);
+                            setFormData((prev) => ({ ...prev, generalCondition: cond }));
+                          }}
+                          className={`py-2 px-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                            isSel
+                              ? cond === 'Estable'
+                                ? 'bg-emerald-600 text-white shadow-xs'
+                                : cond === 'Leve / Decaído'
+                                ? 'bg-amber-600 text-white shadow-xs'
+                                : cond === 'Reservado'
+                                ? 'bg-orange-600 text-white shadow-xs'
+                                : 'bg-rose-600 text-white shadow-xs'
+                              : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-100'
+                          }`}
+                        >
+                          {cond}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+
+              {/* Entorno del Paciente: Hábitat y Zona de Residencia */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div
+                  data-field="habitat"
+                  tabIndex={-1}
+                  className={`p-4 rounded-2xl space-y-2.5 border transition-all ${
+                    formAlert?.fieldName === 'habitat'
+                      ? 'border-rose-500 ring-2 ring-rose-300 bg-rose-50/30'
+                      : 'bg-slate-50 border-slate-200'
+                  }`}
+                >
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700">
+                      🏡 Hábitat del paciente <span className="text-rose-500">*</span>
+                    </label>
+                    <span className="text-[10px] text-slate-400 block">
+                      Permanencia habitual en interiores o exteriores
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-3 gap-2">
+                    {['Interiores', 'Exterior', 'Mixto'].map((hab) => (
+                      <button
+                        key={hab}
+                        type="button"
+                        onClick={() => {
+                          if (formAlert?.fieldName === 'habitat') setFormAlert(null);
+                          setFormData((prev) => ({ ...prev, habitat: hab }));
+                        }}
+                        className={`py-2 px-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1 ${
+                          formData.habitat === hab
+                            ? 'bg-[#6F2BCC] text-white shadow-xs'
+                            : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-100'
+                        }`}
+                      >
+                        <span>{hab === 'Interiores' ? '🏠' : hab === 'Exterior' ? '🌳' : '🏡'}</span>
+                        <span>{hab}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div
+                  data-field="housingArea"
+                  tabIndex={-1}
+                  className={`p-4 rounded-2xl space-y-2.5 border transition-all ${
+                    formAlert?.fieldName === 'housingArea'
+                      ? 'border-rose-500 ring-2 ring-rose-300 bg-rose-50/30'
+                      : 'bg-slate-50 border-slate-200'
+                  }`}
+                >
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700">
+                      📍 Zona de residencia <span className="text-rose-500">*</span>
+                    </label>
+                    <span className="text-[10px] text-slate-400 block">
+                      Entorno geográfico de vivienda habitual del paciente
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    {['Urbana', 'Rural'].map((area) => (
+                      <button
+                        key={area}
+                        type="button"
+                        onClick={() => {
+                          if (formAlert?.fieldName === 'housingArea') setFormAlert(null);
+                          setFormData((prev) => ({ ...prev, housingArea: area }));
+                        }}
+                        className={`py-2 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
+                          formData.housingArea === area
+                            ? 'bg-teal-700 text-white shadow-xs'
+                            : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-100'
+                        }`}
+                      >
+                        <span>{area === 'Urbana' ? '🏙️' : '🌾'}</span>
+                        <span>{area === 'Urbana' ? 'Urbana' : 'Rural'}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
               {/* Microchip */}
               <div className="p-4 bg-slate-50 border border-slate-200 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="flex items-center gap-2">
@@ -1521,6 +1919,36 @@ export default function ModalRegistroPaciente({
                     </strong>
                   </div>
                   <div>
+                    <span className="text-slate-400 block text-[11px]">Esquema de vacunación</span>
+                    <strong className={
+                      formData.vaccinationStatus === 'Al día'
+                        ? 'text-emerald-700'
+                        : formData.vaccinationStatus === 'Incompleto'
+                        ? 'text-amber-700'
+                        : 'text-slate-700'
+                    }>
+                      {formData.vaccinationStatus || 'Sin definir'}
+                      {(formData.vaccinationStatus === 'Al día' || formData.vaccinationStatus === 'Incompleto') && formData.lastVaccinationDate
+                        ? ` (${formData.lastVaccinationDate})`
+                        : ''}
+                    </strong>
+                  </div>
+                  <div>
+                    <span className="text-slate-400 block text-[11px]">Desparasitación interna</span>
+                    <strong className={
+                      formData.dewormingStatus === 'Al día'
+                        ? 'text-emerald-700'
+                        : formData.dewormingStatus === 'Incompleto'
+                        ? 'text-amber-700'
+                        : 'text-slate-700'
+                    }>
+                      {formData.dewormingStatus || 'Sin definir'}
+                      {(formData.dewormingStatus === 'Al día' || formData.dewormingStatus === 'Incompleto') && formData.lastDewormingDate
+                        ? ` (${formData.lastDewormingDate})`
+                        : ''}
+                    </strong>
+                  </div>
+                  <div>
                     <span className="text-slate-400 block text-[11px]">Alergias</span>
                     <strong className={formData.hasAllergies ? 'text-amber-800' : 'text-slate-700'}>
                       {formData.hasAllergies ? formData.allergies : 'Ninguna conocida'}
@@ -1538,6 +1966,20 @@ export default function ModalRegistroPaciente({
                     <span className="text-slate-400 block text-[11px]">Rescate costero</span>
                     <strong className={formData.coastalRescue ? 'text-[#6F2BCC]' : 'text-slate-800'}>
                       {formData.coastalRescue ? `Sí (${formData.coastalRescueLocation || 'Zona costera'})` : 'No'}
+                    </strong>
+                  </div>
+                  <div>
+                    <span className="text-slate-400 block text-[11px]">Tipo de consulta</span>
+                    <strong className="text-slate-800">{formData.consultationType || 'No especificado'}</strong>
+                  </div>
+                  <div>
+                    <span className="text-slate-400 block text-[11px]">Estado general de ingreso</span>
+                    <strong className="text-slate-800">{formData.generalCondition || 'No especificado'}</strong>
+                  </div>
+                  <div>
+                    <span className="text-slate-400 block text-[11px]">Hábitat / Zona residencia</span>
+                    <strong className="text-slate-800">
+                      {formData.habitat || '—'} · {formData.housingArea || '—'}
                     </strong>
                   </div>
                   <div>

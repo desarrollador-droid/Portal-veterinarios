@@ -5,39 +5,89 @@ export default function VistaSeguimientoOrdenes({
   patients = [],
   onNavigateToNewExam,
   onSelectPatient,
+  onRefreshStatuses,
+  isRefreshingStatuses = false,
 }) {
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('all'); // 'all', '0', '1', '2', '3', '4'
   const [datePreset, setDatePreset] = useState('all'); // 'all', 'today', '7days', '30days', 'custom'
   const [dateFilter, setDateFilter] = useState(''); // 'YYYY-MM-DD'
 
-  // Helper para parsear fechas de órdenes en diversos formatos
-  const parseOrderDate = (dateStr) => {
-    if (!dateStr || typeof dateStr !== 'string') return null;
-    const trimmed = dateStr.trim();
-    if (trimmed.toLowerCase() === 'hoy' || trimmed.toLowerCase() === 'reciente') {
-      return new Date();
-    }
-    // Formato ISO o YYYY-MM-DD
-    if (/^\d{4}-\d{2}-\d{2}/.test(trimmed)) {
-      const d = new Date(trimmed);
-      return isNaN(d.getTime()) ? null : d;
-    }
-    // Formato DD/MM/YYYY o DD-MM-YYYY
-    const parts = trimmed.split(/[/.-]/);
-    if (parts.length >= 3) {
-      if (parts[0].length === 4) {
-        const d = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
-        return isNaN(d.getTime()) ? null : d;
+  // Helper para parsear fechas y horas de órdenes en diversos formatos (incluyendo código SOL-YYYYMMDD-HHMMSS)
+  const parseOrderDate = (dateStr, orderId = '') => {
+    const solMatch = String(orderId || '').match(/^SOL-(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2})/);
+    if (dateStr && typeof dateStr === 'string') {
+      const trimmed = dateStr.trim();
+      const lower = trimmed.toLowerCase();
+      if (lower === 'hoy' || lower === 'reciente' || lower.startsWith('hoy -')) {
+        if (solMatch) {
+          const d = new Date(
+            Number(solMatch[1]),
+            Number(solMatch[2]) - 1,
+            Number(solMatch[3]),
+            Number(solMatch[4]),
+            Number(solMatch[5]),
+            Number(solMatch[6])
+          );
+          if (!isNaN(d.getTime())) return d;
+        }
+        return new Date();
       }
-      const day = parseInt(parts[0], 10);
-      const month = parseInt(parts[1], 10) - 1;
-      const year = parseInt(parts[2], 10);
-      const d = new Date(year, month, day);
-      return isNaN(d.getTime()) ? null : d;
+      // Formato ISO o YYYY-MM-DD (con hora opcional)
+      if (/^\d{4}-\d{2}-\d{2}/.test(trimmed)) {
+        const d = new Date(trimmed);
+        if (!isNaN(d.getTime())) return d;
+      }
+      // Formato DD/MM/YYYY [ - HH:MM [AM/PM]]
+      const matchDmy = trimmed.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})(?:[^\d]*(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(am|pm)?)?/i);
+      if (matchDmy) {
+        const day = parseInt(matchDmy[1], 10);
+        const month = parseInt(matchDmy[2], 10) - 1;
+        const year = parseInt(matchDmy[3], 10);
+        let hour = matchDmy[4] ? parseInt(matchDmy[4], 10) : 0;
+        const minute = matchDmy[5] ? parseInt(matchDmy[5], 10) : 0;
+        const second = matchDmy[6] ? parseInt(matchDmy[6], 10) : 0;
+        const ampm = matchDmy[7]?.toLowerCase();
+        if (ampm === 'pm' && hour < 12) hour += 12;
+        if (ampm === 'am' && hour === 12) hour = 0;
+        const d = new Date(year, month, day, hour, minute, second);
+        if (!isNaN(d.getTime())) return d;
+      }
+      const d = new Date(trimmed);
+      if (!isNaN(d.getTime())) return d;
     }
-    const d = new Date(trimmed);
-    return isNaN(d.getTime()) ? null : d;
+    if (solMatch) {
+      const d = new Date(
+        Number(solMatch[1]),
+        Number(solMatch[2]) - 1,
+        Number(solMatch[3]),
+        Number(solMatch[4]),
+        Number(solMatch[5]),
+        Number(solMatch[6])
+      );
+      if (!isNaN(d.getTime())) return d;
+    }
+    return null;
+  };
+
+  const getOrderTimestamp = (order) => {
+    if (!order) return 0;
+    const solMatch = String(order.solicitudCodigo || order.id || order.examCode || '').match(
+      /^SOL-(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2})/
+    );
+    if (solMatch) {
+      const d = new Date(
+        Number(solMatch[1]),
+        Number(solMatch[2]) - 1,
+        Number(solMatch[3]),
+        Number(solMatch[4]),
+        Number(solMatch[5]),
+        Number(solMatch[6])
+      );
+      if (!isNaN(d.getTime())) return d.getTime();
+    }
+    const parsed = parseOrderDate(order.requestedAt || order.date || order.steps?.[0]?.date, order.id);
+    return parsed ? parsed.getTime() : 0;
   };
 
   // Extraer todas las órdenes activas y procesadas de los pacientes
@@ -51,10 +101,26 @@ export default function VistaSeguimientoOrdenes({
           isRecent: true,
         });
       }
+      const resolveHistoricalStep = (rawStatus) => {
+        const s = String(rawStatus || '').trim().toLowerCase();
+        if (s.includes('cancel')) return { step: 0, isCancelled: true, visible: 'Cancelada' };
+        if (s.includes('emitido') || s.includes('enviado') || s.includes('complet')) {
+          return { step: 3, isCancelled: false, visible: 'Resultado enviado' };
+        }
+        if (s.includes('análisis') || s.includes('analisis') || s.includes('proceso')) {
+          return { step: 2, isCancelled: false, visible: 'En análisis qPCR' };
+        }
+        if (s.includes('parcial')) return { step: 1, isCancelled: false, visible: 'Parcial' };
+        if (s.includes('recib')) return { step: 1, isCancelled: false, visible: 'Muestra recibida' };
+        return { step: 0, isCancelled: false, visible: rawStatus || 'Solicitud creada' };
+      };
+
       if (patient.qpcrExams && Array.isArray(patient.qpcrExams)) {
         patient.qpcrExams.forEach((exam) => {
           // Si no es la misma orden activa
           if (!patient.activeExamOrder || patient.activeExamOrder.id !== exam.id) {
+            const st = resolveHistoricalStep(exam.status);
+            const isPartial = st.visible.toLowerCase() === 'parcial';
             list.push({
               order: {
                 id: exam.id || exam.examCode || 'ORD-2026-HIST',
@@ -63,13 +129,14 @@ export default function VistaSeguimientoOrdenes({
                 sampleType: exam.sampleType || 'Hisopado / Muestra biológica',
                 priority: 'Normal',
                 requestedAt: exam.requestedAt || exam.date || 'Reciente',
-                currentStep: 4, // Completado
+                currentStep: st.step,
+                isCancelled: st.isCancelled,
+                keaVisibleStatus: st.visible,
                 steps: [
-                  { label: 'Solicitud creada', desc: 'Orden médica generada', date: exam.requestedAt || exam.date, completed: true },
-                  { label: 'Muestra recibida', desc: 'Ingreso a laboratorio', date: 'Completado', completed: true },
-                  { label: 'En análisis qPCR', desc: 'Extracción y amplificación', date: 'Completado', completed: true },
-                  { label: 'Validación médica', desc: 'Revisión patológica', date: 'Completado', completed: true },
-                  { label: 'Resultado enviado', desc: 'Informe emitido a clínica', date: exam.receivedAt || exam.date, completed: true },
+                  { label: 'Solicitud creada', desc: 'Orden médica generada', date: exam.requestedAt || exam.date || 'Reciente', completed: !st.isCancelled && st.step >= 0 },
+                  { label: isPartial ? 'Parcial' : 'Muestra recibida', desc: 'Recepción y código de barras en laboratorio', date: st.step >= 1 ? (exam.receivedAt || 'Completado') : 'Pendiente', completed: !st.isCancelled && st.step >= 1 },
+                  { label: 'En análisis qPCR', desc: 'Extracción de ácidos nucleicos y amplificación', date: st.step >= 2 ? 'En progreso' : 'Pendiente', completed: !st.isCancelled && st.step >= 2 },
+                  { label: 'Resultado enviado', desc: 'Informe emitido a clínica', date: st.step >= 3 ? (exam.receivedAt || exam.date || 'Completado') : 'Pendiente', completed: !st.isCancelled && st.step >= 3 },
                 ],
                 targets: exam.targets || 'Agentes específicos analizados',
               },
@@ -146,6 +213,7 @@ export default function VistaSeguimientoOrdenes({
         });
       }
     });
+    list.sort((a, b) => getOrderTimestamp(b.order) - getOrderTimestamp(a.order));
     return list;
   }, [patients]);
 
@@ -162,16 +230,19 @@ export default function VistaSeguimientoOrdenes({
         if (!matchesTerm) return false;
       }
 
-      // 2. Filtro por estado de la muestra (Paso 0 a 4)
+      // 2. Filtro por estado visible de la muestra
       if (statusFilter !== 'all') {
-        const targetStep = parseInt(statusFilter, 10);
-        const currentStep = typeof order.currentStep === 'number' ? order.currentStep : 4;
-        if (currentStep !== targetStep) return false;
+        const currentStepIdx = typeof order.currentStep === 'number' ? order.currentStep : 0;
+        const stepLabel = order.steps?.[currentStepIdx]?.label || 'Resultado enviado';
+        const effectiveStatus = String(
+          order.isCancelled ? 'Cancelada' : (order.keaVisibleStatus || stepLabel)
+        ).trim().toLowerCase();
+        if (effectiveStatus !== statusFilter.toLowerCase()) return false;
       }
 
       // 3. Filtro por fecha de la orden
       if (datePreset !== 'all' || dateFilter) {
-        const orderDate = parseOrderDate(order.requestedAt || order.date || order.steps?.[0]?.date);
+        const orderDate = parseOrderDate(order.requestedAt || order.date || order.steps?.[0]?.date, order.id);
         if (orderDate) {
           const now = new Date();
 
@@ -214,11 +285,12 @@ export default function VistaSeguimientoOrdenes({
 
   const SAMPLE_STATUS_OPTIONS = [
     { value: 'all', label: 'Todos los estados', icon: '🌐' },
-    { value: '0', label: 'Solicitud creada', icon: '📋' },
-    { value: '1', label: 'Muestra recibida', icon: '📦' },
-    { value: '2', label: 'En análisis qPCR', icon: '🧬' },
-    { value: '3', label: 'Validación médica', icon: '🔬' },
-    { value: '4', label: 'Resultado emitido', icon: '✅' },
+    { value: 'Solicitud creada', label: 'Solicitud creada', icon: '📋' },
+    { value: 'Muestra recibida', label: 'Muestra recibida', icon: '📦' },
+    { value: 'Parcial', label: 'Parcial', icon: '⏳' },
+    { value: 'En análisis qPCR', label: 'En análisis qPCR', icon: '🧬' },
+    { value: 'Resultado enviado', label: 'Resultado enviado', icon: '✅' },
+    { value: 'Cancelada', label: 'Cancelada', icon: '🚫' },
   ];
 
   return (
@@ -240,12 +312,25 @@ export default function VistaSeguimientoOrdenes({
           </p>
         </div>
 
-        <button
-          onClick={onNavigateToNewExam}
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#6F2BCC] hover:bg-[#581ea3] text-white font-bold text-xs shadow-xs transition-all cursor-pointer self-start sm:self-auto"
-        >
-          <span>✨</span> Solicitar nuevo examen
-        </button>
+        <div className="flex flex-wrap items-center gap-2.5 self-start sm:self-auto">
+          {onRefreshStatuses && (
+            <button
+              type="button"
+              onClick={onRefreshStatuses}
+              disabled={isRefreshingStatuses}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs shadow-xs transition-all cursor-pointer disabled:opacity-50"
+            >
+              <span>{isRefreshingStatuses ? '⏳' : '🔄'}</span>
+              {isRefreshingStatuses ? 'Sincronizando...' : 'Actualizar estados'}
+            </button>
+          )}
+          <button
+            onClick={onNavigateToNewExam}
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#6F2BCC] hover:bg-[#581ea3] text-white font-bold text-xs shadow-xs transition-all cursor-pointer"
+          >
+            <span>✨</span> Solicitar nuevo examen
+          </button>
+        </div>
       </div>
 
       {/* Panel Integral de Búsqueda y Filtros de Estado y Fecha con Espaciado Generoso y Elegante */}
