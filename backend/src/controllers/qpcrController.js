@@ -2,7 +2,7 @@ import qpcrService from '../services/qpcrService.js';
 
 export const filterProfiles = async (req, res) => {
   try {
-    const { syndromes, findings, symptoms, species, isAsymptomatic, riskFactors, patient } = req.body || {};
+    const { syndromes, findings, symptoms, species, isAsymptomatic, riskFactors, cuadroHematico, patient } = req.body || {};
     const filtered = await qpcrService.filterProfiles({
       syndromes: syndromes || [],
       findings: findings || [],
@@ -10,6 +10,7 @@ export const filterProfiles = async (req, res) => {
       species: species || 'Canino',
       isAsymptomatic: Boolean(isAsymptomatic),
       riskFactors: riskFactors || {},
+      cuadroHematico: cuadroHematico || null,
       patient: patient || null,
     });
 

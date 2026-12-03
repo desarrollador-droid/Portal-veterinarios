@@ -1416,34 +1416,60 @@ export default function ModalSolicitudExamen({
     const isCat = activePatient?.species?.toLowerCase().includes('felin');
     const isDog = activePatient?.species?.toLowerCase().includes('canin');
 
-    return QPCR_CATALOG.map((profile) => {
-      let speciesMatch = true;
-      if (profile.species === 'Felino' && !isCat) speciesMatch = false;
-      if (profile.species === 'Canino' && !isDog) speciesMatch = false;
+    const scored = QPCR_CATALOG.filter((profile) => {
+      if (profile.species === 'Felino' && !isCat) return false;
+      if (profile.species === 'Canino' && !isDog) return false;
+      return true;
+    }).map((profile) => {
+      const pTypeLow = String(profile.type || '').toLowerCase();
+      const isBroad = pTypeLow.includes('amplio') || pTypeLow.includes('rutina');
+      const matchedSyndromes = (profile.syndromes || []).filter((s) =>
+        selectedSyndromes.some((sel) => matchSyndromeTokens(sel, s))
+      );
 
-      let matchPercentage;
+      let preciseScore;
       if (isAsymptomatic) {
-        matchPercentage = profile.type === 'Amplio' ? 96 : 90;
+        preciseScore = isBroad ? 86 : 64;
+        preciseScore += Math.min(6, (profile.agents?.length || 0) * 0.45);
       } else {
-        const matchedSyndromes = profile.syndromes.filter((s) => selectedSyndromes.includes(s));
         const syndromeRatio = selectedSyndromes.length > 0
           ? matchedSyndromes.length / selectedSyndromes.length
           : 0;
-
-        matchPercentage = Math.round(syndromeRatio * 70);
-        if (matchedSyndromes.length >= 1) matchPercentage += 15;
-        if (speciesMatch) matchPercentage += 10;
-        else matchPercentage -= 30;
+        const precisionRatio = (profile.syndromes?.length || 1) > 0
+          ? matchedSyndromes.length / profile.syndromes.length
+          : 0;
+        preciseScore = 24 + (syndromeRatio * 48) + (precisionRatio * 14);
+        if (matchedSyndromes.length >= 1) preciseScore += 8;
+        else if (selectedSyndromes.length > 0) preciseScore -= 16;
+        if (profile.species !== 'Ambos') preciseScore += 2;
       }
-
-      matchPercentage = Math.min(99, Math.max(50, matchPercentage));
 
       return {
         ...profile,
-        matchPercentage,
-        speciesCompatible: speciesMatch,
+        preciseScore,
+        matchedCount: matchedSyndromes.length,
+        speciesCompatible: true,
       };
-    }).sort((a, b) => b.matchPercentage - a.matchPercentage);
+    });
+
+    const filtered = (!isAsymptomatic && selectedSyndromes.length > 0)
+      ? scored.filter((p) => p.matchedCount > 0)
+      : scored;
+    const pool = filtered.length > 0 ? filtered : scored;
+
+    pool.sort((a, b) => b.preciseScore - a.preciseScore || b.matchedCount - a.matchedCount);
+
+    let lastPct = 100;
+    return pool.map((p, idx) => {
+      let pct = Math.min(98, Math.max(25, Math.round(p.preciseScore)));
+      if (idx > 0 && pct >= lastPct) pct = Math.max(15, lastPct - 1);
+      lastPct = pct;
+      const { preciseScore: _ps, matchedCount: _mc, ...rest } = p;
+      return {
+        ...rest,
+        matchPercentage: pct,
+      };
+    });
   }, [backendProfiles, activePatient, selectedSyndromes, isAsymptomatic]);
 
   // Síndromes disponibles en los perfiles recomendados para este paciente
@@ -1465,7 +1491,13 @@ export default function ModalSolicitudExamen({
   }, [recommendedProfiles]);
 
   const displayedRecommendedProfiles = useMemo(() => {
-    return recommendedProfiles.map((p) => {
+    const filtered = step4SyndromeFilter && step4SyndromeFilter !== 'all'
+      ? recommendedProfiles.filter((p) =>
+          (p.syndromes || []).some((syn) => matchSyndromeTokens(syn, step4SyndromeFilter))
+        )
+      : recommendedProfiles;
+
+    return filtered.map((p) => {
       const fallback = QPCR_CATALOG.find(
         (cat) => cat.id === p.id || cat.code === p.code || normalizeAgentName(cat.title) === normalizeAgentName(p.title)
       );
@@ -1477,7 +1509,7 @@ export default function ModalSolicitudExamen({
         agents: resolvedList,
       };
     });
-  }, [recommendedProfiles]);
+  }, [recommendedProfiles, step4SyndromeFilter]);
 
   // Perfiles actualmente añadidos a la orden
   const selectedProfiles = useMemo(() => {
