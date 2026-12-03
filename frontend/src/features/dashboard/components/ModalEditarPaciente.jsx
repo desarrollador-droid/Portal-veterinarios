@@ -55,7 +55,14 @@ export default function ModalEditarPaciente({ patient, onClose, onSave, currentU
     codigoSedeNit: patient.codigoSedeNit || '#nit-1',
 
     // Admisión clínica, vacunación y desparasitación
-    consultationType: patient.medicalAdmission?.consultationType || 'Consulta',
+    consultationType: (() => {
+      const ct = String(patient.medicalAdmission?.consultationType || '').trim();
+      if (ct === 'Consulta' || ct === 'Urgencias' || ct === 'Control') return ct;
+      const low = ct.toLowerCase();
+      if (low.includes('urgencia')) return 'Urgencias';
+      if (low.includes('control')) return 'Control';
+      return 'Consulta';
+    })(),
     generalCondition: patient.medicalAdmission?.generalCondition === 'Bueno'
       ? 'Estable'
       : (patient.medicalAdmission?.generalCondition || 'Estable'),
@@ -390,10 +397,8 @@ export default function ModalEditarPaciente({ patient, onClose, onSave, currentU
                     className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 bg-white"
                   >
                     <option value="Consulta">Consulta general</option>
-                    <option value="Urgencias">Urgencias</option>
-                    <option value="Control">Control / Seguimiento</option>
-                    <option value="Remisión">Remisión / Interconsulta</option>
-                    <option value="Chequeo preventivo">Chequeo preventivo</option>
+                    <option value="Urgencias">Urgencia</option>
+                    <option value="Control">Control</option>
                   </select>
                 </div>
 

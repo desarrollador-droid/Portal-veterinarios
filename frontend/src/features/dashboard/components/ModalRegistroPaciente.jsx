@@ -120,8 +120,6 @@ export default function ModalRegistroPaciente({
     lastVaccinationDate: '',
     dewormingStatus: '', // 'Al día' | 'Incompleto' | 'Desconocido'
     lastDewormingDate: '',
-    consultationType: '', // 'Consulta' | 'Urgencias' | 'Control' | 'Remisión' | 'Chequeo preventivo'
-    generalCondition: '', // 'Estable' | 'Leve / Decaído' | 'Reservado' | 'Crítico'
     habitat: '', // 'Interiores' | 'Exterior' | 'Mixto'
     housingArea: '', // 'Urbana' | 'Rural'
     hasAllergies: false,
@@ -466,16 +464,6 @@ export default function ModalRegistroPaciente({
       return false;
     }
 
-    if (!formData.consultationType) {
-      triggerAlert('Por favor seleccione el tipo de consulta de ingreso.', 'consultationType');
-      return false;
-    }
-
-    if (!formData.generalCondition) {
-      triggerAlert('Por favor seleccione el estado general de ingreso del paciente.', 'generalCondition');
-      return false;
-    }
-
     if (!formData.habitat) {
       triggerAlert('Por favor seleccione el hábitat principal del paciente.', 'habitat');
       return false;
@@ -554,8 +542,6 @@ export default function ModalRegistroPaciente({
         lastVaccinationDate: formData.vaccinationStatus === 'Desconocido' ? '' : formData.lastVaccinationDate,
         dewormingStatus: formData.dewormingStatus,
         lastDewormingDate: formData.dewormingStatus === 'Desconocido' ? '' : formData.lastDewormingDate,
-        consultationType: formData.consultationType,
-        generalCondition: formData.generalCondition,
         habitat: formData.habitat,
         housingArea: formData.housingArea,
         hasAllergies: Boolean(formData.hasAllergies),
@@ -576,8 +562,6 @@ export default function ModalRegistroPaciente({
           coastalRescueLocation: formData.coastalRescue ? formData.coastalRescueLocation.trim() : '',
         },
         medicalAdmission: {
-          consultationType: formData.consultationType,
-          generalCondition: formData.generalCondition,
           vaccinationStatus: formData.vaccinationStatus,
           lastVaccinationDate: formData.vaccinationStatus === 'Desconocido' ? '' : formData.lastVaccinationDate,
           dewormingStatus: formData.dewormingStatus,
@@ -1538,90 +1522,6 @@ export default function ModalRegistroPaciente({
                 </div>
               </div>
 
-              {/* Admisión Clínica: Tipo de Consulta y Estado General de Ingreso */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div
-                  data-field="consultationType"
-                  tabIndex={-1}
-                  className={`p-4 rounded-2xl space-y-2.5 border transition-all ${
-                    formAlert?.fieldName === 'consultationType'
-                      ? 'border-rose-500 ring-2 ring-rose-300 bg-rose-50/30'
-                      : 'bg-slate-50 border-slate-200'
-                  }`}
-                >
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700">
-                      🩺 Tipo de consulta <span className="text-rose-500">*</span>
-                    </label>
-                    <span className="text-[10px] text-slate-400 block">
-                      Motivo o modalidad de ingreso clínico del paciente
-                    </span>
-                  </div>
-                  <select
-                    name="consultationType"
-                    value={formData.consultationType}
-                    onChange={handleChange}
-                    className={`w-full px-3 py-2.5 bg-white border rounded-xl text-xs font-semibold text-slate-800 focus:ring-2 focus:ring-[#6F2BCC] focus:outline-none cursor-pointer ${
-                      formAlert?.fieldName === 'consultationType' ? 'border-rose-500' : 'border-slate-200'
-                    }`}
-                  >
-                    <option value="">-- Seleccione tipo de consulta --</option>
-                    <option value="Consulta">Consulta general</option>
-                    <option value="Urgencias">Urgencias</option>
-                    <option value="Control">Control / Seguimiento</option>
-                    <option value="Remisión">Remisión / Interconsulta</option>
-                    <option value="Chequeo preventivo">Chequeo preventivo</option>
-                  </select>
-                </div>
-
-                <div
-                  data-field="generalCondition"
-                  tabIndex={-1}
-                  className={`p-4 rounded-2xl space-y-2.5 border transition-all ${
-                    formAlert?.fieldName === 'generalCondition'
-                      ? 'border-rose-500 ring-2 ring-rose-300 bg-rose-50/30'
-                      : 'bg-slate-50 border-slate-200'
-                  }`}
-                >
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700">
-                      ❤️‍🩹 Estado general de ingreso <span className="text-rose-500">*</span>
-                    </label>
-                    <span className="text-[10px] text-slate-400 block">
-                      Condición clínica general observada al momento del ingreso
-                    </span>
-                  </div>
-                  <div className="grid grid-cols-2 gap-2">
-                    {['Estable', 'Leve / Decaído', 'Reservado', 'Crítico'].map((cond) => {
-                      const isSel = formData.generalCondition === cond;
-                      return (
-                        <button
-                          key={cond}
-                          type="button"
-                          onClick={() => {
-                            if (formAlert?.fieldName === 'generalCondition') setFormAlert(null);
-                            setFormData((prev) => ({ ...prev, generalCondition: cond }));
-                          }}
-                          className={`py-2 px-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                            isSel
-                              ? cond === 'Estable'
-                                ? 'bg-emerald-600 text-white shadow-xs'
-                                : cond === 'Leve / Decaído'
-                                ? 'bg-amber-600 text-white shadow-xs'
-                                : cond === 'Reservado'
-                                ? 'bg-orange-600 text-white shadow-xs'
-                                : 'bg-rose-600 text-white shadow-xs'
-                              : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-100'
-                          }`}
-                        >
-                          {cond}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              </div>
-
               {/* Entorno del Paciente: Hábitat y Zona de Residencia */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div
@@ -1967,14 +1867,6 @@ export default function ModalRegistroPaciente({
                     <strong className={formData.coastalRescue ? 'text-[#6F2BCC]' : 'text-slate-800'}>
                       {formData.coastalRescue ? `Sí (${formData.coastalRescueLocation || 'Zona costera'})` : 'No'}
                     </strong>
-                  </div>
-                  <div>
-                    <span className="text-slate-400 block text-[11px]">Tipo de consulta</span>
-                    <strong className="text-slate-800">{formData.consultationType || 'No especificado'}</strong>
-                  </div>
-                  <div>
-                    <span className="text-slate-400 block text-[11px]">Estado general de ingreso</span>
-                    <strong className="text-slate-800">{formData.generalCondition || 'No especificado'}</strong>
                   </div>
                   <div>
                     <span className="text-slate-400 block text-[11px]">Hábitat / Zona residencia</span>

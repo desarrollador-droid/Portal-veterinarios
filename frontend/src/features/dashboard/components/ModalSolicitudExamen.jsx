@@ -703,8 +703,17 @@ export default function ModalSolicitudExamen({
   });
 
   // Tipo de consulta y estado general de ingreso (Paso 1)
+  const normalizeAllowedConsultationType = (val) => {
+    const v = String(val || '').trim();
+    if (v === 'Consulta' || v === 'Urgencias' || v === 'Control') return v;
+    const low = v.toLowerCase();
+    if (low.includes('urgencia')) return 'Urgencias';
+    if (low.includes('control')) return 'Control';
+    if (low.includes('consulta')) return 'Consulta';
+    return '';
+  };
   const [consultationType, setConsultationType] = useState(() => {
-    return initialPatient?.medicalAdmission?.consultationType || '';
+    return normalizeAllowedConsultationType(initialPatient?.medicalAdmission?.consultationType);
   });
   const [generalCondition, setGeneralCondition] = useState(() => {
     const cond = initialPatient?.medicalAdmission?.generalCondition || '';
@@ -1043,7 +1052,7 @@ export default function ModalSolicitudExamen({
       } else {
         setIsAsymptomatic(null);
       }
-      setConsultationType(activePatient.medicalAdmission?.consultationType || '');
+      setConsultationType(normalizeAllowedConsultationType(activePatient.medicalAdmission?.consultationType));
       const rawCond = activePatient.medicalAdmission?.generalCondition || '';
       setGeneralCondition(rawCond === 'Bueno' ? 'Estable' : rawCond);
       setIsClinicalDeclinedConfirmed(false);
@@ -4146,10 +4155,8 @@ export default function ModalSolicitudExamen({
                           >
                             <option value="">-- Seleccione tipo de consulta --</option>
                             <option value="Consulta">Consulta general</option>
-                            <option value="Urgencias">Urgencias</option>
-                            <option value="Control">Control / Seguimiento</option>
-                            <option value="Remisión">Remisión / Interconsulta</option>
-                            <option value="Chequeo preventivo">Chequeo preventivo</option>
+                            <option value="Urgencias">Urgencia</option>
+                            <option value="Control">Control</option>
                           </select>
                         </div>
 
