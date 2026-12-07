@@ -9,7 +9,7 @@ const isLocalhost = typeof window !== 'undefined' &&
 
 const API_BASE_URL = (typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_URL)
   ? `${import.meta.env.VITE_API_URL}/api/clinics`
-  : (isLocalhost ? 'http://localhost:5000/api/clinics' : null);
+  : (isLocalhost ? 'http://localhost:5000/api/clinics' : '/api/clinics'); // en Vercel el backend vive en el mismo dominio
 
 export const KEA_VETERINARIA_URL = 'https://osd.kea.tools/api/v1/databases/VETERINARIA';
 export const KEA_VETERINARIA_TOKEN = 'eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJhdWQiOiIzIiwianRpIjoiZjU1NmE0ZTVmMjEyMDExYTdiMDFlMTg4YzMyNWZlNzEwOTMzMzFmMDE4ZTdjMThlZjUyNjBkZDdlNzdkNGIyN2M2ZjZmNjA0M2I5OTBhODciLCJpYXQiOjE3OTU4MTI3MjcuODgwMzA5LCJuYmYiOjE3OTU4MTI3MjcuODgwMzEzLCJleHAiOjE4MjczNDg3MjcuODczMzM5LCJzdWIiOiI0Iiwic2NvcGVzIjpbImtlYS5kYXRhYmFzZSJdfQ.XzTqOJbQ-Wfp8Sj5XjwhqwiRo-wfyIYM4uJRJDW_z3zqc993fduiKrF8sDi6k8VETi7NkJ-TCVM1UbS1k-CtzdqpwhqbtO7RAaEPtG5cERGwVrlTRZmkb2e4H9qxYkEOGPukb9okHfVdyYeBcRjiRU5gOas52ksdnfe_J2wLIoKvksAXLMo7GbZOjlI20izs8c7tU3or9KSw3_RORWynTaAwQC0JzCPxSGN1tNxgRc9IijUePYTCvo4gAuhVwXoruTL7-u9zsfJ0gpVcAlGilYSPdBomNgvVfWpnzsSODL47RSVsYQPKiEqY_ZvqPQdvs-gsMWdlsh6DBCggdU2__SV8KEllTTeVWRX3_HdMXcFr7Ks4zdCD2euCw-uiEo-Lebdw1vhOR1dSr_8wI7YL9j3vKWSd2hS19ZyFM1-QyrDSucEXevabcfwAhxoUxKEXSbFXtzGUatXI65NcMyTJH9PNeUDN1S0wCIY7Fl-DecWKRVJoiSa7mLbL2_TMG1ANoXD8nAxCzFown2fnWg-L546pmMrpv6jqlvKW6I2xO1zn0Pt6OE58Yy2FoSdRJSPXiYIjp2K-KATVzp68VGSFClwz8cqUcMewqMI949zLQvfS4SekX_YVeQC5UB2AsTo8BuggdnUvHNy4XTlp7H5x4hWOqcqL0iMyme16NG9pspU';

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { clinicApi, VETERINARY_SPECIALTIES } from '../../dashboard/services/clinicApi.js';
-import { showAestheticAlert } from '../../dashboard/components/ModalEstetico.jsx';
+import { showAestheticAlert } from '../../../shared/components/ModalEstetico.jsx';
 
 export default function FormularioRegistroVeterinario({ onBackToLogin }) {
   const [clinics, setClinics] = useState([]);

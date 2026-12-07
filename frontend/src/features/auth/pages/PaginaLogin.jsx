@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import SelectorTema from '../../dashboard/components/SelectorTema.jsx';
+import SelectorTema from '../../../shared/components/SelectorTema.jsx';
 import FormularioRegistroCliente from '../components/FormularioRegistroCliente.jsx';
 import FormularioRegistroVeterinario from '../components/FormularioRegistroVeterinario.jsx';
 import { authService } from '../services/authService.js';

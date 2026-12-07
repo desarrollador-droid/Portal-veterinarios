@@ -8,6 +8,8 @@ export default defineConfig({
     tailwindcss(),
     react(),
   ],
+  // El .env único vive en la raíz del proyecto (Vite solo expone las variables VITE_*)
+  envDir: '..',
   server: {
     port: 5173,
   },

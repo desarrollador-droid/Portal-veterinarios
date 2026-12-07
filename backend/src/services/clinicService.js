@@ -6,7 +6,7 @@ import { keaService } from './keaService.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const DATA_DIR = path.resolve(__dirname, '../data');
+const DATA_DIR = path.resolve(__dirname, '../../data');
 const CLINICS_CACHE_FILE = path.join(DATA_DIR, 'clinics_cache.json');
 
 const saveClinicsToDisk = () => {

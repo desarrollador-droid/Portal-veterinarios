@@ -4,7 +4,7 @@ import { fileURLToPath } from 'url';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const DATA_DIR = path.resolve(__dirname, '../data');
+const DATA_DIR = path.resolve(__dirname, '../../data');
 const PATIENTS_CACHE_FILE = path.join(DATA_DIR, 'patients_cache.json');
 
 export const PATIENT_STATUSES = [

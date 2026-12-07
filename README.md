@@ -1,85 +1,80 @@
-# VetLab - Espacio de Trabajo Limpio (Full-Stack JavaScript)
+# VetLab · Portal de Veterinarios
 
-Espacio de trabajo configurado desde cero con la misma estructura modular que `localweb` para el Frontend y una arquitectura profesional por capas para el Backend.
+Portal para veterinarios y clínicas de On Site Diagnostic (OSD): pacientes, solicitudes de examen (qPCR, clínico, microbiota), resultados y razonamiento clínico. Los datos viven en **Kea Tools** (bases `PACIENTE`, `PERFIL`, `PERFIL_AGENTE`, `AGENTE_FICHA`, etc.).
 
-Ambos entornos trabajan con **JavaScript moderno (ES Modules)** y tienen sus dependencias instaladas y listas para usar.
+- **Frontend**: React 19 + Vite + Tailwind 4 + MUI (se despliega en Vercel).
+- **Backend**: Node + Express (ES Modules), arquitectura por capas. En Vercel se sirve como función serverless (`api/index.mjs`) en el mismo dominio, bajo `/api/*`.
+- **Imágenes**: Cloudinary (cloud `oiaig120`). Imagen que se ve en local → se sube a Cloudinary.
 
----
-
-## 📂 Estructura de Carpetas
-
-### 🌐 Frontend (`/frontend`) - React 19 + Vite + Tailwind CSS + MUI
-Estructura idéntica a la arquitectura modular de `localweb`, con carpetas limpias listas para albergar el código:
+## Estructura
 
 ```text
-frontend/
-├── public/                       # Archivos estáticos públicos (imágenes, iconos, robots.txt, sitemaps)
-├── src/
-│   ├── assets/                   # Archivos estáticos importables (JSONs de datos, vectores, logos)
-│   ├── components/               # Componentes reutilizables o vistas generales de la aplicación
-│   ├── features/                 # Módulos organizados por dominio / funcionalidad
-│   │   ├── auth/                 # Módulo de Autenticación
-│   │   │   ├── components/       # Componentes específicos de auth (ej. LoginForm, RegisterModal)
-│   │   │   ├── hooks/            # Hooks específicos de auth (ej. useAuth)
-│   │   │   ├── pages/            # Vistas/páginas de auth (ej. LoginPage, ForgotPasswordPage)
-│   │   │   ├── services/         # Llamadas API del módulo auth (ej. authApi.js)
-│   │   │   └── slices/           # Estado global / slices (ej. authSlice.js)
-│   │   └── dashboard/            # Módulo de Panel / Dashboard
-│   │       ├── components/       # Componentes del dashboard (tablas, cards, gráficos)
-│   │       ├── hooks/            # Hooks propios del dashboard
-│   │       ├── pages/            # Páginas del dashboard
-│   │       ├── services/         # Peticiones al backend de datos del dashboard
-│   │       └── slices/           # Manejo de estado del dashboard
-│   ├── shared/                   # Código y componentes compartidos transversalmente
-│   │   ├── components/           # Componentes UI globales (Header, Footer, Navbar, Buttons)
-│   │   ├── contexts/             # Contextos de React (ThemeContext, NotificationContext)
-│   │   ├── hooks/                # Custom hooks genéricos (useDebounce, useWindowSize)
-│   │   ├── services/             # Configuración base de clientes HTTP (instancia Axios)
-│   │   ├── styles/               # Estilos globales o temas personalizados
-│   │   └── utils/                # Funciones de ayuda compartidas (formateadores, validadores)
-│   ├── utils/                    # Utilidades auxiliares generales del proyecto
-│   ├── App.jsx                   # Componente raíz y definición de rutas principales
-│   └── main.jsx                  # Punto de entrada de React (montaje en el DOM)
-├── index.html                    # Plantilla HTML base de Vite
-├── package.json                  # Dependencias de React, Vite, MUI, Tailwind, Formik, Yup, Axios
-└── vite.config.js                # Configuración de Vite con plugins de React y Tailwind
+Portal-veterinarios/
+├── .env                      # ÚNICO archivo de entorno (no se sube a git)
+├── .env.example              # plantilla de todas las variables
+├── package.json              # scripts de la raíz
+├── vercel.json               # despliegue de frontend + backend en Vercel
+├── api/index.mjs             # función de Vercel que sirve el backend Express
+├── scripts/                  # utilidades (subir imágenes a Cloudinary, reorganizar)
+├── shared/                   # código usado por frontend Y backend
+│   └── qpcrKnowledgeBase.js  # base de conocimiento qPCR (única copia)
+├── backend/
+│   ├── data/                 # caches generados (clínicas, pacientes) — fuera de git
+│   └── src/
+│       ├── config/           # env.js (carga el .env de la raíz)
+│       ├── controllers/      # reciben req y envían res
+│       ├── middlewares/
+│       ├── models/           # modelos de datos
+│       ├── routes/           # endpoints de la API REST
+│       ├── services/         # lógica de negocio (keaService, qpcrService, …)
+│       ├── utils/
+│       ├── app.js            # app Express (la usan server.js y api/index.mjs)
+│       └── server.js         # servidor local
+└── frontend/
+    ├── public/
+    ├── index.html
+    └── src/
+        ├── assets/
+        ├── features/
+        │   ├── auth/         # components/ pages/ services/
+        │   └── dashboard/
+        │       ├── components/
+        │       │   ├── layout/      # barra lateral, tarjetas
+        │       │   ├── pacientes/   # fichas, registro, edición, documentos
+        │       │   ├── ordenes/     # solicitudes, formularios, seguimiento, resultados
+        │       │   ├── catalogo/    # catálogos clínico y qPCR
+        │       │   ├── clinica/     # perfil de clínica, equipo y permisos
+        │       │   └── soporte/
+        │       ├── data/     # catálogos y datos locales
+        │       ├── pages/    # PortalVeterinarios
+        │       ├── services/ # clinicApi, patientApi, qpcrApi, …
+        │       └── utils/
+        ├── shared/
+        │   ├── components/   # UI global (SelectorTema, ModalEstetico)
+        │   ├── contexts/     # ContextoTema
+        │   ├── styles/       # index.css
+        │   └── utils/        # cloudinary.js
+        ├── App.jsx
+        └── main.jsx
 ```
 
----
+## Variables de entorno
 
-### ⚙️ Backend (`/backend`) - Node.js + Express
-Estructura por capas (Clean Architecture / MVC modular):
+Un solo `.env` en la raíz. Cópialo desde `.env.example`. El backend lo carga con `backend/src/config/env.js` y Vite con `envDir: '..'` (al navegador solo llegan las variables `VITE_*`). En Vercel y en QA se configuran en el panel de cada proyecto.
 
-```text
-backend/
-├── src/
-│   ├── config/                   # Configuración del entorno y conexión a bases de datos (env.js, db.js)
-│   ├── controllers/              # Controladores que reciben req y envían res
-│   ├── middlewares/              # Interceptores (authMiddleware, errorHandler, validaciones)
-│   ├── models/                   # Modelos de datos / esquemas (MongoDB, PostgreSQL, MySQL)
-│   ├── routes/                   # Definición de rutas y endpoints de la API REST
-│   ├── services/                 # Lógica de negocio pura independiente de Express
-│   ├── utils/                    # Funciones utilitarias, constantes y respuestas estandarizadas
-│   └── server.js                 # Punto de entrada y levantamiento del servidor Express
-├── .env                          # Variables de entorno locales (PORT, DB_URL, etc.)
-├── .env.example                  # Plantilla de variables de entorno
-└── package.json                  # Dependencias de Express, CORS, Dotenv, Morgan
-```
+En Vercel: todas las variables `KEA_*` del `.env.example` van en el panel del proyecto (las lee el backend), y `VITE_API_URL` se deja vacía para que el frontend llame a `/api` del mismo dominio. En Vercel el backend no guarda caches en disco: cada instancia se sincroniza con Kea al recibir su primera petición.
 
----
+## Comandos (desde la raíz)
 
-## 🚀 Comandos de Ejecución
+| Comando | Qué hace |
+|---|---|
+| `npm run dev:frontend` | Frontend en http://localhost:5173 |
+| `npm run dev:backend` | Backend en http://localhost:5000 |
+| `npm run build` | Compila el frontend |
+| `npm run subir:imagenes` | Sube las imágenes locales a Cloudinary |
 
-Desde la raíz (`vetlab`):
+## Reglas del proyecto
 
-- **Levantar Frontend**:
-  ```bash
-  npm run dev:frontend
-  ```
-  *(Disponible en http://localhost:5173)*
-
-- **Levantar Backend**:
-  ```bash
-  npm run dev:backend
-  ```
-  *(Disponible en http://localhost:5000)*
+- **Agentes infecciosos**: solo existen los que vienen de Kea. `AGENTE_FICHA` aporta la teoría para el árbol de decisión y el razonamiento clínico; `PERFIL_AGENTE` define los agentes de cada perfil. No hay catálogo local de agentes.
+- **Imágenes**: se alojan en Cloudinary y se referencian desde `frontend/src/shared/utils/cloudinary.js`.
+- **`/shared`**: si el backend se despliega aparte, debe desplegarse el repositorio completo (no solo `/backend`).

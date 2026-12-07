@@ -1,0 +1,1 @@
+todos los cambios realizados se van a subir a github porterior a las pruebas que se hagan, es primoridial mantener el arbol de decisión que se tiene, evitando hacer modificaciones significativas, a no ser que yo lo instruya, además, toda la información que vamos a mostrar en el frontend es porque está siendo extraida de la base de datos llamada kea 

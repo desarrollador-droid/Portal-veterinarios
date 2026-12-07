@@ -4,7 +4,7 @@
  * síndromes y factores de riesgo epidemiológicos según la Base de Datos Oficial en Excel.
  */
 
-import { INFECTIOUS_AGENTS_DB, OFFICIAL_KEA_AGENTS_DB, QPCR_PROFILES_MASTER, QPCR_GENERAL_OBSERVATION } from '../models/qpcrKnowledgeBase.js';
+import { INFECTIOUS_AGENTS_DB, OFFICIAL_KEA_AGENTS_DB, QPCR_PROFILES_MASTER, QPCR_GENERAL_OBSERVATION } from '../../../shared/qpcrKnowledgeBase.js';
 import { keaService } from './keaService.js';
 
 let cachedSynchronizedProfiles = null;
@@ -566,7 +566,7 @@ export const qpcrService = {
   },
 
   /**
-   * Obtiene los agentes oficiales sincronizados desde Kea Tools (AGENTE_FICHA) con caché y fallback canónico
+   * Obtiene los agentes oficiales sincronizados desde Kea Tools (AGENTE_FICHA) con caché del último resultado válido (sin fallback local)
    */
   async getSynchronizedAgents(forceRefresh = false) {
     const now = Date.now();
@@ -590,10 +590,10 @@ export const qpcrService = {
       return cachedSynchronizedAgents;
     }
 
-    // Fallback canónico oficial de los 34 agentes vinculados
-    cachedSynchronizedAgents = OFFICIAL_KEA_AGENTS_DB || INFECTIOUS_AGENTS_DB;
-    lastAgentsSyncTimestamp = now;
-    return cachedSynchronizedAgents;
+    // Kea es la única fuente de agentes: si no responde y no hay caché previa, no se muestran agentes.
+    // (La base local solo se usa como teoría de apoyo para agentes que ya existen en Kea.)
+    console.warn('[qpcrService] Sin agentes disponibles desde Kea; no se usa catálogo local.');
+    return [];
   },
 
   /**
@@ -662,26 +662,13 @@ export const qpcrService = {
     }
 
     // Fallback canónico oficial
-    const allAgentsMaster = [...(OFFICIAL_KEA_AGENTS_DB || []), ...(INFECTIOUS_AGENTS_DB || [])];
-    cachedSynchronizedProfiles = QPCR_PROFILES_MASTER.map((profile) => {
-      let resolvedAgents = [];
-      if (profile.agentIds && profile.agentIds.length > 0) {
-        resolvedAgents = profile.agentIds.map((agentId) => {
-          const found = allAgentsMaster.find((a) => a.id === agentId || a.code === agentId);
-          return found ? found.name : agentId;
-        }).filter(Boolean);
-      }
-
-      if (resolvedAgents.length === 0 && Array.isArray(profile.agents) && profile.agents.length > 0) {
-        resolvedAgents = profile.agents;
-      }
-
-      return {
-        ...profile,
-        agents: (resolvedAgents && resolvedAgents.length > 0) ? resolvedAgents : (profile.agents || []),
-        price: profile.basePrice || profile.price,
-      };
-    });
+    // Los perfiles se pueden mostrar, pero sus agentes solo vienen de Kea (PERFIL_AGENTE): aquí no hay ninguno.
+    cachedSynchronizedProfiles = QPCR_PROFILES_MASTER.map((profile) => ({
+      ...profile,
+      agents: [],
+      agentIds: [],
+      price: profile.basePrice || profile.price,
+    }));
     lastSyncTimestamp = now;
     return cachedSynchronizedProfiles;
   },
@@ -831,29 +818,7 @@ export const qpcrService = {
     const masterProfiles = await this.getSynchronizedProfiles();
     const masterAgents = await this.getSynchronizedAgents();
 
-    const clinicalContextText = normalizeText([
-      ...uniqueRawTokens,
-      effectiveRiskFactors.otherRiskFactors || '',
-      patient?.notes || '',
-    ].join(' '));
-    const hasResistanceMention =
-      clinicalContextText.includes('tetraciclina') ||
-      clinicalContextText.includes('doxiciclina') ||
-      clinicalContextText.includes('resistencia') ||
-      clinicalContextText.includes('refractari');
-
-    const hasReproMention =
-      clinicalContextText.includes('abort') ||
-      clinicalContextText.includes('infertil') ||
-      clinicalContextText.includes('vaginal') ||
-      clinicalContextText.includes('prepuc') ||
-      clinicalContextText.includes('orquit') ||
-      clinicalContextText.includes('piometr') ||
-      clinicalContextText.includes('semen') ||
-      clinicalContextText.includes('reproduc') ||
-      clinicalContextText.includes('gestac');
-
-    const evaluatedProfiles = masterProfiles.map((profile) => {
+    const scoredProfiles = masterProfiles.map((profile) => {
       // 1. COMPATIBILIDAD ESTRICTA DE ESPECIE (Canino vs Felino)
       const profileSpeciesNorm = normalizeText(profile.species);
       const isSpeciesMatch =
@@ -872,38 +837,95 @@ export const qpcrService = {
       const matchedSyndromes = selectedSyndromesNorm.filter((s) =>
         profileSyndromesNorm.some((ps) => matchSyndromeTokens(s, ps))
       );
-      const exactSyndromeMatches = selectedSyndromesNorm.filter((s) =>
-        profileSyndromesNorm.some((ps) => ps === s || ps.includes(s) || s.includes(ps))
-      );
 
-      // 3. RESOLUCIÓN DE AGENTES ESPECÍFICOS DE ESTE PERFIL
-      const allAgentsPool = [...(masterAgents || []), ...(OFFICIAL_KEA_AGENTS_DB || []), ...(INFECTIOUS_AGENTS_DB || [])];
+      // 3. RESOLUCIÓN DE AGENTES ESPECÍFICOS DE ESTE PERFIL (priorizando agentes vivos de PERFIL_AGENTE)
+      // Agentes válidos = solo los de Kea (AGENTE_FICHA). La base local es únicamente teoría de apoyo (enriquecimiento).
+      const keaAgentsPool = [...(masterAgents || [])];
+      const localTheoryPool = [...(OFFICIAL_KEA_AGENTS_DB || []), ...(INFECTIOUS_AGENTS_DB || [])];
+      const findRichAgentByName = (agName, allAgentsPool) => {
+        const fullNorm = normalizeText(agName).replace(/[.,;]+$/g, '').trim();
+        const cleanBase = fullNorm.replace(/\(.*?\)/g, '').replace(/\bspp\.?/g, '').trim();
+
+        const exact = allAgentsPool.find((a) => {
+          const aFull = normalizeText(a.name || '').replace(/[.,;]+$/g, '').trim();
+          const aClean = aFull.replace(/\(.*?\)/g, '').replace(/\bspp\.?/g, '').trim();
+          return aFull === fullNorm || (cleanBase && aClean === cleanBase);
+        });
+        if (exact) return exact;
+
+        if (fullNorm.includes('fiv') || fullNorm.includes('sida felina')) {
+          return allAgentsPool.find((a) => normalizeText(a.name).includes('fiv') || normalizeText(a.id).includes('fiv'));
+        }
+        if (fullNorm.includes('felv') || fullNorm.includes('leucemia felina')) {
+          return allAgentsPool.find((a) => normalizeText(a.name).includes('felv') || normalizeText(a.id).includes('felv'));
+        }
+        if (fullNorm.includes('pif')) {
+          return allAgentsPool.find((a) => normalizeText(a.name).includes('pif') || normalizeText(a.id).includes('pif'));
+        }
+        if (fullNorm.includes('filaria') || fullNorm.includes('immitis')) {
+          return allAgentsPool.find((a) => normalizeText(a.name).includes('dirofilaria') || normalizeText(a.name).includes('immitis'));
+        }
+        if (fullNorm.includes('herpesvirus felino') || fullNorm.includes('fhv')) {
+          return allAgentsPool.find((a) => normalizeText(a.id).includes('herpesvirus-felino') || normalizeText(a.name).includes('herpesvirus felino'))
+            || allAgentsPool.find((a) => normalizeText(a.name).includes('herpesvirus') && !normalizeText(a.name).includes('canino'));
+        }
+        if (fullNorm.includes('herpesvirus canino')) {
+          return allAgentsPool.find((a) => normalizeText(a.name).includes('herpesvirus canino'));
+        }
+        if (fullNorm.includes('pentatrichomona')) {
+          return allAgentsPool.find((a) => normalizeText(a.name).includes('pentatrichomona'));
+        }
+        if (fullNorm.includes('trichomona')) {
+          return allAgentsPool.find((a) => {
+            const n = normalizeText(a.name);
+            return n.includes('trichomona') && !n.includes('pentatrichomona');
+          });
+        }
+
+        if (cleanBase.length >= 4) {
+          const partial = allAgentsPool.find((a) => {
+            const aClean = normalizeText(a.name || '').replace(/\(.*?\)/g, '').replace(/\bspp\.?/g, '').trim();
+            return aClean.length >= 4 && (aClean.includes(cleanBase) || cleanBase.includes(aClean));
+          });
+          if (partial) return partial;
+        }
+        return null;
+      };
+
       let resolvedAgents = [];
-      if (profile.agentIds && profile.agentIds.length > 0) {
-        resolvedAgents = profile.agentIds.map((agentId) => {
-          return allAgentsPool.find((a) => a.id === agentId || a.code === agentId);
-        }).filter(Boolean);
+      if (Array.isArray(profile.agents) && profile.agents.length > 0) {
+        const seenAgentNorms = new Set();
+        profile.agents.forEach((agName) => {
+          const rawName = String(agName || '').trim();
+          const dedupKey = normalizeText(rawName).replace(/\.+$/, '');
+          if (!rawName || !dedupKey || seenAgentNorms.has(dedupKey)) return;
+          seenAgentNorms.add(dedupKey);
+          const keaFound = findRichAgentByName(rawName, keaAgentsPool);
+          const localTheory = findRichAgentByName(rawName, localTheoryPool);
+          // Misma teoría que usaba el razonamiento clínico (la local prevalece donde existe), pero el agente existe por Kea.
+          const found = keaFound || localTheory ? { ...(keaFound || {}), ...(localTheory || {}) } : null;
+          resolvedAgents.push(
+            found
+              ? { ...found, name: rawName }
+              : {
+                  id: rawName.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+                  name: rawName,
+                  group: 'Infeccioso',
+                  targetOrgans: 'Sistémico',
+                  transmission: 'Contacto / Vectorial',
+                  symptomsDescription: '',
+                  labDescription: '',
+                  keywords: [rawName.toLowerCase()],
+                  vectors: [],
+                }
+          );
+        });
       }
 
-      if (resolvedAgents.length === 0 && Array.isArray(profile.agents) && profile.agents.length > 0) {
-        resolvedAgents = profile.agents.map((agName) => {
-          const cleanName = agName.replace(/\(.*?\)/g, '').trim().toLowerCase();
-          const found = allAgentsPool.find((a) => {
-            const aName = (a.name || '').toLowerCase();
-            return aName === cleanName || aName.includes(cleanName) || cleanName.includes(aName);
-          });
-          return found || {
-            id: agName.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
-            name: agName,
-            group: 'Infeccioso',
-            targetOrgans: 'Sistémico',
-            transmission: 'Contacto / Vectorial',
-            symptomsDescription: '',
-            labDescription: '',
-            keywords: [agName.toLowerCase()],
-            vectors: [],
-          };
-        });
+      if (resolvedAgents.length === 0 && profile.agentIds && profile.agentIds.length > 0) {
+        resolvedAgents = profile.agentIds.map((agentId) => {
+          return keaAgentsPool.find((a) => a.id === agentId || a.code === agentId);
+        }).filter(Boolean);
       }
 
       const agentNames = resolvedAgents.length > 0
@@ -914,7 +936,6 @@ export const qpcrService = {
       const symptomAttribution = [];
       const matchedAgentNames = new Set();
       const coveredSymptomsCount = new Set();
-      let totalExplainingHits = 0;
 
       uniqueRawTokens.forEach((symptomToken) => {
         const normToken = normalizeText(symptomToken);
@@ -933,7 +954,6 @@ export const qpcrService = {
             });
             matchedAgentNames.add(agent.name);
             coveredSymptomsCount.add(normToken);
-            totalExplainingHits += 1;
           }
         });
 
@@ -945,53 +965,22 @@ export const qpcrService = {
         }
       });
 
-      // 5. CÁLCULO ESTRICTO Y CONTINUO DE COINCIDENCIA (%)
-      const totalAgentsCount = Math.max(1, resolvedAgents.length || agentNames.length);
-      const syndromeRecall = selectedSyndromesNorm.length > 0 ? matchedSyndromes.length / selectedSyndromesNorm.length : 0;
-      const syndromePrecision = profileSyndromesNorm.length > 0 ? matchedSyndromes.length / profileSyndromesNorm.length : 0;
-      const symptomCoverageRatio = uniqueRawTokens.length > 0 ? coveredSymptomsCount.size / uniqueRawTokens.length : 0;
-      const agentRelevanceDensity = matchedAgentNames.size / totalAgentsCount;
+      // 5. CÁLCULO DEL SCORE DE COINCIDENCIA (%)
+      let finalPercentage = 45;
 
-      const pTypeNorm = normalizeText(profile.type || '');
-      const pTitleNorm = normalizeText(profile.title || '');
-      const isBroadProfile = pTypeNorm.includes('amplio') || pTypeNorm.includes('rutina') || pTitleNorm.includes('360') || pTitleNorm.includes('vector plus') || pTitleNorm.includes('feli vector');
-      const isResistanceProfile = pTypeNorm.includes('resistencia') || pTitleNorm.includes('tetra r') || profile.code === 'P2' || profile.code === 'P3';
-      const isReproProfile = pTypeNorm.includes('reproduc') || pTitleNorm.includes('repro') || profile.code === 'P12';
-      const isExactSpecies = !profileSpeciesNorm.includes('amb') && !profileSpeciesNorm.includes('caninos y felinos') && !profileSpeciesNorm.includes('felinos y caninos');
+      // Ponderación por síndromes clínicos seleccionados
+      if (matchedSyndromes.length > 0) {
+        finalPercentage += 32;
+      }
 
-      let preciseScore = 20;
+      // Ponderación por síntomas clínicos cubiertos
       if (isAsymptomatic) {
-        if (pTitleNorm.includes('360') || pTitleNorm.includes('rutina')) preciseScore = 82;
-        else if (isBroadProfile) preciseScore = 76;
-        else if (isResistanceProfile) preciseScore = hasResistanceMention ? 64 : 30;
-        else if (isReproProfile) preciseScore = hasReproMention ? 62 : 42;
-        else preciseScore = 58;
-        preciseScore += Math.min(6, totalAgentsCount * 0.42);
-      } else {
-        if (selectedSyndromesNorm.length > 0) {
-          preciseScore += syndromeRecall * 20;
-          preciseScore += syndromePrecision * 8;
-          preciseScore += exactSyndromeMatches.length * 1.5;
-        } else {
-          preciseScore += 10;
-        }
-
-        if (uniqueRawTokens.length > 0) {
-          preciseScore += symptomCoverageRatio * 30;
-          preciseScore += Math.min(11, agentRelevanceDensity * 11);
-        } else if (matchedSyndromes.length > 0) {
-          preciseScore += isBroadProfile ? 15 : 11;
-        }
-
-        preciseScore += Math.min(5, matchedAgentNames.size * 0.9);
-        preciseScore += Math.min(3, totalExplainingHits * 0.35);
-
-        if (selectedSyndromesNorm.length > 0 && matchedSyndromes.length === 0) {
-          preciseScore -= 22;
-        }
-        if (uniqueRawTokens.length > 0 && coveredSymptomsCount.size === 0) {
-          preciseScore -= 18;
-        }
+        finalPercentage = profile.type === 'Amplio' ? 95 : 88;
+      } else if (uniqueRawTokens.length > 0) {
+        const coverageRatio = coveredSymptomsCount.size / uniqueRawTokens.length;
+        finalPercentage += Math.round(coverageRatio * 18);
+      } else if (matchedSyndromes.length > 0) {
+        finalPercentage = profile.type === 'Amplio' ? 94 : 87;
       }
 
       // 6. BONIFICACIONES POR FACTORES DE RIESGO EPIDEMIOLÓGICOS DEL EXCEL
@@ -1000,21 +989,21 @@ export const qpcrService = {
       // Riesgo de Leptospira (agua estancada, lodo, roedores, rural)
       const hasLeptospiraInProfile = resolvedAgents.some((a) => a.group === 'LEPTOSPIRA');
       if (hasLeptospiraInProfile && hasWaterOrRuralRisk) {
-        preciseScore += 2.6;
+        finalPercentage += 5;
         epidemiologicalAlert = 'Paciente con exposición a aguas/lodo o entorno rural; alta correlación epidemiológica con Leptospira spp.';
       }
 
       // Riesgo de Filarias / Dirofilaria (viajes a la costa, mosquitos)
       const hasDirofilariaInProfile = resolvedAgents.some((a) => a.group === 'NEMÁTODOS' || (a.id && a.id.includes('wolbachia')));
       if (hasDirofilariaInProfile && hasTravelToMosquitoZone) {
-        preciseScore += 2.6;
+        finalPercentage += 5;
         epidemiologicalAlert = 'Paciente con historial de viaje a zona de impacto filarial/costera; alta correlación con Dirofilaria immitis y Wolbachia.';
       }
 
       // Riesgo de garrapatas (Rickettsiales, Babesia, Hepatozoon)
       const hasTickAgents = resolvedAgents.some((a) => (a.vectors || []).includes('garrapata'));
       if (hasTickAgents && hasTicksRisk) {
-        preciseScore += 1.8;
+        finalPercentage += 3;
         if (!epidemiologicalAlert) {
           epidemiologicalAlert = 'Paciente con exposición reportada a garrapatas (Rhipicephalus/Amblyomma); indicado para patógenos vectoriales.';
         }
@@ -1023,18 +1012,18 @@ export const qpcrService = {
       // Riesgo de pulgas (Bartonella, Rickettsia felis, Mycoplasma felino)
       const hasFleaAgents = resolvedAgents.some((a) => (a.vectors || []).includes('pulga'));
       if (hasFleaAgents && hasFleasRisk) {
-        preciseScore += 1.5;
+        finalPercentage += 3;
       }
 
       // Toxoplasma con convivencia felina
       const hasToxoplasmaInProfile = resolvedAgents.some((a) => a.id === 'toxoplasma-gondii');
       if (hasToxoplasmaInProfile && (hasCatCohabitation || speciesNorm.includes('felin'))) {
-        preciseScore += 1.3;
+        finalPercentage += 2;
       }
 
       // Bonificación por Residencia del Tutor en zona de alta presión vectorial
       if (residenceInfo.isWarmOrVectorZone && (hasTickAgents || hasFleaAgents || hasDirofilariaInProfile)) {
-        preciseScore += 1.6;
+        finalPercentage += 4;
         if (!epidemiologicalAlert) {
           epidemiologicalAlert = `Residencia del tutor en ${residenceInfo.cityName || 'zona cálida/vectorial'}: predisposición epidemiológica a hemotrópicos (Ehrlichia, Babesia, Anaplasma, Hepatozoon) y filarias.`;
         }
@@ -1042,7 +1031,7 @@ export const qpcrService = {
 
       // Bonificación por Residencia o acceso a entorno rural (Leptospira)
       if (residenceInfo.isRural && hasLeptospiraInProfile) {
-        preciseScore += 1.4;
+        finalPercentage += 4;
         if (!epidemiologicalAlert) {
           epidemiologicalAlert = `Residencia en entorno rural/finca (${residenceInfo.cityName}): riesgo incrementado de Leptospira spp. por exposición ambiental.`;
         }
@@ -1057,38 +1046,24 @@ export const qpcrService = {
       });
 
       if (ageInfo.isPediatric) {
-        if (hasViralOrPediatricTarget) preciseScore += 1.8;
-        else if (isBroadProfile) preciseScore += 0.8;
+        // Pediátrico (< 12 meses): alta susceptibilidad inmune a virus y cuadros agudos
+        if (hasViralOrPediatricTarget || profile.type === 'Amplio') {
+          finalPercentage += 4;
+        }
       } else if (ageInfo.isSenior) {
-        if (matchedSyndromes.length > 0 && hasTickAgents) preciseScore += 1.8;
-        else if (isBroadProfile) preciseScore += 0.8;
+        // Geriátrico (≥ 8 años): inmunosenescencia y reactivación de hemotrópicos crónicos
+        if (profile.type === 'Amplio' || (matchedSyndromes.length > 0 && hasTickAgents)) {
+          finalPercentage += 4;
+        }
       }
 
-      if (isExactSpecies) preciseScore += 1.4;
-      else preciseScore += 0.3;
-
-      if (isResistanceProfile && !hasResistanceMention) {
-        preciseScore -= 22;
-      }
-      if (isReproProfile && !hasReproMention) {
-        preciseScore -= 18;
+      // Bono por profundidad diagnóstica de patógenos diana coincidentes
+      if (matchedAgentNames.size >= 2) {
+        finalPercentage += 2;
       }
 
-      const isStrictlyRelevant = isAsymptomatic
-        ? (!isResistanceProfile || hasResistanceMention) && (!isReproProfile || hasReproMention)
-        : (
-            (!isResistanceProfile || hasResistanceMention) &&
-            (!isReproProfile || hasReproMention) &&
-            (
-              (selectedSyndromesNorm.length > 0 && uniqueRawTokens.length > 0 && (
-                (matchedSyndromes.length > 0 && (coveredSymptomsCount.size > 0 || isBroadProfile)) ||
-                (symptomCoverageRatio >= 0.75 && agentRelevanceDensity >= 0.35)
-              )) ||
-              (selectedSyndromesNorm.length > 0 && uniqueRawTokens.length === 0 && matchedSyndromes.length > 0) ||
-              (selectedSyndromesNorm.length === 0 && uniqueRawTokens.length > 0 && (coveredSymptomsCount.size >= Math.min(2, uniqueRawTokens.length) || matchedAgentNames.size >= 2)) ||
-              (selectedSyndromesNorm.length === 0 && uniqueRawTokens.length === 0)
-            )
-          );
+      // Limitar el porcentaje en rango 50% - 99%
+      finalPercentage = Math.min(99, Math.max(50, finalPercentage));
 
       // 7. RATIONALE CLÍNICO
       let clinicalRationale = '';
@@ -1129,10 +1104,8 @@ export const qpcrService = {
           diagnosticMethods: a.diagnosticMethods,
         })),
         description: profile.description,
-        preciseScore,
-        isStrictlyRelevant,
-        agentRelevanceDensity,
-        totalExplainingHits,
+        matchPercentage: `${finalPercentage}%`,
+        rawScore: finalPercentage,
         matchedSyndromes,
         symptomAttribution, // "¿A qué se deben los síntomas del paciente?"
         totalReportedSymptoms: uniqueRawTokens.length,
@@ -1144,36 +1117,10 @@ export const qpcrService = {
       };
     }).filter(Boolean);
 
-    const strictMatches = evaluatedProfiles.filter((item) => item.isStrictlyRelevant);
-    const partialMatches = strictMatches.length > 0
-      ? strictMatches
-      : evaluatedProfiles.filter((item) => item.matchedSyndromes.length > 0 || item.symptomAttribution.length > 0 || item.epidemiologicalAlert);
-    const finalPool = partialMatches.length > 0 ? partialMatches : evaluatedProfiles;
+    // Ordenar de mayor a menor coincidencia
+    scoredProfiles.sort((a, b) => b.rawScore - a.rawScore);
 
-    // Ordenar de mayor a menor coincidencia con desempate determinístico clínico
-    finalPool.sort((a, b) => {
-      if (b.preciseScore !== a.preciseScore) return b.preciseScore - a.preciseScore;
-      if (b.matchedSyndromes.length !== a.matchedSyndromes.length) return b.matchedSyndromes.length - a.matchedSyndromes.length;
-      if (b.coveredSymptomsCount !== a.coveredSymptomsCount) return b.coveredSymptomsCount - a.coveredSymptomsCount;
-      if (b.agentRelevanceDensity !== a.agentRelevanceDensity) return b.agentRelevanceDensity - a.agentRelevanceDensity;
-      return b.totalExplainingHits - a.totalExplainingHits;
-    });
-
-    // Asignar porcentajes estrictamente diferenciados (sin empates)
-    let lastPct = 100;
-    return finalPool.map((item, idx) => {
-      let pct = Math.min(98, Math.max(25, Math.round(item.preciseScore)));
-      if (idx > 0 && pct >= lastPct) {
-        pct = Math.max(15, lastPct - 1);
-      }
-      lastPct = pct;
-      const { preciseScore: _ps, isStrictlyRelevant: _isr, agentRelevanceDensity: _ard, totalExplainingHits: _teh, ...rest } = item;
-      return {
-        ...rest,
-        matchPercentage: `${pct}%`,
-        rawScore: pct,
-      };
-    });
+    return scoredProfiles;
   },
 };
 

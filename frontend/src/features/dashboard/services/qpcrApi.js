@@ -5,7 +5,7 @@ const isLocalhost = typeof window !== 'undefined' &&
 
 const API_BASE_URL = (typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_URL)
   ? `${import.meta.env.VITE_API_URL}/api/qpcr`
-  : (isLocalhost ? 'http://localhost:5000/api/qpcr' : null);
+  : (isLocalhost ? 'http://localhost:5000/api/qpcr' : '/api/qpcr'); // en Vercel el backend vive en el mismo dominio
 
 /**
  * Normalización de cadenas de texto para búsqueda y emparejamiento clínico
@@ -71,6 +71,9 @@ export const KEA_AGENTE_FICHA_REFRESH_TOKEN = 'def502007df4b45144aaeeda3a9c91120
 export const KEA_PERFILES_URL = 'https://osd.kea.tools/api/v1/databases/PERFIL/records?limit=100';
 export const KEA_PERFILES_TOKEN = 'eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJhdWQiOiIzIiwianRpIjoiMDFiNWZhODRkMjhjMjg1NWMyZjA0ODdiYmYyNTU4ZmY1NDhlM2E3NmQ0NWQ3Yjg1ZjFmNjMyZGQxMDhiYmQ2MjIzNjJlY2YwYWRlMjIzMWMiLCJpYXQiOjE3OTYxMzk0MjQuMjY2NDI2LCJuYmYiOjE3OTYxMzk0MjQuMjY2NDMsImV4cCI6MTgyNzY3NTQyNC4yNTg3NDksInN1YiI6IjQiLCJzY29wZXMiOlsia2VhLmRhdGFiYXNlIl19.WyXiGemxgXNwp1qLIOUIEwYlm7vuLPje3Rnh5ObY0HTmOq4nBk5ZNTuEuQaNlOtq2GB56W6vxiT3w6oIzIXIyX_u2uNAhoC1GFyCPe5OFPeSru9wWkls_Kn2yd-2V31U6THr_4sCnIn2hgGhLQlCx5Mu0GvsluqUNcf7ZHjJcQGP4YTffnnO2fQ0e4iD_5RApAhj3FN0vcV7u2D9d0fFEeTIqhz0Lw5ga9tuS1Kc5DEZrvA1zYG86Ro5ctu8AgOydaqTX1SNuIHInoke-_4eS-aYQlMbrY_sFZun7nUGkH9fwxVESAqWoaQ3yvCNlBw-LIbB8FMoRI-QA4SqGr2OR4qDw7feAEegfSI6rr9nptg__PdyvmF1M6mCoMw7CPeU6-l8kWvz4ndXU1_avj3u0Keqiuh4s8ooOJEQb5c4hLqoVJJeuE_rla7zV-GjJxQ4fDvk_fGWhtFsmBgvtdnvbrL0ogGFiH4BpEgnVh_WmMXRf21asjBb7wxxFs9KLtmbcu572NOpmg3IUfYEPweVRlVJDDWYMLmmJXlKoB1jaJXmn8Yog4bPZTd_FEd1QTp2Wv7kVhQ6oufwKXWIc2PfCX9bHkuyV9KavAfDjfqxdjZpTfcpn5QTsd5BOjljR235NQQoURq8hFwLfQMY_sgO0w80gK8zckLzMY6ePgiz80A';
 
+export const KEA_PERFIL_AGENTE_URL = 'https://osd.kea.tools/api/v1/databases/PERFIL_AGENTE';
+export const KEA_PERFIL_AGENTE_TOKEN = 'eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJhdWQiOiIzIiwianRpIjoiMDdkYTE1YmFmNGUwYWRmZjRhNzY2ZThkZGY2ZDlmOGFlMjhjYmM5YTY1NDFhNTY4OTdmZWM3M2E0ODRjZWNhYjA1ZTQ3ZWI2ODY4OGY1Y2EiLCJpYXQiOjE3OTYzMjExMTEuMzA2NzA0LCJuYmYiOjE3OTYzMjExMTEuMzA2NzA3LCJleHAiOjE4Mjc4NTcxMTEuMjk3NzY5LCJzdWIiOiI0Iiwic2NvcGVzIjpbImtlYS5kYXRhYmFzZSJdfQ.aIUaqNaU9PoZaUSIbuQO91lhVJEzOC1aLcc8gc14TQwATfm4UyCiOBLaG9T4xFBN5mpd2rmXhtV8uzgBvrfQzQfqNF946muj1tpSWJZnRw2k6YkC4EixC_7CSjArqLfyoV_dTUFBHlrOVnDJBXDvyC3NQKdYTq7ymeCNGBKd1pLy4F3KO3kE4fDHfDz_cXlGfUVJ3S8HMRVD2mmhi_cJOUVpaM8VM_tbUPiekowfczHAMnv-AlmTv-awqm7eIxqjtnwJmHyK-sQTSYiXY7tPI4X68sSdtDjkkcG4ntTPDhUGwN8YETyZvSQ4YFUSdwQoBMEfYEiW56qoFe9hwnvs8HFYKVoIYF3OlBV-Bkpm2gaJ1sGMZjQAit54nXquRoe-hVz3sxcWYeExOgQN9z06lUNPik9Yu1R9fsryzzAf19aHbZ4TdKTAJsWLWYtYl5Xygle6KSYYY_4TVFKSXSpQ7JT65cpJ_67wAEndnp-7hZMK4rCWLp5igfwPN-n-53roKmc1boqqKMxmS9niinnbgMS4R2XRSaAzTzWrfki1qSIVhEgvPgY-InUlavdSRj_gdP80imbUSdvDwByvGhdo14pi9RZjDa_8Mo3M4HU6fAL8ufoz_NUopffyylI4NUvFj7UajBwc_QYZU41wyAc7TuvV45AQWKsDxNXUWr4ljl4';
+
 export const KEA_LISTA_PRECIOS_URL = 'https://osd.kea.tools/api/v1/databases/LISTA_PRECIOS/records?limit=100';
 export const KEA_LISTA_PRECIOS_TOKEN = 'eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJhdWQiOiIzIiwianRpIjoiMmQ5M2U5N2Q3MDQ3ODdiNTY2M2ZjMTE4ZjJhZDNlZTVhNWQzZDYzMzQzYjZhODczZTY4NzI5YzY5YjJmMGU2NTdmYjA3Zjg0NmZiMWY3NTUiLCJpYXQiOjE3OTYxNTM2MTAuMjk4NjU3LCJuYmYiOjE3OTYxNTM2MTAuMjk4NjYsImV4cCI6MTgyNzY4OTYxMC4yOTA3NDQsInN1YiI6IjQiLCJzY29wZXMiOlsia2VhLmRhdGFiYXNlIl19.IkeLlkacrHLDeXLuNw2SIs2QIWVlu-cHfpsa_9bGSaBVyDTHSfHhWagyBC7SI4yiVpqfBNC6JVjZ53Eka0Z2C8qsDVI2nWY3WVVeniN0g2h4N56sMMPdBkOzOd_3nhAFVVhTCCoyCCK4JEAoO8aMP76OhIthT6CXqwLbbvKCe0RxnKanyg4H6VAPWwmy0ruGwDybZg1nvipPchmdGaqLrp3_m_kZ3PlGhRobrY0g4PvD8R3Xy8FZqA50nDFwrGNl8C7sqDbMMFCWytLqQsvXoYtQKYfwV_oYtpFjl3CknBbZ75KDkdkGvh1zpIOmfXDu72DlvxuxgpPZBOEpkL0ih4mfNeiLwLd8CKeekWtq0cvX61nZ3df1qZHALXCZCh7nxlQAFhsiO747KW14nQhrqANCs0R4TED8y1pY-XTldAhTUMkOOKDCKtM0pZV6uWt4KZS3YG75YgeeQ_ofdtmti8RNM743CCg4fgT_BRsjM9X6pHRCkwOCMfRLDUI1CtN_d1QQHflYsqcC8jrYrgvVHjkPCmea-Uqw3L22GqPNK3w6oTIKM6C3WE6qjuI1YF2mQI5xmrz2FmNofFRK3AfKX9qvqGcFg8xaKNqPQ2JS_GgbOp1oi2PXkcONMcXq5GiQVZhDKWhFyxjC3jjLUIbgFMOSXZh8r1mnBY7VL38VRis';
 
@@ -112,15 +115,12 @@ const resolveListaPrecioForProfile = (profileRecord, priceRecords = []) => {
   return candidates[0];
 };
 
-export const KEA_AGENTES_URL = 'https://osd.kea.tools/api/v1/databases/ZZ_PLAT_AGENTE/records?limit=100';
-export const KEA_AGENTES_TOKEN = 'eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJhdWQiOiIzIiwianRpIjoiZDk1MWI0MTI4NDY0MGJiYTlkMzgzZjRjNjdkZjZlMzFiMzJmYzc3NDFhNjE5NzRkNzBmMTY0MjgyMmEwMmYxZTdmNTI1NjY0MjE0MTRhMjMiLCJpYXQiOjE3OTU2MTk2OTAuMDY2MTM0LCJuYmYiOjE3OTU2MTk2OTAuMDY2MTM4LCJleHAiOjE4MjcxNTU2OTAuMDU5NTQ3LCJzdWIiOiI0Iiwic2NvcGVzIjpbImtlYS5kYXRhYmFzZSJdfQ.gC9i_WrY47kCT9qrdy38ZrVi_WDUKipmNv9zLNKna2N0dNyed_iRzMi23vIacyo8nI_Dm88Bh2iBzbRde70_1OXyyeBDQWYR2VxVLv23_iQopiwVFXl-8E0_wJlLZcRCHdmzPBDyFkKSIKyUqQgDv_IZMOW6rB_zB6jgAV3q2fg9JngbCDvGWtdloF7YQlCw1S2LI2TLLRhV4ZTVXNP78fGnBFGLu0vA7bvA8-V0I2tXXylZxD4YfJWYkmT7_b_hWFFENrWIvijZnh4ZQsyDTnBTsULZgVZnbT1jpaDjV1FXRalAuFpxnTfRdQYHe-MTEahqFlfNopH7X7b09fs3zBQLOghOPPgvMqDpOc9OwYOIWzRBAVuW8KthyOkNVyaaMq7qfQjB_cSOVBKy4bI7enEIbGflzAVMgtAdTM9lOlnW6Yxzv9lgUBy_LuUdtBhP42Yxbtzo0rfwfWRgLMpQ-l9o5keY0zNsGW-hiLwy4mWc1Wi-5uEts7Q8ExowyKBizHqqRvJtA_DzNCQCkdWri4sYrwwadCcNsLFzjUckf8O-UwCtXyloYbXr7jhYAFbxazh4mM_cCtSuy6dKV2iP8BhzUj-nWnO0PuB-3J-oUaBtQ4AcQvIhMJ1q-NbjNYrc1o1NMbIPqmNCOSu9uY4I1HrMfR5t8-Ev2pbJekuZuZ8';
 
 let cachedAgentsMemory = null;
 let lastAgentsFetchTimestamp = 0;
 let cachedProfilesMemory = null;
 let lastProfilesFetchTimestamp = 0;
 let agenteFichaCooldownUntil = 0;
-let zzPlatAgenteDisabled = false;
 let keaRateLimitUntil = 0;
 let inflightAgentsPromise = null;
 
@@ -289,7 +289,7 @@ export function parseProfileMatrices(matrixStr) {
     });
 
   return {
-    items: items.length > 0 ? items : [{ text: matrixStr, icon: '🧪', tagBg: 'bg-slate-50 text-slate-800 border-slate-200' }],
+    items: items.length > 0 ? items : [{ text: matrixStr, icon: '🧪', tagBg: 'bg-slate-50 dark:bg-[#1c1636] text-slate-800 dark:text-slate-100 border-slate-200 dark:border-[#36295c]' }],
     note: notePart,
   };
 }
@@ -494,13 +494,13 @@ export {
   INFECTIOUS_AGENTS_DB,
   QPCR_PROFILES_MASTER as LOCAL_QPCR_PROFILES_MASTER,
   QPCR_GENERAL_OBSERVATION as LOCAL_QPCR_GENERAL_OBSERVATION,
-} from '../data/qpcrKnowledgeBase.js';
+} from '../../../../../shared/qpcrKnowledgeBase.js';
 import {
   OFFICIAL_KEA_AGENTS_DB as LOCAL_AGENTS,
   INFECTIOUS_AGENTS_DB,
   QPCR_PROFILES_MASTER as LOCAL_PROFILES,
   QPCR_GENERAL_OBSERVATION as LOCAL_OBSERVATION,
-} from '../data/qpcrKnowledgeBase.js';
+} from '../../../../../shared/qpcrKnowledgeBase.js';
 
 /**
  * Raíces semánticas clínicas y explicaciones fisiopatológicas para atribución de síntomas
@@ -767,7 +767,30 @@ export const qpcrApi = {
       list = cachedProfilesMemory ? [...cachedProfilesMemory] : null;
     } else {
       try {
-        const [res, priceRes] = await Promise.all([
+        const fetchAllPerfilAgentes = async () => {
+          const allRows = [];
+          let offset = 0;
+          const limit = 100;
+          while (true) {
+            const paRes = await fetch(`${KEA_PERFIL_AGENTE_URL}/records?limit=${limit}&offset=${offset}`, {
+              headers: {
+                'Authorization': `Bearer ${KEA_PERFIL_AGENTE_TOKEN}`,
+                'Accept': 'application/json',
+              },
+            });
+            if (!paRes.ok) return allRows;
+            const paJson = await paRes.json();
+            const paRows = Array.isArray(paJson) ? paJson : (paJson.data || paJson.records || []);
+            if (!Array.isArray(paRows) || paRows.length === 0) break;
+            allRows.push(...paRows);
+            const total = Number(paJson?.meta?.total);
+            if (paRows.length < limit || (Number.isFinite(total) && allRows.length >= total)) break;
+            offset += limit;
+          }
+          return allRows;
+        };
+
+        const [res, priceRes, perfilAgenteRecords] = await Promise.all([
           fetch(KEA_PERFILES_URL, {
             headers: {
               'Authorization': `Bearer ${KEA_PERFILES_TOKEN}`,
@@ -780,6 +803,7 @@ export const qpcrApi = {
               'Accept': 'application/json',
             },
           }).catch(() => null),
+          fetchAllPerfilAgentes().catch(() => []),
         ]);
 
         if (res.status === 429 || priceRes?.status === 429) {
@@ -838,12 +862,25 @@ export const qpcrApi = {
                 agents: [],
                 samples: [{ name: rec.MATRIZ_MUESTRA || 'Muestra biológica', desc: 'Recipiente estéril' }],
               };
-              const resolvedAgents = (baseObj.agentIds && baseObj.agentIds.length > 0)
-                ? baseObj.agentIds.map((id) => {
-                    const ag = LOCAL_AGENTS.find((a) => a.id === id);
-                    return ag ? ag.name : id;
-                  })
-                : (baseObj.agents || []);
+
+              // Priorizar los agentes oficiales de la base de datos PERFIL_AGENTE (sin duplicados)
+              const normIdUpper = rawIdPerfil.toUpperCase();
+              const seenPaKeys = new Set();
+              const liveAgentsFromPerfilAgente = [];
+              if (Array.isArray(perfilAgenteRecords) && normIdUpper) {
+                perfilAgenteRecords.forEach((pa) => {
+                  const paPerfilId = String(pa?.ID_PERFIL || pa?.id_perfil || '').trim().toUpperCase();
+                  if (paPerfilId !== normIdUpper) return;
+                  const agName = String(pa.AGENTE || pa.NOMBRE || pa.agente || '').trim();
+                  const dedupKey = norm(agName).replace(/\.+$/, '');
+                  if (!agName || !dedupKey || seenPaKeys.has(dedupKey)) return;
+                  seenPaKeys.add(dedupKey);
+                  liveAgentsFromPerfilAgente.push(agName);
+                });
+              }
+
+              // Los agentes de un perfil salen SOLO de PERFIL_AGENTE (Kea); el catálogo local no aporta agentes.
+              const resolvedAgents = liveAgentsFromPerfilAgente;
 
               return {
                 ...baseObj,
@@ -869,6 +906,7 @@ export const qpcrApi = {
                 price: effectivePrice,
                 priceFormatted: (hasListaPrice || effectivePrice > 0) ? `$${effectivePrice.toLocaleString('es-CO')}` : (baseObj.priceFormatted || 'Por cotizar'),
                 agents: resolvedAgents,
+                agentIds: [],
                 estado: rec.ESTADO || 'activo',
                 ubicacion: rec.UBICACION || 'plataforma',
               };
@@ -886,12 +924,9 @@ export const qpcrApi = {
       list = LOCAL_PROFILES.map((p) => ({
         ...p,
         price: p.basePrice || p.price,
-        agents: (p.agentIds && p.agentIds.length > 0)
-          ? p.agentIds.map((id) => {
-              const ag = LOCAL_AGENTS.find((a) => a.id === id);
-              return ag ? ag.name : id;
-            })
-          : (p.agents || []),
+        // Sin Kea no hay agentes: el catálogo local no es fuente de agentes.
+        agents: [],
+        agentIds: [],
       }));
     }
 
@@ -1037,59 +1072,110 @@ export const qpcrApi = {
        travelDetailsNorm.includes('monteria'))
     );
 
-    const hasCatCohabitation = Boolean(
-      effectiveRiskFactors.livesWithOtherAnimals &&
-      ((effectiveRiskFactors.cohabitingSpecies && effectiveRiskFactors.cohabitingSpecies.some((s) => norm(s).includes('felin') || norm(s).includes('gato'))) ||
-       (effectiveRiskFactors.otherRiskFactors && norm(effectiveRiskFactors.otherRiskFactors).includes('gato')))
-    );
-
-    const clinicalContextText = norm([
-      ...uniqueRawTokens,
-      effectiveRiskFactors.otherRiskFactors || '',
-      patient?.notes || '',
-    ].join(' '));
-    const hasResistanceMention =
-      clinicalContextText.includes('tetraciclina') ||
-      clinicalContextText.includes('doxiciclina') ||
-      clinicalContextText.includes('resistencia') ||
-      clinicalContextText.includes('refractari');
-
-    const hasReproMention =
-      clinicalContextText.includes('abort') ||
-      clinicalContextText.includes('infertil') ||
-      clinicalContextText.includes('vaginal') ||
-      clinicalContextText.includes('prepuc') ||
-      clinicalContextText.includes('orquit') ||
-      clinicalContextText.includes('piometr') ||
-      clinicalContextText.includes('semen') ||
-      clinicalContextText.includes('reproduc') ||
-      clinicalContextText.includes('gestac');
-
     const liveBaseProfiles = await qpcrApi.getProfiles();
     const sourceProfiles = (Array.isArray(liveBaseProfiles) && liveBaseProfiles.length > 0)
       ? liveBaseProfiles
       : LOCAL_PROFILES;
 
-    const evaluated = sourceProfiles
+    // Agentes válidos = solo los de Kea (AGENTE_FICHA). La base local es únicamente teoría de apoyo (enriquecimiento).
+    const keaAgentsPool = await qpcrApi.getAgents().catch(() => []);
+    const localTheoryPool = [...LOCAL_AGENTS, ...(INFECTIOUS_AGENTS_DB || [])];
+    const findRichAgentByName = (agName, allAgentsPool) => {
+      const fullNorm = norm(agName).replace(/[.,;]+$/g, '').trim();
+      const cleanBase = fullNorm.replace(/\(.*?\)/g, '').replace(/\bspp\.?/g, '').trim();
+
+      const exact = allAgentsPool.find((a) => {
+        const aFull = norm(a.name || '').replace(/[.,;]+$/g, '').trim();
+        const aClean = aFull.replace(/\(.*?\)/g, '').replace(/\bspp\.?/g, '').trim();
+        return aFull === fullNorm || (cleanBase && aClean === cleanBase);
+      });
+      if (exact) return exact;
+
+      if (fullNorm.includes('fiv') || fullNorm.includes('sida felina')) {
+        return allAgentsPool.find((a) => norm(a.name).includes('fiv') || norm(a.id).includes('fiv'));
+      }
+      if (fullNorm.includes('felv') || fullNorm.includes('leucemia felina')) {
+        return allAgentsPool.find((a) => norm(a.name).includes('felv') || norm(a.id).includes('felv'));
+      }
+      if (fullNorm.includes('pif')) {
+        return allAgentsPool.find((a) => norm(a.name).includes('pif') || norm(a.id).includes('pif'));
+      }
+      if (fullNorm.includes('filaria') || fullNorm.includes('immitis')) {
+        return allAgentsPool.find((a) => norm(a.name).includes('dirofilaria') || norm(a.name).includes('immitis'));
+      }
+      if (fullNorm.includes('herpesvirus felino') || fullNorm.includes('fhv')) {
+        return allAgentsPool.find((a) => norm(a.id).includes('herpesvirus-felino') || norm(a.name).includes('herpesvirus felino'))
+          || allAgentsPool.find((a) => norm(a.name).includes('herpesvirus') && !norm(a.name).includes('canino'));
+      }
+      if (fullNorm.includes('herpesvirus canino')) {
+        return allAgentsPool.find((a) => norm(a.name).includes('herpesvirus canino'));
+      }
+      if (fullNorm.includes('pentatrichomona')) {
+        return allAgentsPool.find((a) => norm(a.name).includes('pentatrichomona'));
+      }
+      if (fullNorm.includes('trichomona')) {
+        return allAgentsPool.find((a) => {
+          const n = norm(a.name);
+          return n.includes('trichomona') && !n.includes('pentatrichomona');
+        });
+      }
+
+      if (cleanBase.length >= 4) {
+        const partial = allAgentsPool.find((a) => {
+          const aClean = norm(a.name || '').replace(/\(.*?\)/g, '').replace(/\bspp\.?/g, '').trim();
+          return aClean.length >= 4 && (aClean.includes(cleanBase) || cleanBase.includes(aClean));
+        });
+        if (partial) return partial;
+      }
+      return null;
+    };
+
+    return sourceProfiles
       .filter((p) => {
         const pSpec = norm(p.species);
         return pSpec === 'ambos' || pSpec === specNorm || (specNorm.includes('canin') && pSpec.includes('canin')) || (specNorm.includes('felin') && pSpec.includes('felin'));
       })
       .map((p) => {
-        const pSynds = (p.syndromes || []).map(norm);
+        const pSynds = p.syndromes.map(norm);
         const matchedSyndromes = syndsNorm.filter((s) => pSynds.some((ps) => matchSyndromeTokens(s, ps)));
-        const exactSyndromeMatches = syndsNorm.filter((s) =>
-          pSynds.some((ps) => ps === s || ps.includes(s) || s.includes(ps))
-        );
 
-        const resolvedAgents = (p.agentIds || [])
-          .map((id) => LOCAL_AGENTS.find((a) => a.id === id))
-          .filter(Boolean);
+        let resolvedAgents = [];
+        if (Array.isArray(p.agents) && p.agents.length > 0) {
+          const seenAgentNorms = new Set();
+          p.agents.forEach((agName) => {
+            const rawName = String(agName || '').trim();
+            const dedupKey = norm(rawName).replace(/\.+$/, '');
+            if (!rawName || !dedupKey || seenAgentNorms.has(dedupKey)) return;
+            seenAgentNorms.add(dedupKey);
+            const keaFound = findRichAgentByName(rawName, Array.isArray(keaAgentsPool) ? keaAgentsPool : []);
+            const localTheory = findRichAgentByName(rawName, localTheoryPool);
+            // Misma teoría que usaba el razonamiento clínico (la local prevalece donde existe), pero el agente existe por Kea.
+            const found = keaFound || localTheory ? { ...(keaFound || {}), ...(localTheory || {}) } : null;
+            resolvedAgents.push(
+              found
+                ? { ...found, name: rawName }
+                : {
+                    id: rawName.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+                    name: rawName,
+                    group: 'Infeccioso',
+                    targetOrgans: 'Sistémico',
+                    symptomsDescription: '',
+                    labDescription: '',
+                    keywords: [rawName.toLowerCase()],
+                    vectors: [],
+                  }
+            );
+          });
+        }
+        if (resolvedAgents.length === 0 && p.agentIds && p.agentIds.length > 0) {
+          resolvedAgents = p.agentIds
+            .map((id) => (Array.isArray(keaAgentsPool) ? keaAgentsPool : []).find((a) => a.id === id))
+            .filter(Boolean);
+        }
 
         const symptomAttribution = [];
         const coveredSymptomsCount = new Set();
         const matchedAgentNames = new Set();
-        let totalExplainingHits = 0;
 
         uniqueRawTokens.forEach((symptomToken) => {
           const normToken = norm(symptomToken);
@@ -1108,7 +1194,6 @@ export const qpcrApi = {
               });
               matchedAgentNames.add(agent.name);
               coveredSymptomsCount.add(normToken);
-              totalExplainingHits += 1;
             }
           });
 
@@ -1120,85 +1205,41 @@ export const qpcrApi = {
           }
         });
 
-        const totalAgentsCount = Math.max(1, resolvedAgents.length || (p.agents || []).length);
-        const syndromeRecall = syndsNorm.length > 0 ? matchedSyndromes.length / syndsNorm.length : 0;
-        const syndromePrecision = pSynds.length > 0 ? matchedSyndromes.length / pSynds.length : 0;
-        const symptomCoverageRatio = uniqueRawTokens.length > 0 ? coveredSymptomsCount.size / uniqueRawTokens.length : 0;
-        const agentRelevanceDensity = matchedAgentNames.size / totalAgentsCount;
-
-        const pTypeNorm = norm(p.type || '');
-        const pTitleNorm = norm(p.title || '');
-        const isBroadProfile = pTypeNorm.includes('amplio') || pTypeNorm.includes('rutina') || pTitleNorm.includes('360') || pTitleNorm.includes('vector plus') || pTitleNorm.includes('feli vector');
-        const isResistanceProfile = pTypeNorm.includes('resistencia') || pTitleNorm.includes('tetra r') || p.code === 'P2' || p.code === 'P3';
-        const isReproProfile = pTypeNorm.includes('reproduc') || pTitleNorm.includes('repro') || p.code === 'P12';
-
-        const pSpecNorm = norm(p.species || '');
-        const isExactSpecies = !pSpecNorm.includes('amb') && !pSpecNorm.includes('caninos y felinos') && !pSpecNorm.includes('felinos y caninos');
-
-        let preciseScore = 20;
+        let score = 45;
+        if (matchedSyndromes.length > 0) score += 32;
         if (isAsymptomatic) {
-          if (pTitleNorm.includes('360') || pTitleNorm.includes('rutina')) preciseScore = 82;
-          else if (isBroadProfile) preciseScore = 76;
-          else if (isResistanceProfile) preciseScore = hasResistanceMention ? 64 : 30;
-          else if (isReproProfile) preciseScore = hasReproMention ? 62 : 42;
-          else preciseScore = 58;
-          preciseScore += Math.min(6, totalAgentsCount * 0.42);
-        } else {
-          if (syndsNorm.length > 0) {
-            preciseScore += syndromeRecall * 20;
-            preciseScore += syndromePrecision * 8;
-            preciseScore += exactSyndromeMatches.length * 1.5;
-          } else {
-            preciseScore += 10;
-          }
-
-          if (uniqueRawTokens.length > 0) {
-            preciseScore += symptomCoverageRatio * 30;
-            preciseScore += Math.min(11, agentRelevanceDensity * 11);
-          } else if (matchedSyndromes.length > 0) {
-            preciseScore += isBroadProfile ? 15 : 11;
-          }
-
-          preciseScore += Math.min(5, matchedAgentNames.size * 0.9);
-          preciseScore += Math.min(3, totalExplainingHits * 0.35);
-
-          if (syndsNorm.length > 0 && matchedSyndromes.length === 0) {
-            preciseScore -= 22;
-          }
-          if (uniqueRawTokens.length > 0 && coveredSymptomsCount.size === 0) {
-            preciseScore -= 18;
-          }
+          score = p.type === 'Amplio' ? 95 : 88;
+        } else if (uniqueRawTokens.length > 0) {
+          score += Math.round((coveredSymptomsCount.size / uniqueRawTokens.length) * 18);
+        } else if (matchedSyndromes.length > 0) {
+          score = p.type === 'Amplio' ? 94 : 87;
         }
 
         let epidemiologicalAlert = null;
         if (resolvedAgents.some((a) => a.group === 'LEPTOSPIRA') && hasWaterOrRuralRisk) {
-          preciseScore += 2.6;
+          score += 5;
           epidemiologicalAlert = 'Paciente con exposición a aguas/lodo o entorno rural; alta correlación epidemiológica con Leptospira spp.';
         }
         if (resolvedAgents.some((a) => a.group === 'NEMÁTODOS' || (a.id && a.id.includes('wolbachia'))) && hasTravelToMosquitoZone) {
-          preciseScore += 2.6;
+          score += 5;
           epidemiologicalAlert = 'Paciente con historial de viaje a zona de impacto filarial/costera; alta correlación con Dirofilaria immitis y Wolbachia.';
         }
         const hasTickAgents = resolvedAgents.some((a) => (a.vectors || []).includes('garrapata'));
         if (hasTickAgents && hasTicksRisk) {
-          preciseScore += 1.8;
+          score += 3;
           if (!epidemiologicalAlert) {
             epidemiologicalAlert = 'Paciente con exposición a garrapatas; alta sospecha de agentes hemotrópicos vectoriales.';
           }
         }
         const hasFleaAgents = resolvedAgents.some((a) => (a.vectors || []).includes('pulga'));
         if (hasFleaAgents && hasFleasRisk) {
-          preciseScore += 1.5;
-        }
-        const hasToxoplasma = resolvedAgents.some((a) => a.id === 'toxoplasma-gondii');
-        if (hasToxoplasma && (hasCatCohabitation || specNorm.includes('felin'))) {
-          preciseScore += 1.3;
+          score += 3;
         }
 
         // Bonificación por residencia del tutor en zona de alta presión vectorial
         const hasDirofilaria = resolvedAgents.some((a) => a.group === 'NEMÁTODOS' || (a.id && a.id.includes('wolbachia')));
         if (residenceInfo.isWarmOrVectorZone && (hasTickAgents || hasFleaAgents || hasDirofilaria)) {
-          preciseScore += 1.6;
+          score += 4;
           if (!epidemiologicalAlert) {
             epidemiologicalAlert = `Residencia del tutor en ${residenceInfo.cityName || 'zona cálida/vectorial'}: predisposición epidemiológica a hemotrópicos y filarias.`;
           }
@@ -1206,7 +1247,7 @@ export const qpcrApi = {
 
         // Bonificación por residencia o entorno rural (Leptospira)
         if (residenceInfo.isRural && resolvedAgents.some((a) => a.group === 'LEPTOSPIRA')) {
-          preciseScore += 1.4;
+          score += 4;
           if (!epidemiologicalAlert) {
             epidemiologicalAlert = `Residencia en entorno rural/finca (${residenceInfo.cityName}): riesgo incrementado de Leptospira spp.`;
           }
@@ -1221,41 +1262,19 @@ export const qpcrApi = {
         });
 
         if (ageInfo.isPediatric) {
-          if (hasViralOrPediatricTarget) preciseScore += 1.8;
-          else if (isBroadProfile) preciseScore += 0.8;
+          if (hasViralOrPediatricTarget || p.type === 'Amplio') {
+            score += 4;
+          }
         } else if (ageInfo.isSenior) {
-          if (matchedSyndromes.length > 0 && hasTickAgents) preciseScore += 1.8;
-          else if (isBroadProfile) preciseScore += 0.8;
+          if (p.type === 'Amplio' || (matchedSyndromes.length > 0 && hasTickAgents)) {
+            score += 4;
+          }
         }
 
-        if (isExactSpecies) {
-          preciseScore += 1.4;
-        } else {
-          preciseScore += 0.3;
+        if (matchedAgentNames.size >= 2) {
+          score = Math.min(99, score + 2);
         }
-
-        if (isResistanceProfile && !hasResistanceMention) {
-          preciseScore -= 22;
-        }
-        if (isReproProfile && !hasReproMention) {
-          preciseScore -= 18;
-        }
-
-        const isStrictlyRelevant = isAsymptomatic
-          ? (!isResistanceProfile || hasResistanceMention) && (!isReproProfile || hasReproMention)
-          : (
-              (!isResistanceProfile || hasResistanceMention) &&
-              (!isReproProfile || hasReproMention) &&
-              (
-                (syndsNorm.length > 0 && uniqueRawTokens.length > 0 && (
-                  (matchedSyndromes.length > 0 && (coveredSymptomsCount.size > 0 || isBroadProfile)) ||
-                  (symptomCoverageRatio >= 0.75 && agentRelevanceDensity >= 0.35)
-                )) ||
-                (syndsNorm.length > 0 && uniqueRawTokens.length === 0 && matchedSyndromes.length > 0) ||
-                (syndsNorm.length === 0 && uniqueRawTokens.length > 0 && (coveredSymptomsCount.size >= Math.min(2, uniqueRawTokens.length) || matchedAgentNames.size >= 2)) ||
-                (syndsNorm.length === 0 && uniqueRawTokens.length === 0)
-              )
-            );
+        score = Math.min(99, Math.max(50, score));
 
         let clinicalRationale = '';
         if (isAsymptomatic) {
@@ -1268,12 +1287,14 @@ export const qpcrApi = {
           clinicalRationale = 'Panel de diagnóstico molecular qPCR.';
         }
 
+        // Matiz clínico por edad
         if (ageInfo.isPediatric) {
           clinicalRationale += ` Priorizado por etapa pediátrica (${ageInfo.display}) con mayor susceptibilidad infecciosa.`;
         } else if (ageInfo.isSenior) {
           clinicalRationale += ` Considera factores de paciente senior (${ageInfo.display}) para descartar reactivación o cronicidad.`;
         }
 
+        // Matiz clínico por residencia
         if (residenceInfo.isWarmOrVectorZone && (hasTickAgents || hasFleaAgents || hasDirofilaria)) {
           clinicalRationale += ` Ajustado por residencia en ${residenceInfo.cityName} (presión vectorial activa).`;
         }
@@ -1286,48 +1307,17 @@ export const qpcrApi = {
           ...p,
           price: p.basePrice,
           agents: agentNames,
-          preciseScore,
-          isStrictlyRelevant,
+          matchPercentage: `${score}%`,
+          rawScore: score,
           matchedSyndromes,
           symptomAttribution,
           matchedAgents: Array.from(matchedAgentNames),
-          totalExplainingHits,
-          agentRelevanceDensity,
           clinicalRationale,
           epidemiologicalAlert,
           argumentacionClinica: getClinicalArgumentation(p),
         };
-      });
-
-    const strictList = evaluated.filter((item) => item.isStrictlyRelevant);
-    const filteredList = strictList.length > 0
-      ? strictList
-      : evaluated.filter((item) => item.matchedSyndromes.length > 0 || item.symptomAttribution.length > 0 || item.epidemiologicalAlert);
-    const finalPool = filteredList.length > 0 ? filteredList : evaluated;
-
-    finalPool.sort((a, b) => {
-      if (b.preciseScore !== a.preciseScore) return b.preciseScore - a.preciseScore;
-      if (b.matchedSyndromes.length !== a.matchedSyndromes.length) return b.matchedSyndromes.length - a.matchedSyndromes.length;
-      if (b.symptomAttribution.length !== a.symptomAttribution.length) return b.symptomAttribution.length - a.symptomAttribution.length;
-      if (b.agentRelevanceDensity !== a.agentRelevanceDensity) return b.agentRelevanceDensity - a.agentRelevanceDensity;
-      return b.totalExplainingHits - a.totalExplainingHits;
-    });
-
-    // Garantizar porcentajes estrictamente diferenciados (sin empates visibles)
-    let lastPct = 100;
-    return finalPool.map((item, idx) => {
-      let pct = Math.min(98, Math.max(25, Math.round(item.preciseScore)));
-      if (idx > 0 && pct >= lastPct) {
-        pct = Math.max(15, lastPct - 1);
-      }
-      lastPct = pct;
-      const { preciseScore: _ps, isStrictlyRelevant: _isr, totalExplainingHits: _teh, agentRelevanceDensity: _ard, ...rest } = item;
-      return {
-        ...rest,
-        matchPercentage: `${pct}%`,
-        rawScore: pct,
-      };
-    });
+      })
+      .sort((a, b) => b.rawScore - a.rawScore);
   },
 
   /**
@@ -1369,10 +1359,16 @@ export const qpcrApi = {
               const records = Array.isArray(d) ? d : (d.data || d.records || []);
               if (Array.isArray(records) && records.length > 0) {
                 const mapped = records.map((rec) => {
-                  const rawId = String(rec.ID_AGENTE || rec.id_agente || rec.CODIGO || rec.id || '').trim();
-                  const aplId = rawId.startsWith('APL-') || rawId.includes('-') ? rawId : `APL-${String(rec.id || 1).padStart(3, '0')}`;
-                  const localMatch = LOCAL_AGENTS.find((a) => a.id === aplId || a.idAgente === aplId) || {};
-                  const nombre = String(rec.NOMBRE || rec.AGENTE || rec.PATOGENO || localMatch.name || '').trim();
+                  const rawId = String(rec.ID_AGENTE || rec.id_agente || rec.CODIGO || '').trim();
+                  const aplId = rawId
+                    ? (rawId.startsWith('APL-') || rawId.includes('-') ? rawId : `APL-${String(rawId).padStart(3, '0')}`)
+                    : `FICHA-${String(rec.id || 1).padStart(3, '0')}`;
+                  const nombreRaw = String(rec.NOMBRE || rec.AGENTE || rec.PATOGENO || '').trim();
+                  const localMatch = LOCAL_AGENTS.find((a) =>
+                    (rawId && (a.id === aplId || a.idAgente === aplId)) ||
+                    (nombreRaw && norm(a.name).includes(norm(nombreRaw).replace(/\bspp\.?/g, '').trim()))
+                  ) || {};
+                  const nombre = nombreRaw || localMatch.name || '';
                   const tipoMuestra = String(rec.TIPO_MUESTRA || rec.MATRIZ || localMatch.sampleType || 'Sangre EDTA').trim();
                   const grupo = String(rec.GRUPO || rec.FAMILIA || localMatch.group || 'Infeccioso').trim();
                   return {
@@ -1407,53 +1403,10 @@ export const qpcrApi = {
           }
         }
 
-        // 2. Fallback a la tabla ZZ_PLAT_AGENTE anterior (solo si aún existe y no dio 404)
-        if (!zzPlatAgenteDisabled && Date.now() >= keaRateLimitUntil) {
-          try {
-            const res = await fetch(KEA_AGENTES_URL, {
-              headers: {
-                'Authorization': `Bearer ${KEA_AGENTES_TOKEN}`,
-                'Accept': 'application/json',
-              },
-            });
-            if (res.ok) {
-              const d = await res.json();
-              const records = Array.isArray(d) ? d : (d.data || d.records || []);
-              if (Array.isArray(records) && records.length > 0) {
-                const mapped = records.map((rec) => {
-                  const rawId = String(rec.ID_AGENTE || rec.id || '').trim();
-                  const aplId = rawId.startsWith('APL-') ? rawId : `APL-${String(rec.id || 1).padStart(3, '0')}`;
-                  const localMatch = LOCAL_AGENTS.find((a) => a.id === aplId || a.idAgente === aplId) || {};
-                  return {
-                    ...localMatch,
-                    id: aplId,
-                    idAgente: aplId,
-                    name: String(rec.NOMBRE || localMatch.name || '').trim(),
-                    sampleType: String(rec.TIPO_MUESTRA || localMatch.sampleType || 'Sangre EDTA').trim(),
-                    tipoMuestra: String(rec.TIPO_MUESTRA || localMatch.tipoMuestra || 'Sangre EDTA').trim(),
-                    matrix: String(rec.TIPO_MUESTRA || localMatch.matrix || 'Sangre EDTA').trim(),
-                    diagnosticMethods: String(rec.TIPO_MUESTRA || localMatch.diagnosticMethods || 'Sangre EDTA').trim(),
-                    estado: String(rec.ESTADO || 'activo').toLowerCase(),
-                  };
-                });
-                cachedAgentsMemory = mapped;
-                lastAgentsFetchTimestamp = Date.now();
-                return mapped;
-              }
-            } else if (res.status === 404) {
-              zzPlatAgenteDisabled = true;
-            } else if (res.status === 429) {
-              keaRateLimitUntil = Date.now() + 60 * 1000;
-            }
-          } catch (err) {
-            console.warn('[qpcrApi] No se pudo consultar ZZ_PLAT_AGENTE directamente, usando catálogo local:', err.message);
-          }
-        }
-
-        // Cachear catálogo local para evitar ráfagas de reintentos
-        cachedAgentsMemory = LOCAL_AGENTS;
+        // Kea es la única fuente de agentes: si falla se reutiliza el último resultado válido de Kea, nunca el catálogo local.
+        // Se marca la hora para evitar ráfagas de reintentos.
         lastAgentsFetchTimestamp = Date.now();
-        return LOCAL_AGENTS;
+        return Array.isArray(cachedAgentsMemory) ? cachedAgentsMemory : [];
       } finally {
         inflightAgentsPromise = null;
       }

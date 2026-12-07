@@ -1,0 +1,800 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ========================================================================== */
+/* TIPOGRAFÍAS OFICIALES DE LA MARCA                                          */
+/* 1. Primeform Pro DEMO: Títulos, subtítulos y cuerpo de texto               */
+/*    (Sans-serif moderna, geométrica, versátil y de máxima legibilidad)      */
+/* 2. DT PHUBU: Títulos con peso y grosor                                     */
+/* ========================================================================== */
+
+@font-face {
+  font-family: 'Primeform Pro DEMO';
+  src: local('Primeform Pro DEMO'), local('Primeform Pro'), local('PrimeformPro-Regular'), local('PrimeformPro-Bold'), local('PrimeformPro');
+  font-weight: 300 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Primeform Pro';
+  src: local('Primeform Pro DEMO'), local('Primeform Pro'), local('PrimeformPro');
+  font-weight: 300 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'DT PHUBU';
+  src: local('DT PHUBU'), local('DTPHUBU'), local('DT-PHUBU'), local('DTPHUBU-Bold');
+  font-weight: 700 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  /* PALETA OFICIAL VETLAB */
+  --brand-cyan: #01FADA;
+  --brand-purple: #6F2BCC;
+  --brand-deep: #2B017C;
+  --brand-white: #FFFFFF;
+
+  /* STACKS TIPOGRÁFICOS */
+  /* Primeform Pro DEMO es la tipografía para Títulos, Subtítulos y Cuerpo de Texto */
+  --font-body: 'Primeform Pro DEMO', 'Primeform Pro', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-heading: 'Primeform Pro DEMO', 'Primeform Pro', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-phubu: 'DT PHUBU', 'Outfit', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-body);
+  background-color: #f7f5fd;
+  color: #1e1b4b;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ENCABEZADOS Y TÍTULOS CON PRIMEFORM PRO (Limpios, Proporcionales, Geométricos) */
+h1, h2, h3, h4, .font-heading {
+  font-family: var(--font-heading);
+  letter-spacing: -0.02em;
+}
+
+/* CUERPO DE TEXTO, FORMULARIOS Y BOTONES CON PRIMEFORM PRO */
+body, input, select, textarea, button, p, span, .font-primeform, .font-body {
+  font-family: var(--font-body);
+}
+
+/* VARIANTE DISPLAY DT PHUBU (Geométrica limpia y robusta, sin deformaciones) */
+.font-phubu {
+  font-family: var(--font-phubu);
+  letter-spacing: -0.01em;
+}
+
+/* UTILIDADES DE COLOR OFICIALES */
+.bg-brand-deep { background-color: #2B017C; }
+.bg-brand-purple { background-color: #6F2BCC; }
+.bg-brand-cyan { background-color: #01FADA; }
+
+.text-brand-deep { color: #2B017C; }
+.text-brand-purple { color: #6F2BCC; }
+.text-brand-cyan { color: #01FADA; }
+
+.border-brand-deep { border-color: #2B017C; }
+.border-brand-purple { border-color: #6F2BCC; }
+.border-brand-cyan { border-color: #01FADA; }
+
+/* ========================================================================== */
+/* SISTEMA DE MODO OSCURO GLOBAL (VETLAB OBSIDIAN MIDNIGHT THEME)              */
+/* ========================================================================== */
+
+html.dark {
+  color-scheme: dark;
+}
+
+.dark body {
+  background-color: #0c0a18;
+  color: #f1f5f9;
+}
+
+/* 1. Fondo general de la aplicación */
+.dark .bg-\[\#f7f5fd\] {
+  background-color: #0c0a18 !important;
+}
+
+/* 2. Cabeceras fijas y barras de navegación */
+.dark header,
+.dark header.bg-white\/95 {
+  background-color: rgba(18, 14, 34, 0.95) !important;
+  border-color: #281f47 !important;
+}
+
+/* 3. Panel Lateral Administrativo (Sidebar) */
+.dark aside.bg-\[\#eceff4\] {
+  background-color: #110d22 !important;
+  border-color: #241b42 !important;
+}
+
+.dark aside .bg-\[\#e4e8f0\] {
+  background-color: #17122e !important;
+  border-color: #281f47 !important;
+}
+
+.dark aside button:hover {
+  background-color: rgba(255, 255, 255, 0.05);
+}
+
+.dark aside button.bg-white {
+  background-color: #1c1538 !important;
+  color: #f1f5f9 !important;
+  border-color: #6F2BCC !important;
+}
+
+/* 4. Tarjetas, Paneles y Contenedores */
+.dark .bg-white,
+.dark .bg-white\/95,
+.dark .bg-white\/90,
+.dark .bg-white\/80,
+.dark .bg-white\/70,
+.dark .bg-white\/60,
+.dark .bg-white\/50,
+.dark .bg-white\/40,
+.dark .bg-white\/30,
+.dark .bg-white\/20,
+.dark .bg-white\/10 {
+  background-color: #15102a !important;
+  color: #f1f5f9;
+}
+
+.dark .bg-slate-50,
+.dark .bg-slate-50\/40,
+.dark .bg-slate-50\/50,
+.dark .bg-slate-50\/60,
+.dark .bg-slate-50\/70,
+.dark .bg-slate-50\/80,
+.dark .bg-slate-50\/90 {
+  background-color: #1c1636 !important;
+}
+
+.dark .bg-slate-100,
+.dark .bg-slate-100\/50,
+.dark .bg-slate-100\/60,
+.dark .bg-slate-100\/70,
+.dark .bg-slate-100\/80,
+.dark .bg-slate-100\/90 {
+  background-color: #1c1538 !important;
+  color: #cbd5e1 !important;
+}
+
+.dark .bg-slate-200,
+.dark .bg-slate-200\/50,
+.dark .bg-slate-200\/60,
+.dark .bg-slate-200\/70,
+.dark .bg-slate-200\/80,
+.dark .bg-slate-200\/90,
+.dark .bg-slate-300 {
+  background-color: #251c44 !important;
+  color: #e2e8f0 !important;
+}
+
+.dark .bg-sky-50,
+.dark .bg-sky-50\/20,
+.dark .bg-sky-50\/30,
+.dark .bg-sky-50\/40,
+.dark .bg-sky-50\/50,
+.dark .bg-sky-50\/60,
+.dark .bg-sky-50\/70,
+.dark .bg-sky-50\/80,
+.dark .bg-sky-50\/90,
+.dark .bg-sky-100,
+.dark .bg-sky-100\/70,
+.dark .bg-sky-200,
+.dark .bg-blue-50,
+.dark .bg-blue-50\/50,
+.dark .bg-blue-50\/70,
+.dark .bg-blue-50\/80,
+.dark .bg-blue-100,
+.dark .bg-cyan-50,
+.dark .bg-cyan-50\/60,
+.dark .bg-cyan-100 {
+  background-color: rgba(1, 250, 218, 0.1) !important;
+}
+
+.dark .bg-indigo-50,
+.dark .bg-indigo-50\/40,
+.dark .bg-indigo-50\/50,
+.dark .bg-indigo-50\/60,
+.dark .bg-indigo-50\/70,
+.dark .bg-indigo-50\/80,
+.dark .bg-indigo-50\/90,
+.dark .bg-indigo-100,
+.dark .bg-indigo-200 {
+  background-color: rgba(99, 102, 241, 0.14) !important;
+}
+
+.dark .bg-purple-50,
+.dark .bg-purple-50\/10,
+.dark .bg-purple-50\/20,
+.dark .bg-purple-50\/30,
+.dark .bg-purple-50\/40,
+.dark .bg-purple-50\/50,
+.dark .bg-purple-50\/60,
+.dark .bg-purple-50\/70,
+.dark .bg-purple-50\/80,
+.dark .bg-purple-50\/90,
+.dark .bg-purple-100,
+.dark .bg-purple-100\/70,
+.dark .bg-purple-100\/80,
+.dark .bg-purple-100\/90,
+.dark .bg-purple-200,
+.dark .bg-purple-200\/60,
+.dark .bg-purple-200\/70,
+.dark .bg-purple-200\/90,
+.dark .bg-purple-300 {
+  background-color: rgba(111, 43, 204, 0.2) !important;
+}
+
+.dark .bg-emerald-50,
+.dark .bg-emerald-50\/30,
+.dark .bg-emerald-50\/40,
+.dark .bg-emerald-50\/50,
+.dark .bg-emerald-50\/60,
+.dark .bg-emerald-50\/70,
+.dark .bg-emerald-50\/80,
+.dark .bg-emerald-50\/90,
+.dark .bg-emerald-100,
+.dark .bg-emerald-100\/50,
+.dark .bg-emerald-100\/60,
+.dark .bg-emerald-100\/70,
+.dark .bg-emerald-100\/80,
+.dark .bg-emerald-200,
+.dark .bg-emerald-200\/80 {
+  background-color: rgba(16, 185, 129, 0.16) !important;
+}
+
+.dark .bg-teal-50,
+.dark .bg-teal-50\/40,
+.dark .bg-teal-50\/50,
+.dark .bg-teal-50\/70,
+.dark .bg-teal-50\/80,
+.dark .bg-teal-100,
+.dark .bg-teal-100\/70,
+.dark .bg-teal-100\/80,
+.dark .bg-teal-200 {
+  background-color: rgba(20, 184, 166, 0.16) !important;
+}
+
+.dark .bg-amber-50,
+.dark .bg-amber-50\/40,
+.dark .bg-amber-50\/50,
+.dark .bg-amber-50\/60,
+.dark .bg-amber-50\/70,
+.dark .bg-amber-50\/80,
+.dark .bg-amber-50\/90,
+.dark .bg-amber-100,
+.dark .bg-amber-100\/60,
+.dark .bg-amber-100\/80,
+.dark .bg-amber-100\/90,
+.dark .bg-amber-200,
+.dark .bg-amber-200\/80,
+.dark .bg-yellow-50,
+.dark .bg-yellow-100 {
+  background-color: rgba(245, 158, 11, 0.16) !important;
+}
+
+.dark .bg-orange-50,
+.dark .bg-orange-100,
+.dark .bg-orange-200 {
+  background-color: rgba(249, 115, 22, 0.16) !important;
+}
+
+.dark .bg-rose-50,
+.dark .bg-rose-50\/10,
+.dark .bg-rose-50\/15,
+.dark .bg-rose-50\/20,
+.dark .bg-rose-50\/30,
+.dark .bg-rose-50\/40,
+.dark .bg-rose-50\/50,
+.dark .bg-rose-50\/60,
+.dark .bg-rose-50\/70,
+.dark .bg-rose-50\/80,
+.dark .bg-rose-50\/90,
+.dark .bg-rose-50\/95,
+.dark .bg-rose-100,
+.dark .bg-rose-200,
+.dark .bg-red-50,
+.dark .bg-red-50\/20,
+.dark .bg-red-50\/30,
+.dark .bg-pink-50,
+.dark .bg-pink-100 {
+  background-color: rgba(244, 63, 94, 0.16) !important;
+}
+
+/* Hover states claros en Modo Oscuro */
+.dark .hover\:bg-white:hover { background-color: #201842 !important; }
+.dark .hover\:bg-slate-50:hover,
+.dark .hover\:bg-slate-50\/40:hover,
+.dark .hover\:bg-slate-50\/50:hover,
+.dark .hover\:bg-slate-50\/70:hover,
+.dark .hover\:bg-slate-100:hover,
+.dark .hover\:bg-slate-100\/50:hover,
+.dark .hover\:bg-slate-100\/60:hover,
+.dark .hover\:bg-slate-100\/70:hover,
+.dark .hover\:bg-slate-100\/90:hover,
+.dark .hover\:bg-slate-200:hover,
+.dark .hover\:bg-slate-200\/60:hover { background-color: #271e4c !important; }
+
+.dark .hover\:bg-purple-50:hover,
+.dark .hover\:bg-purple-50\/30:hover,
+.dark .hover\:bg-purple-50\/40:hover,
+.dark .hover\:bg-purple-50\/50:hover,
+.dark .hover\:bg-purple-50\/70:hover,
+.dark .hover\:bg-purple-50\/80:hover,
+.dark .hover\:bg-purple-100:hover,
+.dark .hover\:bg-purple-100\/70:hover,
+.dark .hover\:bg-purple-200:hover { background-color: rgba(111, 43, 204, 0.28) !important; }
+
+.dark .hover\:bg-amber-100:hover,
+.dark .hover\:bg-amber-100\/60:hover,
+.dark .hover\:bg-amber-100\/80:hover { background-color: rgba(245, 158, 11, 0.24) !important; }
+
+.dark .hover\:bg-emerald-50:hover,
+.dark .hover\:bg-emerald-50\/80:hover,
+.dark .hover\:bg-emerald-50\/90:hover,
+.dark .hover\:bg-emerald-100:hover,
+.dark .hover\:bg-emerald-100\/70:hover { background-color: rgba(16, 185, 129, 0.24) !important; }
+
+.dark .hover\:bg-sky-50:hover,
+.dark .hover\:bg-sky-50\/30:hover,
+.dark .hover\:bg-sky-50\/40:hover,
+.dark .hover\:bg-sky-100:hover,
+.dark .hover\:bg-sky-200:hover,
+.dark .hover\:bg-teal-50:hover,
+.dark .hover\:bg-teal-50\/40:hover,
+.dark .hover\:bg-teal-50\/70:hover { background-color: rgba(1, 250, 218, 0.16) !important; }
+
+.dark .hover\:bg-rose-50:hover,
+.dark .hover\:bg-rose-100:hover,
+.dark .hover\:bg-red-50:hover { background-color: rgba(244, 63, 94, 0.24) !important; }
+
+/* Degradados Clásicos en Modo Oscuro (Tailwind v4 CSS vars) */
+.dark .from-sky-50:not([class*="dark:from-"]),
+.dark .from-sky-50\/80:not([class*="dark:from-"]),
+.dark .from-sky-50\/90:not([class*="dark:from-"]),
+.dark .from-purple-50:not([class*="dark:from-"]),
+.dark .from-purple-50\/40:not([class*="dark:from-"]),
+.dark .from-purple-50\/50:not([class*="dark:from-"]),
+.dark .from-purple-50\/60:not([class*="dark:from-"]),
+.dark .from-purple-50\/70:not([class*="dark:from-"]),
+.dark .from-purple-50\/90:not([class*="dark:from-"]),
+.dark .from-slate-50:not([class*="dark:from-"]),
+.dark .from-teal-50:not([class*="dark:from-"]),
+.dark .from-teal-50\/50:not([class*="dark:from-"]),
+.dark .from-teal-50\/80:not([class*="dark:from-"]),
+.dark .from-emerald-50\/50:not([class*="dark:from-"]),
+.dark .from-emerald-50\/80:not([class*="dark:from-"]),
+.dark .from-white:not([class*="dark:from-"]) {
+  --tw-gradient-from: #1d163a !important;
+}
+
+.dark .from-amber-50:not([class*="dark:from-"]),
+.dark .from-amber-50\/60:not([class*="dark:from-"]),
+.dark .from-amber-50\/90:not([class*="dark:from-"]) {
+  --tw-gradient-from: rgba(180, 83, 9, 0.24) !important;
+}
+
+.dark .from-red-50:not([class*="dark:from-"]) {
+  --tw-gradient-from: rgba(190, 18, 60, 0.22) !important;
+}
+
+.dark .via-blue-50:not([class*="dark:via-"]),
+.dark .via-blue-50\/50:not([class*="dark:via-"]),
+.dark .via-blue-50\/60:not([class*="dark:via-"]),
+.dark .via-white:not([class*="dark:via-"]),
+.dark .via-purple-50:not([class*="dark:via-"]),
+.dark .via-purple-50\/70:not([class*="dark:via-"]),
+.dark .via-indigo-50:not([class*="dark:via-"]),
+.dark .via-indigo-50\/50:not([class*="dark:via-"]),
+.dark .via-indigo-50\/60:not([class*="dark:via-"]),
+.dark .via-indigo-50\/70:not([class*="dark:via-"]),
+.dark .via-teal-50\/40:not([class*="dark:via-"]) {
+  --tw-gradient-via: #171230 !important;
+}
+
+.dark .via-amber-50\/40:not([class*="dark:via-"]) {
+  --tw-gradient-via: rgba(146, 64, 14, 0.16) !important;
+}
+
+.dark .to-indigo-50:not([class*="dark:to-"]),
+.dark .to-indigo-50\/70:not([class*="dark:to-"]),
+.dark .to-indigo-50\/80:not([class*="dark:to-"]),
+.dark .to-sky-50:not([class*="dark:to-"]),
+.dark .to-sky-50\/30:not([class*="dark:to-"]),
+.dark .to-sky-50\/40:not([class*="dark:to-"]),
+.dark .to-sky-50\/50:not([class*="dark:to-"]),
+.dark .to-sky-50\/70:not([class*="dark:to-"]),
+.dark .to-sky-50\/80:not([class*="dark:to-"]),
+.dark .to-blue-100:not([class*="dark:to-"]),
+.dark .to-purple-50:not([class*="dark:to-"]),
+.dark .to-purple-50\/20:not([class*="dark:to-"]),
+.dark .to-purple-50\/30:not([class*="dark:to-"]),
+.dark .to-purple-50\/40:not([class*="dark:to-"]),
+.dark .to-emerald-50:not([class*="dark:to-"]),
+.dark .to-emerald-50\/20:not([class*="dark:to-"]),
+.dark .to-emerald-100:not([class*="dark:to-"]),
+.dark .to-teal-50:not([class*="dark:to-"]),
+.dark .to-teal-50\/20:not([class*="dark:to-"]),
+.dark .to-teal-50\/40:not([class*="dark:to-"]),
+.dark .to-slate-50:not([class*="dark:to-"]),
+.dark .to-slate-200:not([class*="dark:to-"]),
+.dark .to-white:not([class*="dark:to-"]) {
+  --tw-gradient-to: #1a1334 !important;
+}
+
+.dark .to-amber-50:not([class*="dark:to-"]) {
+  --tw-gradient-to: rgba(180, 83, 9, 0.18) !important;
+}
+
+/* 5. Bordes y Delimitadores */
+.dark .border-slate-100,
+.dark .border-slate-100\/30,
+.dark .border-slate-200,
+.dark .border-slate-200\/90,
+.dark .border-slate-200\/80,
+.dark .border-slate-200\/70,
+.dark .border-slate-200\/60,
+.dark .border-slate-300,
+.dark .border-slate-300\/70,
+.dark .border-slate-300\/80,
+.dark .border-sky-50,
+.dark .border-sky-100,
+.dark .border-sky-200,
+.dark .border-sky-200\/50,
+.dark .border-sky-200\/60,
+.dark .border-sky-200\/80,
+.dark .border-sky-200\/90,
+.dark .border-sky-100\/80,
+.dark .border-sky-300,
+.dark .border-sky-300\/80,
+.dark .border-indigo-100,
+.dark .border-indigo-200,
+.dark .border-indigo-200\/80,
+.dark .border-purple-100,
+.dark .border-purple-200,
+.dark .border-purple-200\/60,
+.dark .border-purple-200\/70,
+.dark .border-purple-200\/80,
+.dark .border-purple-200\/90,
+.dark .border-purple-300,
+.dark .border-purple-300\/40,
+.dark .border-purple-300\/80,
+.dark .border-emerald-100,
+.dark .border-emerald-200,
+.dark .border-emerald-200\/70,
+.dark .border-emerald-200\/80,
+.dark .border-emerald-200\/90,
+.dark .border-emerald-300,
+.dark .border-teal-100,
+.dark .border-teal-200,
+.dark .border-teal-200\/80,
+.dark .border-teal-300,
+.dark .border-rose-100,
+.dark .border-rose-200,
+.dark .border-rose-200\/50,
+.dark .border-rose-200\/70,
+.dark .border-rose-200\/80,
+.dark .border-rose-300,
+.dark .border-red-200,
+.dark .border-red-300,
+.dark .border-orange-100,
+.dark .border-orange-200,
+.dark .border-pink-200,
+.dark .border-cyan-200,
+.dark .border-blue-200,
+.dark .border-yellow-200,
+.dark .border-\[\#99f6e4\],
+.dark .border-\[\#bae6fd\],
+.dark .border-\[\#fdba74\],
+.dark .border-\[\#fed7aa\] {
+  border-color: #2f2454 !important;
+}
+
+.dark .border-amber-100,
+.dark .border-amber-200,
+.dark .border-amber-200\/70,
+.dark .border-amber-200\/80,
+.dark .border-amber-200\/90,
+.dark .border-amber-300,
+.dark .border-amber-300\/80 {
+  border-color: rgba(245, 158, 11, 0.35) !important;
+}
+
+/* 6. Tipografía y Textos de Alto Contraste */
+.dark .text-slate-900,
+.dark .text-slate-800,
+.dark .text-sky-950,
+.dark .text-indigo-950,
+.dark .text-emerald-950,
+.dark .text-rose-950,
+.dark .text-purple-950,
+.dark .text-amber-950,
+.dark .text-teal-950 {
+  color: #f8fafc !important;
+}
+
+.dark .text-slate-700,
+.dark .text-slate-600 {
+  color: #cbd5e1 !important;
+}
+
+.dark .text-slate-500 {
+  color: #a8b5c8 !important;
+}
+
+.dark .text-slate-400 {
+  color: #94a3b8 !important;
+}
+
+/* Colores Semánticos */
+.dark .text-emerald-900 { color: #a7f3d0 !important; }
+.dark .text-emerald-800,
+.dark .text-emerald-700,
+.dark .text-emerald-600 { color: #34d399 !important; }
+
+.dark .text-amber-900 { color: #fde68a !important; }
+.dark .text-amber-800,
+.dark .text-amber-700,
+.dark .text-amber-600 { color: #fbbf24 !important; }
+
+.dark .text-rose-900,
+.dark .text-red-900 { color: #fecdd3 !important; }
+.dark .text-rose-800,
+.dark .text-rose-700,
+.dark .text-rose-600,
+.dark .text-red-800,
+.dark .text-red-700,
+.dark .text-red-600 { color: #fb7185 !important; }
+
+.dark .text-purple-900,
+.dark .text-purple-900\/80 { color: #e9d5ff !important; }
+.dark .text-purple-800,
+.dark .text-purple-700,
+.dark .text-purple-600,
+.dark .text-purple-500 { color: #c084fc !important; }
+
+.dark .text-sky-900 { color: #bae6fd !important; }
+.dark .text-sky-800,
+.dark .text-sky-700,
+.dark .text-sky-600,
+.dark .text-blue-700 { color: #38bdf8 !important; }
+
+.dark .text-indigo-900 { color: #c7d2fe !important; }
+.dark .text-indigo-800,
+.dark .text-indigo-700,
+.dark .text-indigo-600,
+.dark .text-indigo-500 { color: #818cf8 !important; }
+
+.dark .text-teal-900 { color: #99f6e4 !important; }
+.dark .text-teal-800,
+.dark .text-teal-700,
+.dark .text-teal-600 { color: #2dd4bf !important; }
+
+.dark .text-orange-900 { color: #fed7aa !important; }
+.dark .text-orange-800,
+.dark .text-orange-700 { color: #fb923c !important; }
+
+.dark .text-yellow-900 { color: #fef08a !important; }
+.dark .text-pink-900 { color: #fbcfe8 !important; }
+.dark .text-cyan-900 { color: #a5f3fc !important; }
+
+/* Hover states de texto oscuro en Modo Oscuro */
+.dark .hover\:text-slate-900:hover,
+.dark .hover\:text-slate-800:hover,
+.dark .hover\:text-slate-700:hover,
+.dark .hover\:text-slate-600:hover { color: #f8fafc !important; }
+.dark .hover\:text-\[\#2B017C\]:hover,
+.dark .hover\:text-\[\#581ea3\]:hover,
+.dark .hover\:text-\[\#6F2BCC\]:hover,
+.dark .hover\:text-purple-900:hover,
+.dark .hover\:text-purple-600:hover { color: #c4b5fd !important; }
+.dark .hover\:text-\[\#006097\]:hover,
+.dark .hover\:text-sky-800:hover,
+.dark .hover\:text-teal-900:hover,
+.dark .hover\:text-teal-950:hover { color: #5eead4 !important; }
+.dark .hover\:text-emerald-900:hover,
+.dark .hover\:text-emerald-950:hover { color: #6ee7b7 !important; }
+.dark .hover\:text-amber-950:hover { color: #fde68a !important; }
+.dark .hover\:text-rose-800:hover,
+.dark .hover\:text-rose-700:hover,
+.dark .hover\:text-rose-600:hover { color: #fda4af !important; }
+
+/* 7. Formularios, Inputs, Selects y Textareas */
+.dark input:not([type="checkbox"]):not([type="radio"]),
+.dark select,
+.dark textarea {
+  background-color: #191333 !important;
+  border-color: #36295c !important;
+  color: #f8fafc !important;
+}
+
+.dark input::placeholder,
+.dark textarea::placeholder {
+  color: #718096 !important;
+}
+
+.dark input:focus,
+.dark select:focus,
+.dark textarea:focus {
+  background-color: #1f173d !important;
+  border-color: #01FADA !important;
+  outline: none;
+}
+
+/* 8. Tablas y Filas */
+.dark table thead tr,
+.dark table thead th {
+  background-color: #181230 !important;
+  color: #c4b5fd !important;
+  border-color: #271f45 !important;
+}
+
+.dark table tbody tr {
+  border-color: #241b40 !important;
+}
+
+.dark table tbody tr:hover {
+  background-color: #1f173b !important;
+}
+
+/* 9. Modales y Diálogos Superpuestos */
+.dark .fixed.inset-0.bg-slate-900\/50,
+.dark .fixed.inset-0.bg-slate-900\/60,
+.dark .fixed.inset-0.bg-black\/50,
+.dark .fixed.inset-0.bg-black\/60 {
+  background-color: rgba(5, 3, 10, 0.75) !important;
+  backdrop-filter: blur(4px);
+}
+
+/* 10. Barras de Desplazamiento (Scrollbars) Personalizadas */
+.dark ::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.dark ::-webkit-scrollbar-track {
+  background: #0c0a18;
+}
+
+.dark ::-webkit-scrollbar-thumb {
+  background: #2b214f;
+  border-radius: 4px;
+}
+
+.dark ::-webkit-scrollbar-thumb:hover {
+  background: #6F2BCC;
+}
+
+/* 11. Ajustes de Contraste para Colores de Marca y Hexadecimales en Modo Oscuro */
+.dark .text-\[\#2B017C\] { color: #c4b5fd !important; }
+.dark .text-\[\#581ea3\],
+.dark .text-\[\#6F2BCC\],
+.dark .text-\[\#6F2BCC\]\/80,
+.dark .text-\[\#6d28d9\],
+.dark .text-\[\#7c3aed\],
+.dark .text-\[\#9333ea\] { color: #a78bfa !important; }
+
+.dark .text-\[\#64748b\] { color: #cbd5e1 !important; }
+
+.dark .text-\[\#007a6a\],
+.dark .text-\[\#008d7a\],
+.dark .text-\[\#008f7d\],
+.dark .text-\[\#009e8a\],
+.dark .text-\[\#0284c7\],
+.dark .text-\[\#0369a1\],
+.dark .text-\[\#0e7490\],
+.dark .text-\[\#0f766e\] { color: #01FADA !important; }
+
+.dark .text-\[\#002d5a\],
+.dark .text-\[\#006097\],
+.dark .text-\[\#0066cc\],
+.dark .text-\[\#0b5394\],
+.dark .text-\[\#1a2b49\],
+.dark .text-\[\#1d4ed8\],
+.dark .text-\[\#2563eb\] { color: #93c5fd !important; }
+
+.dark .text-\[\#047857\],
+.dark .text-\[\#059669\],
+.dark .text-\[\#15803d\],
+.dark .text-\[\#166534\] { color: #34d399 !important; }
+
+.dark .text-\[\#431407\],
+.dark .text-\[\#7c2d12\],
+.dark .text-\[\#9a3412\],
+.dark .text-\[\#a16207\],
+.dark .text-\[\#b45309\],
+.dark .text-\[\#c2410c\] { color: #fbbf24 !important; }
+
+.dark .text-\[\#e02460\],
+.dark .text-\[\#e11d48\] { color: #fb7185 !important; }
+
+/* 12. Regla Especial para Botones y Badges Cian (#01FADA) */
+/* El fondo cian brillante requiere texto negro profundo para máxima legibilidad (16:1) */
+.dark .bg-\[\#01FADA\],
+.dark .bg-\[\#01FADA\] *,
+.dark .dark\:bg-\[\#01FADA\],
+.dark .dark\:bg-\[\#01FADA\] *,
+.dark button.bg-\[\#01FADA\],
+.dark span.bg-\[\#01FADA\] {
+  color: #0c0a18 !important;
+}
+
+.dark .bg-\[\#01FADA\]\/25,
+.dark .bg-\[\#01FADA\]\/20,
+.dark .bg-\[\#01FADA\]\/15,
+.dark .bg-\[\#01FADA\]\/10 {
+  background-color: rgba(1, 250, 218, 0.15) !important;
+  color: #01FADA !important;
+}
+
+/* 13. Badges de Estado en Modo Oscuro (Fondos Suaves y Textos Luminosos) */
+.dark .bg-\[\#eff6ff\],
+.dark .bg-\[\#dbeafe\],
+.dark .bg-\[\#e0f2fe\],
+.dark .bg-\[\#e0f2fe\]\/50,
+.dark .bg-\[\#e0f2fe\]\/60,
+.dark .bg-\[\#c5e1fc\],
+.dark .bg-\[\#b0d5fb\] {
+  background-color: rgba(37, 99, 235, 0.18) !important;
+  color: #93c5fd !important;
+}
+
+.dark .bg-\[\#faf5ff\],
+.dark .bg-\[\#f5f3ff\],
+.dark .bg-\[\#ede9fe\] {
+  background-color: rgba(147, 51, 234, 0.18) !important;
+  color: #d8b4fe !important;
+}
+
+.dark .bg-\[\#fff1f2\] {
+  background-color: rgba(225, 29, 72, 0.2) !important;
+  color: #fda4af !important;
+}
+
+.dark .bg-\[\#f0fdf4\],
+.dark .bg-\[\#ecfdf5\],
+.dark .bg-\[\#c7f2e5\],
+.dark .bg-\[\#c7f2e5\]\/80 {
+  background-color: rgba(16, 185, 129, 0.18) !important;
+  color: #34d399 !important;
+}
+
+.dark .bg-\[\#fefce8\],
+.dark .bg-\[\#fffbeb\],
+.dark .bg-\[\#fff8f0\] {
+  background-color: rgba(161, 98, 7, 0.22) !important;
+  color: #fde047 !important;
+}
+
+.dark .bg-\[\#f0fdfa\],
+.dark .bg-\[\#ecfeff\],
+.dark .bg-\[\#f0f9ff\] {
+  background-color: rgba(15, 118, 110, 0.22) !important;
+  color: #5eead4 !important;
+}
+
+.dark .bg-\[\#fff7ed\],
+.dark .bg-\[\#ffedd5\] {
+  background-color: rgba(194, 65, 12, 0.22) !important;
+  color: #fdba74 !important;
+}
+
+.dark .bg-\[\#f8fafc\],
+.dark .bg-\[\#f0f6fc\],
+.dark .bg-\[\#f8fbfe\],
+.dark .bg-\[\#f8fbfe\]\/50,
+.dark .bg-\[\#f8fbfe\]\/80 {
+  background-color: rgba(255, 255, 255, 0.06) !important;
+  color: #cbd5e1 !important;
+}

@@ -12,7 +12,8 @@
     "dev:frontend": "npm --prefix frontend run dev",
     "dev:backend": "npm --prefix backend run dev",
     "build:frontend": "npm --prefix frontend run build",
-    "start:backend": "npm --prefix backend start"
+    "start:backend": "npm --prefix backend start",
+    "subir:imagenes": "node scripts/subir-imagenes-cloudinary.mjs"
   },
   "devDependencies": {
     "vite": "^8.1.1"

@@ -1,21 +1,26 @@
-# Dependencies
+# Dependencias
 node_modules/
-*/node_modules/
 
-# Production builds
+# Builds
 dist/
-*/dist/
+dist-ssr/
 
-# Environment
+# Variables de entorno: un único .env en la raíz (NO se sube). Se versiona solo .env.example
 .env
-*/.env
-.env.local
+.env.*
+!.env.example
+
+# Datos generados por el backend (caches con datos de clínicas y pacientes)
+backend/data/
 
 # Logs
+logs/
 *.log
-*/logs/
+npm-debug.log*
 
-# IDE / OS
+# IDE / SO
 .DS_Store
 Thumbs.db
-.vscode/
+.vscode/*
+!.vscode/extensions.json
+.idea/

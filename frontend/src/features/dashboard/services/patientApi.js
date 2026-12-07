@@ -5,7 +5,7 @@ const isLocalhost = typeof window !== 'undefined' &&
 
 const API_BASE_URL = (typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_URL)
   ? `${import.meta.env.VITE_API_URL}/api/patients`
-  : (isLocalhost ? 'http://localhost:5000/api/patients' : null);
+  : (isLocalhost ? 'http://localhost:5000/api/patients' : '/api/patients'); // en Vercel el backend vive en el mismo dominio
 
 import { hasReportedAllergy, getAllergyDisplay, isNegativeAllergyText } from '../utils/allergyHelpers.js';
 export { hasReportedAllergy, getAllergyDisplay, isNegativeAllergyText };
