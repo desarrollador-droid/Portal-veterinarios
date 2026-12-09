@@ -1,0 +1,740 @@
+﻿import { clinicService } from './clinicService.js';
+import { patientService } from './patientService.js';
+import { keaService } from './keaService.js';
+import qpcrService from './qpcrService.js';
+import { patientsStore, calculateAgeFromBirthDate } from '../models/patientModel.js';
+import { ROLE_PRESETS, AVAILABLE_PERMISSIONS } from '../models/clinicModel.js';
+
+/**
+ * MÃ³dulos del portal veterinario que el administrador puede habilitar / deshabilitar por cliente.
+ * Los ids coinciden con los de BarraLateralAdmin en el frontend.
+ */
+export const PORTAL_MODULES = [
+  { id: 'pacientes', label: 'Pacientes' },
+  { id: 'nuevo-examen', label: 'Nuevo Examen' },
+  { id: 'seguimiento', label: 'Seguimiento' },
+  { id: 'resultados', label: 'Resultados' },
+  { id: 'catalogo', label: 'CatÃ¡logo qPCR' },
+  { id: 'catalogo-clinicas', label: 'CatÃ¡logo ClÃ­nicas' },
+  { id: 'evolucion-temporal', label: 'EvoluciÃ³n Temporal' },
+  { id: 'clinica-equipo', label: 'ClÃ­nica & Equipo' },
+];
+
+const SOLICITUDES_CACHE_TTL_MS = 30 * 1000;
+const VETS_CACHE_TTL_MS = 60 * 1000;
+let solicitudesCache = { ts: 0, data: null, promise: null };
+let keaVetsCache = { ts: 0, data: null, promise: null };
+
+const cleanNumber = (val) => (val ? String(val).replace(/[^0-9]/g, '').trim() : '');
+
+const clinicDisplayName = (c) => (c?.type === 'independiente'
+  ? (c.nombreMedico || c.nombreVeterinaria || 'MÃ©dico independiente')
+  : (c?.nombreVeterinaria || c?.nombreMedico || 'Veterinaria'));
+
+const clinicNit = (c) => cleanNumber(c?.nit || c?.cedula);
+
+/**
+ * Ãndice NIT -> clÃ­nica para resolver relaciones de pacientes, solicitudes y veterinarios
+ */
+const buildClinicIndex = () => {
+  const byNit = new Map();
+  const byId = new Map();
+  for (const c of clinicService.getAll()) {
+    const nit = clinicNit(c);
+    if (nit && !byNit.has(nit)) byNit.set(nit, c);
+    byId.set(c.id, c);
+  }
+  return { byNit, byId };
+};
+
+const resolvePatientClinic = (p, index) => {
+  const nit = cleanNumber(p.clinicNit || p.nit || p.veterinaria);
+  return (nit && index.byNit.get(nit)) || (p.clinicId && index.byId.get(p.clinicId)) || null;
+};
+
+/** Quita datos sensibles antes de enviar al panel */
+const sanitizeClinic = (c) => {
+  if (!c) return c;
+  const { contrasena, password, ...rest } = c;
+  return {
+    ...rest,
+    tieneContrasena: Boolean(contrasena || password),
+    veterinariosAsociados: (c.veterinariosAsociados || []).map(sanitizeVet),
+  };
+};
+
+const sanitizeVet = (v) => {
+  if (!v) return v;
+  const { contrasena, password, pin, ...rest } = v;
+  return {
+    ...rest,
+    observaciones: String(rest.observaciones || '').replace(/\[PWD:[^\]]+\]\s*/gi, '').trim(),
+    tieneContrasena: Boolean(contrasena || password || pin),
+  };
+};
+
+const fetchAllKeaVets = async (force = false) => {
+  const now = Date.now();
+  if (!force && keaVetsCache.data && now - keaVetsCache.ts < VETS_CACHE_TTL_MS) return keaVetsCache.data;
+  if (keaVetsCache.promise) return keaVetsCache.promise;
+
+  keaVetsCache.promise = (async () => {
+    const all = [];
+    try {
+      for (let page = 0; page < 10; page++) {
+        const res = await keaService.fetchVeterinariosFromKea({ limit: 100, offset: page * 100 });
+        const list = res?.veterinarians || [];
+        all.push(...list);
+        if (list.length < 100 || all.length >= (res.total || 0)) break;
+      }
+      keaVetsCache = { ts: Date.now(), data: all, promise: null };
+    } catch (err) {
+      console.warn('[Admin] No se pudieron consultar veterinarios en Kea:', err.message);
+      keaVetsCache.promise = null;
+      return keaVetsCache.data || [];
+    }
+    return all;
+  })();
+  return keaVetsCache.promise;
+};
+
+const fetchSolicitudes = async (force = false) => {
+  const now = Date.now();
+  if (!force && solicitudesCache.data && now - solicitudesCache.ts < SOLICITUDES_CACHE_TTL_MS) return solicitudesCache.data;
+  if (solicitudesCache.promise) return solicitudesCache.promise;
+
+  solicitudesCache.promise = (async () => {
+    try {
+      const [catalog, records] = await Promise.all([
+        keaService.fetchEstadoMuestraFromKea(),
+        keaService.fetchSolicitudesMuestraFromKea(),
+      ]);
+      const data = { catalog, records: Array.isArray(records) ? records : [] };
+      solicitudesCache = { ts: Date.now(), data, promise: null };
+      return data;
+    } catch (err) {
+      solicitudesCache.promise = null;
+      throw err;
+    }
+  })();
+  return solicitudesCache.promise;
+};
+
+/** Ãndice de pacientes por cÃ³digo (con y sin prefijo PAC-) */
+const buildPatientIndex = () => {
+  const map = new Map();
+  for (const p of patientsStore) {
+    const id = String(p.id || '').trim();
+    if (!id) continue;
+    map.set(id, p);
+    map.set(id.replace(/^PAC-/i, ''), p);
+  }
+  return map;
+};
+
+const mapSolicitud = (rec, catalog, clinicIndex, patientByCode) => {
+  const nit = cleanNumber(rec.VETERINARIA);
+  const clinic = nit ? clinicIndex.byNit.get(nit) : null;
+  const patientCode = String(rec.PACIENTE || '').trim();
+  const patient = patientCode
+    ? (patientByCode.get(patientCode) || patientByCode.get(patientCode.replace(/^PAC-/i, '')))
+    : null;
+  const status = keaService.resolveKeaSampleStatus(rec.ESTADO, catalog);
+
+  return {
+    keaRecordId: rec.id ?? null,
+    codigo: rec.CODIGO || `SOL-${rec.id}`,
+    codigoMuestra: rec.CODIGO_MUESTRA || '',
+    estadoKea: rec.ESTADO || 'Orden creada',
+    estadoVisible: status.visibleLabel,
+    paso: status.currentStep,
+    cancelada: status.isCancelled,
+    fechaCreacion: rec.FECHA_CREACION || null,
+    fechaIngresoLab: rec.FECHA_INGRESO_LAB || null,
+    fechaTomaMuestra: rec.FECHA_TOMA_MUESTRA || null,
+    tipoSolicitud: rec.TIPO_SOLICITUD || 'normal',
+    perfil: rec.PERFIL || '',
+    agentes: rec.AGENTES_FINALES || '',
+    valorBruto: rec.VALOR_BRUTO ?? null,
+    modalidad: rec.MODALIDAD || '',
+    origen: rec.ORIGEN || '',
+    ciudad: rec.CIUDAD || clinic?.recoleccion?.ciudad || '',
+    direccionRecoleccion: rec.DIRECCION_RECOLECCION || '',
+    telefonoContacto: rec.TELEFONO_CONTACTO || '',
+    correoReporte: rec.CORREO_REPORTE || '',
+    observaciones: rec.OBSERVACIONES || '',
+    veterinario: rec.VETERINARIO || '',
+    veterinariaNit: nit,
+    clinicId: clinic?.id || null,
+    clinicNombre: clinic ? clinicDisplayName(clinic) : (nit ? `NIT ${nit}` : 'Sin veterinaria'),
+    pacienteCodigo: patientCode,
+    pacienteNombre: patient ? (patient.fullName || patient.name) : '',
+    pacienteEspecie: patient?.species || '',
+  };
+};
+
+export const adminService = {
+  PORTAL_MODULES,
+
+  getPermissionsCatalog() {
+    return {
+      modulos: PORTAL_MODULES,
+      permisosVeterinario: AVAILABLE_PERMISSIONS,
+      roles: Object.entries(ROLE_PRESETS).map(([id, r]) => ({ id, nombre: r.nombre, descripcion: r.descripcion, permisos: r.permisos })),
+    };
+  },
+
+  async getOverview() {
+    await patientService.syncPatientsWithKeaIfStale().catch(() => {});
+    const clinics = clinicService.getAll();
+    const veterinarias = clinics.filter((c) => c.type !== 'independiente');
+    const independientes = clinics.filter((c) => c.type === 'independiente');
+    const isActive = (c) => (c.estado || 'activo') === 'activo';
+
+    let solicitudes = [];
+    let solicitudesError = null;
+    try {
+      const { catalog, records } = await fetchSolicitudes();
+      const index = buildClinicIndex();
+      solicitudes = records.map((r) => mapSolicitud(r, catalog, index, new Map()));
+    } catch (err) {
+      solicitudesError = err.message;
+    }
+
+    const porEstado = solicitudes.reduce((acc, s) => {
+      acc[s.estadoKea] = (acc[s.estadoKea] || 0) + 1;
+      return acc;
+    }, {});
+
+    const vetsAsociados = clinics.reduce((n, c) => n + (c.veterinariosAsociados?.length || 0), 0);
+
+    // Top veterinarias por nÃºmero de solicitudes
+    const porClinica = new Map();
+    for (const s of solicitudes) {
+      const key = s.clinicId || s.veterinariaNit || 'sin';
+      const prev = porClinica.get(key) || { clinicId: s.clinicId, nombre: s.clinicNombre, total: 0 };
+      prev.total += 1;
+      porClinica.set(key, prev);
+    }
+    const topClinicas = [...porClinica.values()].sort((a, b) => b.total - a.total).slice(0, 5);
+
+    const recientes = [...solicitudes]
+      .sort((a, b) => new Date(b.fechaCreacion || 0) - new Date(a.fechaCreacion || 0))
+      .slice(0, 8);
+
+    return {
+      veterinarias: { total: veterinarias.length, activas: veterinarias.filter(isActive).length },
+      independientes: { total: independientes.length, activos: independientes.filter(isActive).length },
+      veterinariosAsociados: vetsAsociados,
+      pacientes: { total: patientsStore.length, activos: patientsStore.filter((p) => p.status === 'activo').length },
+      solicitudes: {
+        total: solicitudes.length,
+        enCurso: solicitudes.filter((s) => !s.cancelada && s.paso < 3).length,
+        finalizadas: solicitudes.filter((s) => !s.cancelada && s.paso >= 3).length,
+        canceladas: solicitudes.filter((s) => s.cancelada).length,
+        porEstado,
+        error: solicitudesError,
+      },
+      topClinicas,
+      recientes,
+    };
+  },
+
+  async getClinics({ search, type, status } = {}) {
+    await patientService.syncPatientsWithKeaIfStale().catch(() => {});
+    const clinics = clinicService.getAll({ search, type: type || 'all', status: status || 'all' });
+
+    const patientCounts = new Map();
+    for (const p of patientsStore) {
+      const nit = cleanNumber(p.clinicNit || p.nit);
+      if (nit) patientCounts.set(nit, (patientCounts.get(nit) || 0) + 1);
+    }
+
+    let solicitudCounts = new Map();
+    try {
+      const { records } = await fetchSolicitudes();
+      for (const r of records) {
+        const nit = cleanNumber(r.VETERINARIA);
+        if (nit) solicitudCounts.set(nit, (solicitudCounts.get(nit) || 0) + 1);
+      }
+    } catch (_) {
+      solicitudCounts = new Map();
+    }
+
+    return clinics.map((c) => {
+      const nit = clinicNit(c);
+      return {
+        ...sanitizeClinic(c),
+        nombre: clinicDisplayName(c),
+        totalPacientes: patientCounts.get(nit) || 0,
+        totalSolicitudes: solicitudCounts.get(nit) || 0,
+        totalVeterinarios: c.veterinariosAsociados?.length || 0,
+        accesoPortal: c.adminControl?.accesoPortal !== false,
+      };
+    });
+  },
+
+  async getClinicDetail(id) {
+    const clinic = clinicService.getById(id);
+    if (!clinic) return null;
+    const nit = clinicNit(clinic);
+    const index = buildClinicIndex();
+
+    const pacientes = patientsStore
+      .filter((p) => {
+        const resolved = resolvePatientClinic(p, index);
+        return resolved ? resolved.id === clinic.id : false;
+      })
+      .map((p) => ({
+        id: p.id,
+        nombre: p.fullName || p.name,
+        especie: p.species,
+        raza: p.breed,
+        sexo: p.sex,
+        edad: calculateAgeFromBirthDate(p.birthDate) || p.age,
+        propietario: p.owner?.name || '',
+        estado: p.status,
+        estadoMuestra: p.sampleStatus || p.activeExamOrder?.keaVisibleStatus || '',
+        veterinario: p.attendingVet || '',
+      }));
+
+    let solicitudes = [];
+    try {
+      const { catalog, records } = await fetchSolicitudes();
+      const patientByCode = buildPatientIndex();
+      solicitudes = records
+        .filter((r) => cleanNumber(r.VETERINARIA) === nit)
+        .map((r) => mapSolicitud(r, catalog, index, patientByCode))
+        .sort((a, b) => new Date(b.fechaCreacion || 0) - new Date(a.fechaCreacion || 0));
+    } catch (_) {}
+
+    return {
+      clinic: { ...sanitizeClinic(clinic), nombre: clinicDisplayName(clinic), accesoPortal: clinic.adminControl?.accesoPortal !== false },
+      pacientes,
+      solicitudes,
+      veterinarios: (clinic.veterinariosAsociados || []).map(sanitizeVet),
+    };
+  },
+
+  /**
+   * Edita la informaciÃ³n principal de una veterinaria / mÃ©dico independiente y la sincroniza con Kea VETERINARIA
+   */
+  async updateClinic(id, updates = {}, adminEmail = '') {
+    const current = clinicService.getById(id);
+    if (!current) throw new Error(`Veterinaria con ID '${id}' no encontrada`);
+
+    const isIndep = current.type === 'independiente';
+    const nombre = updates.nombre !== undefined ? String(updates.nombre).trim() : clinicDisplayName(current);
+
+    const fields = {
+      nombreVeterinaria: isIndep ? current.nombreVeterinaria : nombre,
+      nombreMedico: isIndep ? nombre : current.nombreMedico,
+      directorMedico: {
+        ...current.directorMedico,
+        ...(updates.directorNombre !== undefined ? { nombre: String(updates.directorNombre).trim() } : {}),
+        ...(updates.directorTelefono !== undefined ? { telefono: String(updates.directorTelefono).trim() } : {}),
+      },
+      administrativa: {
+        ...current.administrativa,
+        ...(updates.telefono !== undefined ? { telefonoPagos: String(updates.telefono).trim() } : {}),
+        ...(updates.responsablePagos !== undefined ? { nombreResponsable: String(updates.responsablePagos).trim() } : {}),
+      },
+      recoleccion: {
+        ...current.recoleccion,
+        ...(updates.ciudad !== undefined ? { ciudad: String(updates.ciudad).trim() } : {}),
+        ...(updates.direccion !== undefined ? { direccionFisica: String(updates.direccion).trim() } : {}),
+      },
+      correos: {
+        facturacion: updates.correoFacturacion !== undefined ? String(updates.correoFacturacion).trim().toLowerCase() : (current.correos?.facturacion || ''),
+        resultados: updates.correoResultados !== undefined ? String(updates.correoResultados).trim().toLowerCase() : (current.correos?.resultados || ''),
+      },
+      tipoPago: updates.tipoPago ?? current.tipoPago,
+      estadoCartera: updates.estadoCartera ?? current.estadoCartera,
+      observacionesAdmin: updates.observacionesAdmin ?? current.observacionesAdmin,
+      ultimaEdicionAdmin: { por: adminEmail, fecha: new Date().toISOString() },
+    };
+
+    const updated = clinicService.applyAdminFields(id, fields);
+
+    let keaSync = { ok: false, skipped: !current.keaRecordId };
+    if (current.keaRecordId) {
+      try {
+        await keaService.updateVeterinariaInKea(current.keaRecordId, {
+          NOMBRE: nombre || undefined,
+          EMAIL: fields.correos.resultados || undefined,
+          CORREO_FACTURACION: fields.correos.facturacion || undefined,
+          TELEFONO: fields.administrativa.telefonoPagos || undefined,
+          CIUDAD: updates.ciudad !== undefined ? fields.recoleccion.ciudad : undefined,
+          DIRECCION: fields.recoleccion.direccionFisica || undefined,
+          NOMBRE_DIRECTOR: fields.directorMedico.nombre || undefined,
+          TELEFONO_DIRECTOR: fields.directorMedico.telefono || undefined,
+          TIPO_PAGO: fields.tipoPago || undefined,
+          ESTADO_CARTERA: fields.estadoCartera || undefined,
+        });
+        keaSync = { ok: true };
+      } catch (err) {
+        keaSync = { ok: false, error: err.message };
+      }
+    }
+
+    return { clinic: sanitizeClinic(updated), keaSync };
+  },
+
+  /**
+   * Activa o inactiva una veterinaria. Una veterinaria inactiva pierde el acceso al portal,
+   * al igual que todos sus veterinarios asociados.
+   */
+  async setClinicStatus(id, { estado, motivo } = {}, adminEmail = '') {
+    const current = clinicService.getById(id);
+    if (!current) throw new Error(`Veterinaria con ID '${id}' no encontrada`);
+    const nuevoEstado = estado === 'inactivo' ? 'inactivo' : 'activo';
+
+    const adminControl = {
+      ...(current.adminControl || {}),
+      estado: nuevoEstado,
+      motivo: nuevoEstado === 'inactivo' ? (String(motivo || '').trim() || 'Inactivada por el administrador de la plataforma') : null,
+      actualizadoPor: adminEmail,
+      actualizadoEn: new Date().toISOString(),
+    };
+
+    const updated = clinicService.applyAdminFields(id, { estado: nuevoEstado, adminControl });
+
+    let keaSync = { ok: false, skipped: !current.keaRecordId };
+    if (current.keaRecordId) {
+      try {
+        await keaService.updateVeterinariaInKea(current.keaRecordId, { ESTADO: nuevoEstado });
+        keaSync = { ok: true };
+      } catch (err) {
+        keaSync = { ok: false, error: err.message };
+      }
+    }
+    return { clinic: sanitizeClinic(updated), keaSync };
+  },
+
+  /**
+   * Configura los permisos de acceso de la veterinaria al portal:
+   * - accesoPortal: permite o bloquea el inicio de sesiÃ³n
+   * - modulosHabilitados: mÃ³dulos visibles en su portal
+   * - nuevaContrasena: restablece la contraseÃ±a / PIN de ingreso
+   */
+  async setClinicAccess(id, { accesoPortal, modulosHabilitados, nuevaContrasena } = {}, adminEmail = '') {
+    const current = clinicService.getById(id);
+    if (!current) throw new Error(`Veterinaria con ID '${id}' no encontrada`);
+
+    const validIds = new Set(PORTAL_MODULES.map((m) => m.id));
+    const modulos = modulosHabilitados && typeof modulosHabilitados === 'object'
+      ? Object.fromEntries(Object.entries(modulosHabilitados).filter(([k]) => validIds.has(k)).map(([k, v]) => [k, Boolean(v)]))
+      : current.adminControl?.modulosHabilitados;
+
+    const adminControl = {
+      ...(current.adminControl || {}),
+      accesoPortal: accesoPortal === undefined ? (current.adminControl?.accesoPortal !== false) : Boolean(accesoPortal),
+      modulosHabilitados: modulos || null,
+      actualizadoPor: adminEmail,
+      actualizadoEn: new Date().toISOString(),
+    };
+
+    const fields = { adminControl };
+    const pass = String(nuevaContrasena || '').trim();
+    let keaSync = { ok: false, skipped: true };
+
+    if (pass) {
+      if (pass.length < 4) throw new Error('La contraseÃ±a debe tener al menos 4 caracteres.');
+      fields.contrasena = pass;
+      fields.password = pass;
+      const rawObs = String(current.observaciones || '').trim();
+      fields.observaciones = rawObs.includes('[PWD:')
+        ? rawObs.replace(/\[PWD:[^\]]+\]/i, `[PWD:${pass}]`)
+        : (rawObs ? `[PWD:${pass}] ${rawObs}` : `[PWD:${pass}]`);
+
+      if (current.keaRecordId) {
+        try {
+          await keaService.updateVeterinariaInKea(current.keaRecordId, { OBSERVACIONES: fields.observaciones });
+          keaSync = { ok: true };
+        } catch (err) {
+          keaSync = { ok: false, error: err.message };
+        }
+      }
+    }
+
+    const updated = clinicService.applyAdminFields(id, fields);
+    return { clinic: sanitizeClinic(updated), keaSync };
+  },
+
+  /**
+   * Lista unificada de mÃ©dicos veterinarios: asociados a una veterinaria e independientes
+   */
+  async getVeterinarians({ search, tipo, estado, force } = {}) {
+    const clinics = clinicService.getAll();
+    const index = buildClinicIndex();
+    const keaVets = await fetchAllKeaVets(force === 'true' || force === true);
+
+    const result = [];
+    const seenKeaIds = new Set();
+
+    // 1. Registros de la tabla VETERINARIO de Kea (fuente principal)
+    for (const kv of keaVets) {
+      const nit = cleanNumber(kv.veterinariaNit);
+      const clinic = nit ? index.byNit.get(nit) : null;
+      // Datos locales del portal (rol, permisos, bloqueo) si existen
+      let local = null;
+      let localClinic = null;
+      for (const c of clinics) {
+        const found = (c.veterinariosAsociados || []).find((v) => v.keaId && String(v.keaId) === String(kv.keaId));
+        if (found) { local = found; localClinic = c; break; }
+      }
+      const ownerClinic = clinic || null;
+      seenKeaIds.add(String(kv.keaId));
+      result.push({
+        ...sanitizeVet({ ...kv, ...(local || {}), estado: local?.estado === 'bloqueado' ? 'bloqueado' : kv.estado }),
+        uid: `kea-${kv.keaId}`,
+        tipo: ownerClinic && ownerClinic.type !== 'independiente' ? 'asociado' : 'independiente',
+        clinicId: ownerClinic?.id || (local ? localClinic?.id : null) || null,
+        clinicNombre: ownerClinic ? clinicDisplayName(ownerClinic) : 'Sin veterinaria asociada',
+        localVetId: local?.id || null,
+        localClinicId: localClinic?.id || null,
+        fuente: 'Kea VETERINARIO',
+      });
+    }
+
+    // 2. Veterinarios asociados que solo existen en el portal (aÃºn sin registro Kea)
+    for (const c of clinics) {
+      for (const v of c.veterinariosAsociados || []) {
+        if (v.keaId && seenKeaIds.has(String(v.keaId))) continue;
+        result.push({
+          ...sanitizeVet(v),
+          uid: `local-${c.id}-${v.id}`,
+          tipo: c.type === 'independiente' ? 'independiente' : 'asociado',
+          clinicId: c.id,
+          clinicNombre: clinicDisplayName(c),
+          localVetId: v.id,
+          localClinicId: c.id,
+          fuente: 'Portal',
+        });
+      }
+    }
+
+    // 3. MÃ©dicos independientes registrados como cliente (cuenta propia en VETERINARIA)
+    for (const c of clinics.filter((cl) => cl.type === 'independiente')) {
+      const ced = clinicNit(c);
+      if (result.some((v) => cleanNumber(v.cedula) && cleanNumber(v.cedula) === ced)) continue;
+      result.push({
+        uid: `cliente-${c.id}`,
+        id: c.id,
+        nombre: clinicDisplayName(c),
+        cedula: ced,
+        tarjetaProfesional: c.tarjetaProfesional || '',
+        email: c.correos?.resultados || c.correos?.facturacion || '',
+        telefono: c.directorMedico?.telefono || c.administrativa?.telefonoPagos || '',
+        ciudad: c.recoleccion?.ciudad || '',
+        especialidad: c.especialidad || 'Medicina General',
+        estado: c.estado || 'activo',
+        rolNombre: 'MÃ©dico independiente (cuenta cliente)',
+        tipo: 'independiente',
+        clinicId: c.id,
+        clinicNombre: 'Cuenta propia',
+        esCuentaCliente: true,
+        fuente: 'Kea VETERINARIA',
+      });
+    }
+
+    let list = result;
+    if (tipo && tipo !== 'all') list = list.filter((v) => v.tipo === tipo);
+    if (estado && estado !== 'all') list = list.filter((v) => (v.estado || 'activo') === estado);
+    if (search && search.trim()) {
+      const q = search.trim().toLowerCase();
+      list = list.filter((v) =>
+        [v.nombre, v.cedula, v.tarjetaProfesional, v.email, v.clinicNombre, v.ciudad, v.especialidad]
+          .some((f) => String(f || '').toLowerCase().includes(q))
+      );
+    }
+    return list.sort((a, b) => String(a.nombre || '').localeCompare(String(b.nombre || ''), 'es'));
+  },
+
+  /**
+   * Actualiza un mÃ©dico veterinario: estado (activo / inactivo / bloqueado), rol, permisos o contraseÃ±a.
+   */
+  async updateVeterinarian({ keaId, localClinicId, localVetId, estado, motivoBloqueo, rol, permisos, nuevaContrasena, datos } = {}, adminEmail = '') {
+    const pass = String(nuevaContrasena || '').trim();
+    if (pass && pass.length < 4) throw new Error('La contraseÃ±a debe tener al menos 4 caracteres.');
+
+    let localVet = null;
+    let clinic = null;
+    if (localClinicId && localVetId) {
+      clinic = clinicService.getById(localClinicId);
+      localVet = (clinic?.veterinariosAsociados || []).find((v) => v.id === localVetId) || null;
+    }
+
+    if (!localVet && !keaId) throw new Error('Veterinario no encontrado.');
+
+    // Cambios locales (rol, permisos, bloqueo)
+    if (localVet) {
+      if (rol && ROLE_PRESETS[rol]) {
+        localVet.rol = rol;
+        localVet.rolNombre = ROLE_PRESETS[rol].nombre;
+        if (!permisos) localVet.permisos = { ...ROLE_PRESETS[rol].permisos };
+      }
+      if (permisos && typeof permisos === 'object') {
+        localVet.permisos = { ...(localVet.permisos || {}), ...permisos };
+      }
+      if (estado === 'bloqueado') {
+        localVet.estado = 'bloqueado';
+        localVet.bloqueadoPorAdmin = true;
+        localVet.motivoBloqueo = String(motivoBloqueo || '').trim() || 'Bloqueado por el administrador de la plataforma';
+        localVet.bloqueadoPor = adminEmail;
+        localVet.fechaBloqueo = new Date().toISOString();
+      } else if (estado === 'activo' || estado === 'inactivo') {
+        localVet.estado = estado;
+        localVet.bloqueadoPorAdmin = false;
+        localVet.motivoBloqueo = null;
+      }
+      if (datos && typeof datos === 'object') {
+        for (const k of ['nombre', 'email', 'telefono', 'especialidad', 'tarjetaProfesional', 'ciudad']) {
+          if (datos[k] !== undefined) localVet[k] = String(datos[k]).trim();
+        }
+      }
+      if (pass) {
+        localVet.password = pass;
+        localVet.contrasena = pass;
+      }
+      clinic.updatedAt = new Date().toISOString();
+      clinicService.persist();
+    }
+
+    // Cambios en Kea VETERINARIO (estado, datos, contraseÃ±a)
+    const targetKeaId = keaId || localVet?.keaId;
+    let keaSync = { ok: false, skipped: !targetKeaId };
+    if (targetKeaId) {
+      const keaEstado = estado === 'bloqueado' ? 'inactivo' : estado;
+      const cachedVet = (keaVetsCache.data || []).find((v) => String(v.keaId) === String(targetKeaId));
+      try {
+        await keaService.updateVeterinarioInKea(targetKeaId, {
+          ...(datos || {}),
+          estado: keaEstado || undefined,
+          password: pass || undefined,
+          observaciones: pass ? (cachedVet?.observaciones ?? localVet?.observaciones ?? '') : undefined,
+        });
+        keaSync = { ok: true };
+        keaVetsCache.ts = 0; // invalidar cachÃ©
+      } catch (err) {
+        keaSync = { ok: false, error: err.message };
+      }
+    }
+
+    return { vet: localVet ? sanitizeVet(localVet) : null, keaSync };
+  },
+
+  async getPatients({ search, clinicId, species, status } = {}) {
+    await patientService.syncPatientsWithKeaIfStale().catch(() => {});
+    const index = buildClinicIndex();
+
+    let list = patientsStore.map((p) => {
+      const clinic = resolvePatientClinic(p, index);
+      return {
+        id: p.id,
+        keaRecordId: p.keaRecordId || null,
+        nombre: p.fullName || p.name,
+        avatar: p.avatar,
+        especie: p.species,
+        raza: p.breed,
+        sexo: p.sex,
+        edad: calculateAgeFromBirthDate(p.birthDate) || p.age,
+        peso: p.weight,
+        microchip: p.microchip,
+        estado: p.status,
+        estadoMuestra: p.sampleStatus || p.activeExamOrder?.keaVisibleStatus || '',
+        ordenActiva: p.activeExamOrder ? {
+          codigo: p.activeExamOrder.solicitudCodigo || p.activeExamOrder.id,
+          prueba: p.activeExamOrder.testName,
+          estado: p.activeExamOrder.keaVisibleStatus || p.activeExamOrder.steps?.[p.activeExamOrder.currentStep]?.label,
+        } : null,
+        totalExamenes: (p.qpcrExams?.length || 0) + (p.clinicalExams?.length || 0),
+        propietario: p.owner ? { nombre: p.owner.name, telefono: p.owner.phone, email: p.owner.email, ciudad: p.owner.city } : null,
+        veterinario: p.attendingVet || '',
+        clinicId: clinic?.id || null,
+        clinicNombre: clinic ? clinicDisplayName(clinic) : (cleanNumber(p.clinicNit) ? `NIT ${cleanNumber(p.clinicNit)}` : 'Sin veterinaria'),
+        clinicNit: cleanNumber(p.clinicNit || p.nit),
+      };
+    });
+
+    if (clinicId && clinicId !== 'all') list = list.filter((p) => p.clinicId === clinicId);
+    if (species && species !== 'all') list = list.filter((p) => String(p.especie || '').toLowerCase() === species.toLowerCase());
+    if (status && status !== 'all') list = list.filter((p) => p.estado === status);
+    if (search && search.trim()) {
+      const q = search.trim().toLowerCase();
+      list = list.filter((p) =>
+        [p.nombre, p.id, p.raza, p.propietario?.nombre, p.clinicNombre, p.veterinario, p.microchip]
+          .some((f) => String(f || '').toLowerCase().includes(q))
+      );
+    }
+    return list;
+  },
+
+  async getSolicitudes({ search, clinicId, estado, force } = {}) {
+    const { catalog, records } = await fetchSolicitudes(force === 'true' || force === true);
+    const index = buildClinicIndex();
+    const patientByCode = buildPatientIndex();
+
+    let list = records.map((r) => mapSolicitud(r, catalog, index, patientByCode));
+    if (clinicId && clinicId !== 'all') list = list.filter((s) => s.clinicId === clinicId);
+    if (estado && estado !== 'all') list = list.filter((s) => s.estadoKea === estado);
+    if (search && search.trim()) {
+      const q = search.trim().toLowerCase();
+      list = list.filter((s) =>
+        [s.codigo, s.codigoMuestra, s.clinicNombre, s.pacienteCodigo, s.pacienteNombre, s.perfil, s.ciudad, s.veterinario]
+          .some((f) => String(f || '').toLowerCase().includes(q))
+      );
+    }
+    list.sort((a, b) => new Date(b.fechaCreacion || 0) - new Date(a.fechaCreacion || 0));
+
+    const estados = (Array.isArray(catalog) ? catalog : [])
+      .map((c) => ({ nombre: c.NOMBRE, visible: c.NOMBRE_VISIBLE || '', orden: Number(c.ORDEN) || 0, visibleMv: c.VISIBLE_MV !== false }))
+      .sort((a, b) => a.orden - b.orden);
+
+    return { solicitudes: list, estados };
+  },
+
+  async updateSolicitudEstado(keaRecordId, estado) {
+    const { catalog } = await fetchSolicitudes();
+    const valid = (catalog || []).some((c) => c.NOMBRE === estado);
+    if (!valid) throw new Error(`Estado '${estado}' no existe en el catÃ¡logo ESTADO_MUESTRA.`);
+    await keaService.updateSolicitudMuestraInKea(keaRecordId, { ESTADO: estado });
+    solicitudesCache.ts = 0;
+    // Refrescar el estado de las Ã³rdenes en las fichas de pacientes
+    patientService.syncSampleStatusesWithKea(true).catch(() => {});
+    return { keaRecordId, estado };
+  },
+
+  async getQpcrProfiles({ search, force } = {}) {
+    const profiles = await qpcrService.getAllProfiles({ search, forceRefresh: force === 'true' || force === true });
+    return profiles.map((p) => ({
+      id: p.id,
+      code: p.code,
+      idPerfil: p.idPerfil || p.code,
+      keaRecordId: p.keaRecordId || null,
+      title: p.title || p.name,
+      nombreCesar: p.nombreCesar || '',
+      species: p.species,
+      linea: p.linea || p.type || 'qPCR',
+      ubicacion: p.ubicacion || '',
+      price: p.price ?? p.basePrice ?? 0,
+      priceFormatted: p.priceFormatted || '',
+      precioFuente: p.precioFuente || '',
+      segmentoCliente: p.segmentoCliente || '',
+      vigenteDesde: p.vigenteDesde || '',
+      vigenteHasta: p.vigenteHasta || '',
+      matrix: p.matrix || p.sampleSummary || '',
+      nAgentes: p.nAgentes || (Array.isArray(p.agents) ? p.agents.length : 0),
+      agents: (p.agents || []).map((a) => (typeof a === 'string' ? a : a?.name || a?.nombre || '')).filter(Boolean),
+      syndromes: p.syndromes || [],
+      cultivoAsociado: p.cultivoAsociado || '',
+      estado: p.estado || 'activo',
+      estadoRevision: p.estadoRevision || '',
+      origen: p.origen || '',
+      ecoEpidemiology: p.ecoEpidemiology || '',
+      labFindings: p.labFindings || '',
+    }));
+  },
+};
+
+export default adminService;

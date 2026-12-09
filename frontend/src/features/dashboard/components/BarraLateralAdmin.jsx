@@ -209,7 +209,13 @@ export default function BarraLateralAdmin({
     },
   ];
 
+  // Módulos deshabilitados por el administrador de la plataforma para esta veterinaria
+  const modulosHabilitados = activeClinic?.adminControl?.modulosHabilitados;
+
   const filteredMenuItems = menuItems.filter((item) => {
+    if (modulosHabilitados && modulosHabilitados[item.id] === false) {
+      return false;
+    }
     if (item.id === 'clinica-equipo' && currentUser?.isVeterinarioAsociado && !currentUser?.vetPermisos?.configuracion_clinica) {
       return false;
     }

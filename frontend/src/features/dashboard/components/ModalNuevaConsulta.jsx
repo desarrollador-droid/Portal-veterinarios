@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+import AsistenteVozVeterinario from './AsistenteVozVeterinario.jsx';
+import { mapVoiceToConsulta } from '../utils/voiceMappers.js';
 
 export default function ModalNuevaConsulta({ patient, onClose, onConsultationSaved, currentUser = null }) {
   if (!patient) return null;
@@ -127,6 +129,15 @@ export default function ModalNuevaConsulta({ patient, onClose, onConsultationSav
               ⚠️ {errorMsg}
             </div>
           )}
+
+          {/* Dictado por voz: llena signos vitales, motivo, medicación, antecedentes y observaciones */}
+          <AsistenteVozVeterinario
+            contextSection="examen"
+            contextLabel="Consulta médica"
+            mapChanges={mapVoiceToConsulta}
+            currentValues={formData}
+            onApply={(changes) => setFormData((prev) => ({ ...prev, ...changes }))}
+          />
 
           {/* Fecha, Hora y Doctor */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">

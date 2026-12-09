@@ -397,6 +397,17 @@ export default function PortalVeterinarios({ currentUser = null, onLogout = null
       <div className="flex-1 flex flex-col min-w-0 overflow-x-hidden">
         {/* CONTENIDO DEL MÓDULO SELECCIONADO DESDE EL PANEL IZQUIERDO */}
         <main className="flex-1 p-4 sm:p-6 lg:p-8">
+          {/* Módulo deshabilitado por el administrador de la plataforma */}
+          {activeClinic?.adminControl?.modulosHabilitados?.[activeModule] === false && (
+            <div className="max-w-2xl mx-auto mt-16 text-center bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-10 shadow-sm">
+              <div className="text-4xl mb-3">🔒</div>
+              <h2 className="text-xl font-extrabold text-[#2B017C] dark:text-white">Módulo no habilitado</h2>
+              <p className="text-sm text-slate-500 dark:text-slate-400 mt-2">
+                Este módulo no está habilitado para tu cuenta. Comunícate con On Site Diagnostic si necesitas acceso.
+              </p>
+            </div>
+          )}
+          {activeClinic?.adminControl?.modulosHabilitados?.[activeModule] !== false && (<>
           {/* MÓDULO 1: PACIENTES */}
           {activeModule === 'pacientes' && (
             <div className="max-w-7xl mx-auto space-y-6 animate-in fade-in duration-150">
@@ -523,6 +534,7 @@ export default function PortalVeterinarios({ currentUser = null, onLogout = null
               onNotify={showToast}
             />
           )}
+          </>)}
         </main>
       </div>
 

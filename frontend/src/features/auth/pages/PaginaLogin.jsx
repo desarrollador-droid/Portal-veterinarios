@@ -5,6 +5,77 @@ import FormularioRegistroVeterinario from '../components/FormularioRegistroVeter
 import { authService } from '../services/authService.js';
 import { clinicApi } from '../../dashboard/services/clinicApi.js';
 
+const LOGIN_INPUT_CLASS =
+  'w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-slate-950/60 text-slate-900 dark:text-white text-sm placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-[#6F2BCC] focus:ring-4 focus:ring-[#6F2BCC]/15 focus:bg-white dark:focus:bg-slate-950 outline-none transition-all';
+
+const svgProps = {
+  viewBox: '0 0 24 24',
+  fill: 'none',
+  stroke: 'currentColor',
+  strokeWidth: 2,
+  strokeLinecap: 'round',
+  strokeLinejoin: 'round',
+  'aria-hidden': true,
+};
+
+const IconKey = ({ className = 'w-4 h-4' }) => (
+  <svg {...svgProps} className={className}><circle cx="7.5" cy="15.5" r="4.5" /><path d="m21 2-9.6 9.6M15.5 7.5l3 3L22 7l-3-3" /></svg>
+);
+const IconStethoscope = ({ className = 'w-4 h-4' }) => (
+  <svg {...svgProps} className={className}><path d="M5 3v5a5 5 0 0 0 10 0V3" /><path d="M10 13v2a5 5 0 0 0 10 0v-2" /><circle cx="20" cy="10" r="2" /></svg>
+);
+const IconBuilding = ({ className = 'w-4 h-4' }) => (
+  <svg {...svgProps} className={className}><rect x="4" y="2" width="16" height="20" rx="2" /><path d="M9 22v-4h6v4M8 6h.01M16 6h.01M12 6h.01M12 10h.01M12 14h.01M16 10h.01M16 14h.01M8 10h.01M8 14h.01" /></svg>
+);
+const IconLock = ({ className = 'w-4 h-4' }) => (
+  <svg {...svgProps} className={className}><rect x="3" y="11" width="18" height="11" rx="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg>
+);
+const IconId = ({ className = 'w-4 h-4' }) => (
+  <svg {...svgProps} className={className}><rect x="2" y="5" width="20" height="14" rx="2" /><circle cx="8" cy="12" r="2" /><path d="M14 10h4M14 14h4" /></svg>
+);
+const IconMail = ({ className = 'w-4 h-4' }) => (
+  <svg {...svgProps} className={className}><rect x="2" y="4" width="20" height="16" rx="2" /><path d="m22 7-10 6L2 7" /></svg>
+);
+const IconShield = ({ className = 'w-4 h-4' }) => (
+  <svg {...svgProps} className={className}><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" /></svg>
+);
+const IconAlert = ({ className = 'w-4 h-4' }) => (
+  <svg {...svgProps} className={className}><circle cx="12" cy="12" r="10" /><path d="M12 8v4M12 16h.01" /></svg>
+);
+const IconEye = ({ className = 'w-4 h-4' }) => (
+  <svg {...svgProps} className={className}><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>
+);
+const IconEyeOff = ({ className = 'w-4 h-4' }) => (
+  <svg {...svgProps} className={className}><path d="M9.9 4.24A9.1 9.1 0 0 1 12 4c6.5 0 10 7 10 7a17.6 17.6 0 0 1-2.16 3.19M6.6 6.6A17.4 17.4 0 0 0 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6" /><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24M2 2l20 20" /></svg>
+);
+
+/** Campo de contraseña con el botón de ver/ocultar (ojito) dentro del input */
+function PasswordInput({ id, value, onChange, show, onToggle }) {
+  return (
+    <div className="relative">
+      <IconLock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+      <input
+        id={id}
+        type={show ? 'text' : 'password'}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder="••••••••"
+        autoComplete="current-password"
+        className={`${LOGIN_INPUT_CLASS} pr-11`}
+      />
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-label={show ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+        title={show ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+        className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-slate-400 hover:text-[#6F2BCC] dark:hover:text-[#01FADA] hover:bg-slate-100 dark:hover:bg-white/5 transition-colors cursor-pointer"
+      >
+        {show ? <IconEyeOff /> : <IconEye />}
+      </button>
+    </div>
+  );
+}
+
 export default function PaginaLogin({ onLoginSuccess }) {
   const [activeTab, setActiveTab] = useState('login'); // 'login' | 'register'
   const [identifier, setIdentifier] = useState('');
@@ -36,7 +107,21 @@ export default function PaginaLogin({ onLoginSuccess }) {
       setIsLoading(false);
     }
   };
-
+  const handleAdminLogin = async (e) => {
+    if (e) e.preventDefault();
+    setLoginError('');
+    setIsLoading(true);
+    try {
+      const res = await authService.loginAdmin({ email: identifier, password });
+      if (res.success) {
+        onLoginSuccess(res.session);
+      } else {
+        setLoginError(res.message);
+      }
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   const handleRegisterSubmit = async (formData) => {
     setIsLoading(true);
@@ -85,180 +170,209 @@ export default function PaginaLogin({ onLoginSuccess }) {
       {/* Main Container */}
       <main className="flex-1 w-full max-w-4xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
         {/* Selector de Pestañas: Iniciar Sesión / Registro de Nuevo Cliente */}
-          <div className="inline-flex flex-wrap justify-center p-1.5 rounded-2xl bg-slate-200/80 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 shadow-inner gap-1">
-            <button
-              type="button"
-              onClick={() => {
-                setActiveTab('login');
-                setLoginError('');
-              }}
-              className={`px-4 sm:px-6 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold transition-all cursor-pointer flex items-center gap-2 ${
-                activeTab === 'login'
-                  ? 'bg-white dark:bg-slate-900 text-[#2B017C] dark:text-[#01FADA] shadow-md'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-              }`}
-            >
-              <span>🔑</span>
-              <span>Iniciar Sesión</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                setActiveTab('register-vet');
-                setLoginError('');
-              }}
-              className={`px-4 sm:px-6 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold transition-all cursor-pointer flex items-center gap-2 ${
-                activeTab === 'register-vet'
-                  ? 'bg-white dark:bg-slate-900 text-[#2B017C] dark:text-[#01FADA] shadow-md'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-              }`}
-            >
-              <span>🩺</span>
-              <span>Veterinario Asociado</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                setActiveTab('register');
-                setLoginError('');
-              }}
-              className={`px-4 sm:px-6 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold transition-all cursor-pointer flex items-center gap-2 ${
-                activeTab === 'register'
-                  ? 'bg-white dark:bg-slate-900 text-[#2B017C] dark:text-[#01FADA] shadow-md'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-              }`}
-            >
-              <span>🏢</span>
-              <span>Registrar Clínica</span>
-            </button>
+        <div className="flex justify-center mb-8">
+          <div className="inline-flex flex-wrap justify-center p-1 rounded-2xl bg-white/70 dark:bg-white/5 border border-slate-200 dark:border-white/10 backdrop-blur gap-1">
+            {[
+              { id: 'login', label: 'Iniciar sesión', icon: <IconKey /> },
+              { id: 'register-vet', label: 'Veterinario asociado', icon: <IconStethoscope /> },
+              { id: 'register', label: 'Registrar clínica', icon: <IconBuilding /> },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => {
+                  setActiveTab(tab.id);
+                  setLoginError('');
+                }}
+                className={`px-4 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer flex items-center gap-2 ${
+                  activeTab === tab.id || (tab.id === 'login' && activeTab === 'admin')
+                    ? 'bg-[#6F2BCC] text-white shadow-md shadow-[#6F2BCC]/30'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-[#2B017C] hover:bg-slate-100 dark:hover:text-white dark:hover:bg-white/5'
+                }`}
+              >
+                {tab.icon}
+                <span>{tab.label}</span>
+              </button>
+            ))}
           </div>
+        </div>
 
         {/* PESTAÑA 1: INICIAR SESIÓN */}
         {activeTab === 'login' && (
-          <div className="max-w-xl mx-auto space-y-6 animate-in fade-in zoom-in-95 duration-200">
-            <div className="bg-white dark:bg-slate-850 rounded-3xl p-6 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-xl space-y-6">
-              <div className="text-center space-y-2">
-                <div className="w-14 h-14 mx-auto rounded-3xl bg-gradient-to-tr from-[#2B017C] to-[#6F2BCC] flex items-center justify-center text-white text-2xl shadow-lg shadow-[#6F2BCC]/30">
-                  🔐
+          <div className="max-w-md mx-auto animate-in fade-in zoom-in-95 duration-200">
+            <div className="bg-white dark:bg-slate-900/80 rounded-3xl p-7 sm:p-9 border border-slate-200 dark:border-white/10 shadow-xl shadow-slate-300/40 dark:shadow-black/40 space-y-7">
+              <div className="text-center space-y-3">
+                <div className="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-tr from-[#2B017C] to-[#6F2BCC] flex items-center justify-center text-white shadow-lg shadow-[#6F2BCC]/30">
+                  <IconLock className="w-6 h-6" />
                 </div>
-                <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">
-                  Ingreso al Portal Veterinario OSD
+                <h2 className="text-2xl font-black tracking-tight text-slate-900 dark:text-white">
+                  Ingreso al Portal OSD
                 </h2>
-                <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 max-w-sm mx-auto">
-                  Accede con el NIT de tu empresa o la cédula de tu consultorio profesional para gestionar pacientes y exámenes.
+                <p className="text-sm text-slate-500 dark:text-slate-400 leading-relaxed">
+                  Accede con el NIT de tu empresa o la cédula de tu consultorio para gestionar pacientes y exámenes.
                 </p>
               </div>
 
               {loginError && (
-                <div className="p-4 rounded-2xl bg-red-50 dark:bg-red-950/60 border border-red-300 dark:border-red-800 flex items-start gap-3 text-xs text-red-800 dark:text-red-200 animate-in fade-in duration-150">
-                  <span className="text-base shrink-0">⚠️</span>
+                <div className="p-3.5 rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/30 flex items-start gap-2.5 text-xs text-red-700 dark:text-red-300 animate-in fade-in duration-150">
+                  <IconAlert className="w-4 h-4 shrink-0 mt-px" />
                   <div className="flex-1 font-semibold leading-relaxed">
                     {loginError}
                   </div>
                 </div>
               )}
 
-              <form onSubmit={handleLogin} className="space-y-4">
-                <div className="space-y-1.5">
-                  <label className="block text-xs font-bold text-slate-800 dark:text-slate-200">
-                    NIT, Cédula o Correo Electrónico *
+              <form onSubmit={handleLogin} className="space-y-5">
+                <div className="space-y-2">
+                  <label htmlFor="login-identifier" className="block text-xs font-bold text-slate-700 dark:text-slate-200">
+                    NIT, cédula o correo electrónico
                   </label>
                   <div className="relative">
+                    <IconId className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
                     <input
+                      id="login-identifier"
                       type="text"
                       value={identifier}
                       onChange={(e) => setIdentifier(e.target.value)}
-                      placeholder="Ej. 900845129, 1020456789 o amorales@animalhealth.com.co"
+                      placeholder="Ej. 900845129 o correo@clinica.com"
+                      autoComplete="username"
                       autoFocus
-                      className="w-full px-4 py-3 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white text-xs font-medium focus:ring-2 focus:ring-[#6F2BCC] focus:bg-white dark:focus:bg-slate-900 outline-none transition-all pl-10"
+                      className={LOGIN_INPUT_CLASS}
                     />
-                    <span className="absolute left-3.5 top-3.5 text-slate-400 text-sm">
-                      🪪
-                    </span>
                   </div>
                   <p className="text-[11px] text-slate-400 dark:text-slate-500">
-                    Digita el número de identificación sin puntos ni dígito de verificación.
+                    Sin puntos ni dígito de verificación.
                   </p>
                 </div>
 
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between">
-                    <label className="block text-xs font-bold text-slate-800 dark:text-slate-200">
-                      Contraseña / PIN de acceso
-                    </label>
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword(!showPassword)}
-                      className="text-[11px] font-bold text-[#6F2BCC] dark:text-[#01FADA] hover:underline cursor-pointer"
-                    >
-                      {showPassword ? '🙈 Ocultar' : '👁️ Ver clave'}
-                    </button>
-                  </div>
-                  <div className="relative">
-                    <input
-                      type={showPassword ? 'text' : 'password'}
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      placeholder="••••••••"
-                      className="w-full px-4 py-3 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white text-xs font-medium focus:ring-2 focus:ring-[#6F2BCC] focus:bg-white dark:focus:bg-slate-900 outline-none transition-all pl-10 pr-10"
-                    />
-                    <span className="absolute left-3.5 top-3.5 text-slate-400 text-sm">
-                      🔒
-                    </span>
-                  </div>
+                <div className="space-y-2">
+                  <label htmlFor="login-password" className="block text-xs font-bold text-slate-700 dark:text-slate-200">
+                    Contraseña o PIN de acceso
+                  </label>
+                  <PasswordInput
+                    id="login-password"
+                    value={password}
+                    onChange={setPassword}
+                    show={showPassword}
+                    onToggle={() => setShowPassword((s) => !s)}
+                  />
                 </div>
 
                 <button
                   type="submit"
                   disabled={isLoading}
-                  className={`w-full py-3.5 rounded-2xl text-xs font-black uppercase tracking-wider text-white transition-all shadow-lg flex items-center justify-center gap-2 cursor-pointer ${
+                  className={`w-full py-3.5 rounded-xl text-sm font-bold text-white transition-all shadow-lg flex items-center justify-center gap-2 cursor-pointer ${
                     isLoading
-                      ? 'bg-slate-400 cursor-not-allowed'
-                      : 'bg-gradient-to-r from-[#2B017C] to-[#6F2BCC] hover:from-[#240068] hover:to-[#5e22b0] shadow-[#6F2BCC]/30 hover:scale-[1.01]'
+                      ? 'bg-slate-400 cursor-not-allowed shadow-none'
+                      : 'bg-gradient-to-r from-[#2B017C] to-[#6F2BCC] hover:brightness-110 shadow-[#6F2BCC]/30'
                   }`}
                 >
-                  <span>{isLoading ? 'Verificando credenciales...' : 'Ingresar al Portal OSD'}</span>
-                  <span>→</span>
+                  <span>{isLoading ? 'Verificando credenciales...' : 'Ingresar al portal'}</span>
+                  {!isLoading && <span aria-hidden="true">→</span>}
                 </button>
               </form>
 
-
-
               {/* Enlaces a registros */}
-              <div className="text-center pt-3 space-y-3 border-t border-slate-100 dark:border-slate-800 text-xs">
-                <div>
-                  <p className="text-slate-500 dark:text-slate-400">
-                    ¿Trabajas en una veterinaria y deseas vincularte como médico profesional?
-                  </p>
+              <div className="pt-6 border-t border-slate-100 dark:border-white/10 space-y-4 text-center text-xs">
+                <p className="text-slate-500 dark:text-slate-400">
+                  ¿Eres médico de una veterinaria?{' '}
                   <button
                     type="button"
-                    onClick={() => {
-                      setActiveTab('register-vet');
-                      setLoginError('');
-                    }}
-                    className="mt-1 font-extrabold text-[#6F2BCC] dark:text-[#01FADA] hover:underline cursor-pointer"
+                    onClick={() => { setActiveTab('register-vet'); setLoginError(''); }}
+                    className="font-bold text-[#6F2BCC] dark:text-[#01FADA] hover:underline cursor-pointer"
                   >
-                    Crear cuenta como Veterinario Asociado →
+                    Crear cuenta de veterinario
                   </button>
-                </div>
+                </p>
+                <p className="text-slate-500 dark:text-slate-400">
+                  ¿Tu clínica es nueva en OSD?{' '}
+                  <button
+                    type="button"
+                    onClick={() => { setActiveTab('register'); setLoginError(''); }}
+                    className="font-bold text-[#6F2BCC] dark:text-[#01FADA] hover:underline cursor-pointer"
+                  >
+                    Registrar clínica
+                  </button>
+                </p>
+                <button
+                  type="button"
+                  onClick={() => { setActiveTab('admin'); setLoginError(''); setPassword(''); setShowPassword(false); }}
+                  className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-400 hover:text-[#6F2BCC] dark:hover:text-[#01FADA] cursor-pointer"
+                >
+                  <IconShield className="w-3.5 h-3.5" />
+                  Acceso administrador OSD
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
 
-                <div>
-                  <p className="text-slate-500 dark:text-slate-400">
-                    ¿Es la primera vez que tu clínica solicita exámenes en OSD?
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setActiveTab('register');
-                      setLoginError('');
-                    }}
-                    className="mt-1 font-extrabold text-[#6F2BCC] dark:text-[#01FADA] hover:underline cursor-pointer"
-                  >
-                    Diligenciar Formulario Oficial de Creación de Clientes →
-                  </button>
+        {/* PESTAÑA ADMIN: INGRESO DEL ADMINISTRADOR DE LA PLATAFORMA */}
+        {activeTab === 'admin' && (
+          <div className="max-w-md mx-auto animate-in fade-in zoom-in-95 duration-200">
+            <div className="bg-white dark:bg-slate-900/80 rounded-3xl p-7 sm:p-9 border border-slate-200 dark:border-white/10 shadow-xl shadow-slate-300/40 dark:shadow-black/40 space-y-7">
+              <div className="text-center space-y-3">
+                <div className="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-tr from-slate-900 to-[#2B017C] flex items-center justify-center text-[#01FADA] shadow-lg">
+                  <IconShield className="w-6 h-6" />
                 </div>
+                <h2 className="text-2xl font-black tracking-tight text-slate-900 dark:text-white">Administración</h2>
+                <p className="text-sm text-slate-500 dark:text-slate-400">
+                  Acceso exclusivo para el equipo de On Site Diagnostic.
+                </p>
+              </div>
+
+              {loginError && (
+                <div className="p-3.5 rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/30 flex items-start gap-2.5 text-xs text-red-700 dark:text-red-300">
+                  <IconAlert className="w-4 h-4 shrink-0 mt-px" />
+                  <div className="flex-1 font-semibold leading-relaxed">{loginError}</div>
+                </div>
+              )}
+
+              <form onSubmit={handleAdminLogin} className="space-y-5">
+                <div className="space-y-2">
+                  <label htmlFor="admin-email" className="block text-xs font-bold text-slate-700 dark:text-slate-200">Correo de administrador</label>
+                  <div className="relative">
+                    <IconMail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+                    <input
+                      id="admin-email"
+                      type="email"
+                      value={identifier}
+                      onChange={(e) => setIdentifier(e.target.value)}
+                      autoComplete="username"
+                      autoFocus
+                      className={LOGIN_INPUT_CLASS}
+                    />
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <label htmlFor="admin-password" className="block text-xs font-bold text-slate-700 dark:text-slate-200">Contraseña</label>
+                  <PasswordInput
+                    id="admin-password"
+                    value={password}
+                    onChange={setPassword}
+                    show={showPassword}
+                    onToggle={() => setShowPassword((s) => !s)}
+                  />
+                </div>
+                <button
+                  type="submit"
+                  disabled={isLoading}
+                  className={`w-full py-3.5 rounded-xl text-sm font-bold text-white transition-all shadow-lg cursor-pointer ${
+                    isLoading ? 'bg-slate-400 cursor-not-allowed shadow-none' : 'bg-gradient-to-r from-slate-900 to-[#2B017C] hover:brightness-125'
+                  }`}
+                >
+                  {isLoading ? 'Verificando...' : 'Ingresar como administrador'}
+                </button>
+              </form>
+
+              <div className="text-center pt-1">
+                <button
+                  type="button"
+                  onClick={() => { setActiveTab('login'); setLoginError(''); setPassword(''); setShowPassword(false); }}
+                  className="text-xs font-bold text-[#6F2BCC] dark:text-[#01FADA] hover:underline cursor-pointer"
+                >
+                  ← Volver al ingreso de veterinarias
+                </button>
               </div>
             </div>
           </div>

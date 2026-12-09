@@ -1,0 +1,33 @@
+import { Router } from 'express';
+import { adminController } from '../controllers/adminController.js';
+import { requireAdmin } from '../middlewares/adminAuth.js';
+
+const router = Router();
+
+// Público: inicio de sesión del administrador de plataforma
+router.post('/login', adminController.login);
+
+// Todo lo demás exige token de administrador
+router.use(requireAdmin);
+
+router.get('/me', adminController.me);
+router.get('/catalog', adminController.catalog);
+router.get('/overview', adminController.overview);
+
+router.get('/clinics', adminController.getClinics);
+router.get('/clinics/:id', adminController.getClinicDetail);
+router.put('/clinics/:id', adminController.updateClinic);
+router.patch('/clinics/:id/status', adminController.setClinicStatus);
+router.put('/clinics/:id/access', adminController.setClinicAccess);
+
+router.get('/veterinarians', adminController.getVeterinarians);
+router.patch('/veterinarians', adminController.updateVeterinarian);
+
+router.get('/patients', adminController.getPatients);
+
+router.get('/solicitudes', adminController.getSolicitudes);
+router.patch('/solicitudes/:keaId/estado', adminController.updateSolicitudEstado);
+
+router.get('/qpcr-profiles', adminController.getQpcrProfiles);
+
+export default router;

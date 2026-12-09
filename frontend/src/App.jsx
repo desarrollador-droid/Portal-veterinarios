@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { ThemeProvider } from './context/ContextoTema.jsx';
 import PortalVeterinarios from './features/dashboard/pages/PortalVeterinarios.jsx';
 import PaginaLogin from './features/auth/pages/PaginaLogin.jsx';
+import PortalAdmin from './features/admin/pages/PortalAdmin.jsx';
 import { authService } from './features/auth/services/authService.js';
 import AestheticModalContainer from './features/dashboard/components/ModalEstetico.jsx';
 
@@ -41,7 +42,9 @@ export default function App() {
 
   return (
     <ThemeProvider>
-      {currentUser ? (
+      {currentUser?.role === 'admin' ? (
+        <PortalAdmin currentUser={currentUser} onLogout={handleLogout} />
+      ) : currentUser ? (
         <PortalVeterinarios currentUser={currentUser} onLogout={handleLogout} />
       ) : (
         <PaginaLogin onLoginSuccess={handleLoginSuccess} />

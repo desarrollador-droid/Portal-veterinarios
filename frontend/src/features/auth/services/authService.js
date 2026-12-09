@@ -1,5 +1,6 @@
 import { clinicApi } from '../../dashboard/services/clinicApi.js';
 import { patientApi } from '../../dashboard/services/patientApi.js';
+import { adminApi } from '../../admin/services/adminApi.js';
 
 const AUTH_STORAGE_KEY = 'osd_auth_session';
 
@@ -36,6 +37,30 @@ export const authService = {
         sessionStorage.setItem('vetlab_active_clinic_id', session.clinicId);
       }
     } catch (_) {}
+  },
+
+  /**
+   * Inicio de sesión del administrador de la plataforma OSD (validado en el backend)
+   */
+  async loginAdmin({ email, password }) {
+    if (!email || !password) {
+      return { success: false, message: 'Ingresa el correo y la contraseña de administrador.' };
+    }
+    try {
+      const data = await adminApi.login(email.trim(), password);
+      const session = {
+        role: 'admin',
+        adminToken: data.token,
+        adminTokenExpiresAt: data.expiresAt,
+        email: data.email,
+        nombre: 'Administrador OSD',
+        loginAt: new Date().toISOString(),
+      };
+      this.saveSession(session);
+      return { success: true, session };
+    } catch (err) {
+      return { success: false, message: err.message || 'No fue posible iniciar sesión como administrador.' };
+    }
   },
 
   /**
@@ -154,9 +179,28 @@ export const authService = {
         } catch (_) {}
       }
 
+      // Restricciones definidas por el administrador de la plataforma
+      const clinicAccessError = (clinic) => {
+        if (!clinic) return null;
+        const nombreCliente = clinic.nombreVeterinaria || clinic.nombreMedico || 'tu clínica';
+        if ((clinic.adminControl?.estado || clinic.estado) === 'inactivo') {
+          const motivo = clinic.adminControl?.motivo ? ` Motivo: ${clinic.adminControl.motivo}.` : '';
+          return `La cuenta de ${nombreCliente} se encuentra inactiva.${motivo} Comunícate con On Site Diagnostic para reactivarla.`;
+        }
+        if (clinic.adminControl?.accesoPortal === false) {
+          return `El acceso al portal para ${nombreCliente} está deshabilitado. Comunícate con On Site Diagnostic.`;
+        }
+        return null;
+      };
+
       // 1. AUTENTICACIÓN COMO MÉDICO VETERINARIO ASOCIADO
       if (vetMatch) {
         const { vet: foundVet, clinic: parentClinic } = vetMatch;
+
+        const parentError = clinicAccessError(parentClinic);
+        if (parentError) {
+          return { success: false, message: parentError };
+        }
 
         // Si está en estado pendiente de aprobación, habilitar el acceso al verificar credenciales
         if (foundVet.estado === 'pendiente_aprobacion') {
@@ -236,6 +280,11 @@ export const authService = {
           success: false,
           message: `No se encontró ninguna veterinaria o médico registrado con la identificación o correo "${identifier}". Si eres un cliente nuevo, por favor completa el formulario de registro.`,
         };
+      }
+
+      const accessError = clinicAccessError(found);
+      if (accessError) {
+        return { success: false, message: accessError };
       }
 
       // Validación de Contraseña o PIN de acceso de la clínica

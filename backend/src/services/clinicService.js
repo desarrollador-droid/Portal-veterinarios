@@ -88,6 +88,25 @@ export const clinicService = {
   },
 
   /**
+   * Persiste en disco el estado actual de las clínicas (tras mutaciones directas)
+   */
+  persist() {
+    saveClinicsToDisk();
+  },
+
+  /**
+   * Aplica campos administrativos (estado, acceso, módulos, cartera, contraseña) sin pasar
+   * por la normalización de `update`, que reescribe campos según el tipo de cliente.
+   */
+  applyAdminFields(id, fields = {}) {
+    const idx = clinics.findIndex((c) => c.id === id);
+    if (idx === -1) throw new Error(`Veterinaria con ID '${id}' no encontrada`);
+    clinics[idx] = { ...clinics[idx], ...fields, updatedAt: new Date().toISOString() };
+    saveClinicsToDisk();
+    return clinics[idx];
+  },
+
+  /**
    * Obtiene la clínica o médico marcado como actualmente activo en la sesión
    */
   getActiveClinic({ clinicId, nit } = {}) {
@@ -376,6 +395,11 @@ export const clinicService = {
         } catch (vetErr) {
           console.warn('[Kea DB] No se pudieron sincronizar médicos veterinarios desde Kea:', vetErr.message);
         }
+
+        // Los controles definidos por el administrador de plataforma prevalecen sobre la sincronización
+        clinics.forEach((c) => {
+          if (c.adminControl?.estado) c.estado = c.adminControl.estado;
+        });
 
         saveClinicsToDisk();
 

@@ -3013,6 +3013,74 @@ export const keaService = {
   /**
    * Consulta el catálogo ESTADO_MUESTRA desde Kea Tools (con caché en memoria de 5 min)
    */
+  /**
+   * Actualiza (PATCH) un registro de la tabla VETERINARIA en Kea Tools.
+   * `fields` usa los nombres de columna de Kea (NOMBRE, EMAIL, ESTADO, ESTADO_CARTERA, ...).
+   */
+  async updateVeterinariaInKea(keaRecordId, fields = {}) {
+    if (!keaRecordId) {
+      throw new Error('Se requiere el ID de registro de Kea Tools para actualizar la veterinaria.');
+    }
+    const url = `${(process.env.KEA_VETERINARIA_URL || DEFAULT_KEA_VET_URL).replace(/\/$/, '')}/records/${keaRecordId}`;
+    const token = process.env.KEA_VETERINARIA_TOKEN || DEFAULT_KEA_VET_TOKEN;
+
+    const payload = Object.fromEntries(
+      Object.entries(fields).filter(([, v]) => v !== undefined && v !== null)
+    );
+    if (payload.CIUDAD) payload.CIUDAD = normalizeCityForKea(payload.CIUDAD);
+    if (Object.keys(payload).length === 0) return null;
+
+    const response = await fetch(url, {
+      method: 'PATCH',
+      headers: {
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
+    const data = await response.json().catch(() => ({}));
+
+    if (!response.ok || data.status === 'error' || data.status === 'fail') {
+      const msg = data.data?.message || data.message || `Error al actualizar veterinaria en Kea (HTTP ${response.status})`;
+      const err = new Error(msg);
+      err.status = response.status;
+      err.details = data;
+      throw err;
+    }
+    return data.data || data;
+  },
+
+  /**
+   * Actualiza (PATCH) una solicitud de la tabla SOLICITUD_MUESTRA en Kea Tools (p. ej. su ESTADO)
+   */
+  async updateSolicitudMuestraInKea(keaRecordId, fields = {}) {
+    if (!keaRecordId) {
+      throw new Error('Se requiere el ID de registro de Kea Tools para actualizar la solicitud.');
+    }
+    const url = `${(process.env.KEA_SOLICITUDES_URL || DEFAULT_KEA_SOLICITUDES_URL).replace(/\/$/, '')}/records/${keaRecordId}`;
+    const token = process.env.KEA_SOLICITUDES_TOKEN || DEFAULT_KEA_SOLICITUDES_TOKEN;
+
+    const response = await fetch(url, {
+      method: 'PATCH',
+      headers: {
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+      },
+      body: JSON.stringify(fields),
+    });
+    const data = await response.json().catch(() => ({}));
+
+    if (!response.ok || data.status === 'error' || data.status === 'fail') {
+      const msg = data.data?.message || data.message || `Error al actualizar solicitud en Kea (HTTP ${response.status})`;
+      const err = new Error(msg);
+      err.status = response.status;
+      throw err;
+    }
+    return data.data || data;
+  },
+
   async fetchEstadoMuestraFromKea(forceRefresh = false) {
     const now = Date.now();
     if (!forceRefresh && cachedEstadoMuestraCatalog && (now - lastEstadoMuestraSyncTs < 5 * 60 * 1000)) {

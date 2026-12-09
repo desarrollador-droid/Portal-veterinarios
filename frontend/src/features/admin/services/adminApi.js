@@ -1,0 +1,91 @@
+import axios from 'axios';
+
+const isLocalhost = typeof window !== 'undefined' &&
+  (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+
+const API_BASE_URL = (typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_URL)
+  ? `${import.meta.env.VITE_API_URL}/api/admin`
+  : (isLocalhost ? 'http://localhost:5000/api/admin' : null);
+
+const AUTH_STORAGE_KEY = 'osd_auth_session';
+
+let onUnauthorized = null;
+
+const getToken = () => {
+  try {
+    const raw = localStorage.getItem(AUTH_STORAGE_KEY) || sessionStorage.getItem(AUTH_STORAGE_KEY);
+    const session = raw ? JSON.parse(raw) : null;
+    return session?.role === 'admin' ? session.adminToken : null;
+  } catch (_) {
+    return null;
+  }
+};
+
+const client = axios.create({ baseURL: API_BASE_URL || undefined, timeout: 30000 });
+
+client.interceptors.request.use((config) => {
+  const token = getToken();
+  if (token) config.headers.Authorization = `Bearer ${token}`;
+  return config;
+});
+
+client.interceptors.response.use(
+  (res) => res,
+  (err) => {
+    if (err.response?.status === 401 && onUnauthorized && !String(err.config?.url || '').includes('/login')) {
+      onUnauthorized();
+    }
+    const message = err.response?.data?.message || (err.code === 'ERR_NETWORK'
+      ? 'No hay conexión con el servidor de VetLab. Verifica que el backend esté en ejecución.'
+      : err.message);
+    return Promise.reject(new Error(message));
+  }
+);
+
+const unwrap = (res) => res.data?.data;
+
+const ensureBackend = () => {
+  if (!API_BASE_URL) {
+    throw new Error('El panel de administración requiere el backend de VetLab (configura VITE_API_URL).');
+  }
+};
+
+export const adminApi = {
+  isAvailable: () => Boolean(API_BASE_URL),
+
+  setUnauthorizedHandler(fn) {
+    onUnauthorized = fn;
+  },
+
+  async login(email, password) {
+    ensureBackend();
+    return unwrap(await client.post('/login', { email, password }));
+  },
+
+  async getCatalog() { ensureBackend(); return unwrap(await client.get('/catalog')); },
+  async getOverview() { ensureBackend(); return unwrap(await client.get('/overview')); },
+
+  async getClinics(params = {}) { ensureBackend(); return unwrap(await client.get('/clinics', { params })); },
+  async getClinicDetail(id) { ensureBackend(); return unwrap(await client.get(`/clinics/${encodeURIComponent(id)}`)); },
+  async updateClinic(id, data) { ensureBackend(); return unwrap(await client.put(`/clinics/${encodeURIComponent(id)}`, data)); },
+  async setClinicStatus(id, estado, motivo) {
+    ensureBackend();
+    return unwrap(await client.patch(`/clinics/${encodeURIComponent(id)}/status`, { estado, motivo }));
+  },
+  async setClinicAccess(id, data) { ensureBackend(); return unwrap(await client.put(`/clinics/${encodeURIComponent(id)}/access`, data)); },
+
+  async getVeterinarians(params = {}) { ensureBackend(); return unwrap(await client.get('/veterinarians', { params })); },
+  async updateVeterinarian(data) { ensureBackend(); return unwrap(await client.patch('/veterinarians', data)); },
+
+  async getPatients(params = {}) { ensureBackend(); return unwrap(await client.get('/patients', { params })); },
+
+  async getSolicitudes(params = {}) { ensureBackend(); return unwrap(await client.get('/solicitudes', { params })); },
+  async updateSolicitudEstado(keaId, estado) {
+    ensureBackend();
+    return unwrap(await client.patch(`/solicitudes/${encodeURIComponent(keaId)}/estado`, { estado }));
+  },
+
+  async getQpcrProfiles(params = {}) { ensureBackend(); return unwrap(await client.get('/qpcr-profiles', { params })); },
+};
+
+export default adminApi;

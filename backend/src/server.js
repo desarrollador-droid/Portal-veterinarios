@@ -4,6 +4,8 @@ import dotenv from 'dotenv';
 import patientRoutes from './routes/patientRoutes.js';
 import qpcrRoutes from './routes/qpcrRoutes.js';
 import clinicRoutes from './routes/clinicRoutes.js';
+import adminRoutes from './routes/adminRoutes.js';
+import voiceRoutes from './routes/voiceRoutes.js';
 import { clinicService } from './services/clinicService.js';
 import { patientService } from './services/patientService.js';
 
@@ -32,6 +34,12 @@ app.use('/api/qpcr', qpcrRoutes);
 
 // Rutas de Perfiles de Veterinarias y Médicos Independientes
 app.use('/api/clinics', clinicRoutes);
+
+// Panel de administración de plataforma (protegido con token de administrador)
+app.use('/api/admin', adminRoutes);
+
+// Asistente de voz veterinario (transcripción + extracción estructurada)
+app.use('/api/voice', voiceRoutes);
 
 app.listen(PORT, () => {
   console.log(`🚀 VetLab Backend corriendo en http://localhost:${PORT}`);

@@ -1,6 +1,8 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { colombiaGeoApi, FALLBACK_DEPARTMENTS } from '../services/colombiaGeoApi.js';
 import { clinicApi } from '../services/clinicApi.js';
+import AsistenteVozVeterinario from './AsistenteVozVeterinario.jsx';
+import { mapVoiceToRegistroPaciente } from '../utils/voiceMappers.js';
 
 export const calculateAgeFromBirthDate = (birthDateString) => {
   if (!birthDateString) return '';
@@ -735,6 +737,26 @@ export default function ModalRegistroPaciente({
               </div>
             </div>
           )}
+
+          {/* Dictado por voz: llena datos del tutor y del paciente en cualquiera de las dos etapas */}
+          {currentStep < 3 && (
+            <AsistenteVozVeterinario
+              contextSection={currentStep === 1 ? 'tutor' : 'paciente'}
+              contextLabel={currentStep === 1 ? 'Tutor / propietario' : 'Información de la mascota'}
+              mapChanges={mapVoiceToRegistroPaciente}
+              currentValues={formData}
+              onApply={(changes) => {
+                setFormAlert(null);
+                setFormData((prev) => ({
+                  ...prev,
+                  ...changes,
+                  // Si cambia a "Otro", la raza de perro/gato deja de aplicar
+                  ...(changes.species === 'Otro' && !changes.breed ? { breed: '' } : {}),
+                }));
+              }}
+            />
+          )}
+
           {/* ==================================================================== */}
           {/* ETAPA 1: REGISTRO DEL TUTOR / PROPIETARIO                            */}
           {/* ==================================================================== */}

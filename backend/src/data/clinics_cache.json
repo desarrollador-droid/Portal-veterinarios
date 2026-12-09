@@ -512,7 +512,7 @@
         "bloqueadoPorAdmin": false,
         "motivoBloqueo": "",
         "esDirector": false,
-        "fechaVinculacion": "2026-12-02",
+        "fechaVinculacion": "2026-12-09",
         "veterinariaNit": "900845129",
         "keaId": 12
       },
@@ -536,7 +536,7 @@
         "rol": "veterinario_planta",
         "rolNombre": "Veterinario de Planta",
         "esDirector": false,
-        "fechaVinculacion": "2026-12-02"
+        "fechaVinculacion": "2026-12-09"
       }
     ],
     "correos": {
@@ -6575,7 +6575,7 @@
         "rol": "veterinario_planta",
         "rolNombre": "Veterinario de Planta",
         "esDirector": false,
-        "fechaVinculacion": "2026-12-02"
+        "fechaVinculacion": "2026-12-09"
       }
     ],
     "source": "Kea Tools DB",
@@ -6662,7 +6662,7 @@
         "rol": "veterinario_planta",
         "rolNombre": "Veterinario de Planta",
         "esDirector": false,
-        "fechaVinculacion": "2026-12-02"
+        "fechaVinculacion": "2026-12-09"
       }
     ],
     "source": "Kea Tools DB",
@@ -6728,7 +6728,30 @@
         "responsableSede": "Veterinaria PRUEBA Cali (envío nacional)"
       }
     ],
-    "veterinariosAsociados": [],
+    "veterinariosAsociados": [
+      {
+        "id": "kea-mv-16",
+        "keaId": 16,
+        "nombre": "PRUEBA_MV_Cali",
+        "tarjetaProfesional": "TP-PRUEBA-04",
+        "cedula": "",
+        "contrasena": "",
+        "password": "",
+        "observaciones": "",
+        "veterinariaNit": "900000003",
+        "sedeId": "sede-principal",
+        "sedeNombre": "900000003-01",
+        "email": "analistadedatos@osdiagnostic.com",
+        "telefono": "3246204289",
+        "ciudad": "Cali",
+        "especialidad": "Medicina General",
+        "estado": "activo",
+        "rol": "veterinario_planta",
+        "rolNombre": "Veterinario de Planta",
+        "esDirector": false,
+        "fechaVinculacion": "2026-12-09"
+      }
+    ],
     "source": "Kea Tools DB",
     "esClinicaActiva": false
   },
@@ -7078,7 +7101,7 @@
         "rol": "veterinario_planta",
         "rolNombre": "Veterinario de Planta",
         "esDirector": false,
-        "fechaVinculacion": "2026-12-02"
+        "fechaVinculacion": "2026-12-09"
       },
       {
         "id": "kea-mv-9",
@@ -7100,7 +7123,7 @@
         "rol": "veterinario_planta",
         "rolNombre": "Veterinario de Planta",
         "esDirector": false,
-        "fechaVinculacion": "2026-12-02"
+        "fechaVinculacion": "2026-12-09"
       },
       {
         "id": "kea-mv-3",
@@ -19799,7 +19822,7 @@
         "rol": "veterinario_planta",
         "rolNombre": "Veterinario de Planta",
         "esDirector": false,
-        "fechaVinculacion": "2026-12-02"
+        "fechaVinculacion": "2026-12-09"
       },
       {
         "id": "kea-mv-4",
@@ -19821,7 +19844,7 @@
         "rol": "veterinario_planta",
         "rolNombre": "Veterinario de Planta",
         "esDirector": false,
-        "fechaVinculacion": "2026-12-02"
+        "fechaVinculacion": "2026-12-09"
       },
       {
         "id": "kea-mv-5",
@@ -19843,7 +19866,7 @@
         "rol": "veterinario_planta",
         "rolNombre": "Veterinario de Planta",
         "esDirector": false,
-        "fechaVinculacion": "2026-12-02"
+        "fechaVinculacion": "2026-12-09"
       },
       {
         "id": "kea-mv-6",
@@ -19865,7 +19888,7 @@
         "rol": "veterinario_planta",
         "rolNombre": "Veterinario de Planta",
         "esDirector": false,
-        "fechaVinculacion": "2026-12-02"
+        "fechaVinculacion": "2026-12-09"
       },
       {
         "id": "kea-mv-7",
@@ -19887,7 +19910,7 @@
         "rol": "veterinario_planta",
         "rolNombre": "Veterinario de Planta",
         "esDirector": false,
-        "fechaVinculacion": "2026-12-02"
+        "fechaVinculacion": "2026-12-09"
       },
       {
         "id": "kea-mv-10",
@@ -19909,7 +19932,7 @@
         "rol": "veterinario_planta",
         "rolNombre": "Veterinario de Planta",
         "esDirector": false,
-        "fechaVinculacion": "2026-12-02"
+        "fechaVinculacion": "2026-12-09"
       },
       {
         "id": "kea-mv-13",
@@ -19931,7 +19954,7 @@
         "rol": "veterinario_planta",
         "rolNombre": "Veterinario de Planta",
         "esDirector": false,
-        "fechaVinculacion": "2026-12-02"
+        "fechaVinculacion": "2026-12-09"
       }
     ],
     "source": "Kea Tools DB",
@@ -24050,7 +24073,7 @@
         "rol": "veterinario_planta",
         "rolNombre": "Veterinario de Planta",
         "esDirector": false,
-        "fechaVinculacion": "2026-12-02"
+        "fechaVinculacion": "2026-12-09"
       }
     ],
     "source": "Kea Tools DB"
@@ -24116,6 +24139,92 @@
       }
     ],
     "veterinariosAsociados": [],
+    "source": "Kea Tools DB"
+  },
+  {
+    "id": "kea-vet-2220",
+    "keaRecordId": 2220,
+    "type": "veterinaria",
+    "esIndependiente": false,
+    "nit": "900000099",
+    "cedula": "900000099",
+    "contrasena": "",
+    "password": "",
+    "nombreVeterinaria": "PRUEBA_Clinica_Nueva_CP03",
+    "nombreMedico": "",
+    "directorMedico": {
+      "nombre": "Director Médico",
+      "telefono": "3246204289"
+    },
+    "administrativa": {
+      "nombreResponsable": "Responsable Administrativo",
+      "telefonoPagos": "3246204289"
+    },
+    "recoleccion": {
+      "departamento": "Colombia",
+      "ciudad": "Bogotá",
+      "direccionFisica": "Calle de prueba # 1-23",
+      "detallesAdicionales": "",
+      "indicacionesRuta": "Donde el repartidor recogerá las muestras"
+    },
+    "correos": {
+      "facturacion": "analistadedatos@osdiagnostic.com",
+      "resultados": "analistadedatos@osdiagnostic.com"
+    },
+    "documentos": {
+      "rutNumero": "900000099",
+      "rutArchivo": "RUT_KeaTools.pdf"
+    },
+    "capacitacionOSD": "false",
+    "capacitacionQpcr": "false",
+    "cantidadVeterinarios": "",
+    "cuentaConEspecialistas": "false",
+    "especialidad": "",
+    "especialistas": [],
+    "frecuenciaPcrMensual": "",
+    "medioConocisteOSD": "",
+    "observaciones": "",
+    "estado": "activo",
+    "estadoCartera": "Habilitado",
+    "tipoPago": "contado",
+    "sedes": [
+      {
+        "id": "sede-kea-2220",
+        "nombreSede": "PRUEBA_Clinica_Nueva_CP03 - Sede Principal",
+        "esPrincipal": true,
+        "consecutivoNit": 1,
+        "codigoSedeNit": "#nit-1",
+        "departamento": "Colombia",
+        "ciudad": "Bogotá",
+        "direccionFisica": "Calle de prueba # 1-23",
+        "telefonoContacto": "3246204289",
+        "responsableSede": "PRUEBA_Clinica_Nueva_CP03"
+      }
+    ],
+    "veterinariosAsociados": [
+      {
+        "id": "kea-mv-15",
+        "keaId": 15,
+        "nombre": "PRUEBA_MV_CP03",
+        "tarjetaProfesional": "TP-PRUEBA-03",
+        "cedula": "",
+        "contrasena": "",
+        "password": "",
+        "observaciones": "",
+        "veterinariaNit": "900000099",
+        "sedeId": "sede-principal",
+        "sedeNombre": "900000099-SEDE-PRINCIPAL-PRUEBA-CP03",
+        "email": "analistadedatos@osdiagnostic.com",
+        "telefono": "3246204289",
+        "ciudad": "Bogotá",
+        "especialidad": "Medicina General",
+        "estado": "activo",
+        "rol": "veterinario_planta",
+        "rolNombre": "Veterinario de Planta",
+        "esDirector": false,
+        "fechaVinculacion": "2026-12-09"
+      }
+    ],
     "source": "Kea Tools DB"
   }
 ]
