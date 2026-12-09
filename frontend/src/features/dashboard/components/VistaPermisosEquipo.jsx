@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { clinicApi, AVAILABLE_PERMISSIONS, ROLE_PRESETS } from '../services/clinicApi.js';
+import { clinicApi, vetBelongsToClinic, AVAILABLE_PERMISSIONS, ROLE_PRESETS } from '../services/clinicApi.js';
 import { showAestheticConfirm, showAestheticAlert } from './ModalEstetico.jsx';
 
 export default function VistaPermisosEquipo({ onNotify }) {
@@ -316,7 +316,7 @@ export default function VistaPermisosEquipo({ onNotify }) {
   };
 
   // --- FILTRADO DE VETERINARIOS ---
-  const rawVets = activeClinic?.veterinariosAsociados || [];
+  const rawVets = (activeClinic?.veterinariosAsociados || []).filter((v) => vetBelongsToClinic(v, activeClinic));
   const filteredVets = rawVets.filter((v) => {
     // Search
     if (search.trim()) {

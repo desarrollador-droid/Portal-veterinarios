@@ -1,4 +1,4 @@
-﻿import { clinicService } from './clinicService.js';
+import { clinicService } from './clinicService.js';
 import { patientService } from './patientService.js';
 import { keaService } from './keaService.js';
 import qpcrService from './qpcrService.js';
@@ -6,7 +6,7 @@ import { patientsStore, calculateAgeFromBirthDate } from '../models/patientModel
 import { ROLE_PRESETS, AVAILABLE_PERMISSIONS } from '../models/clinicModel.js';
 
 /**
- * MÃ³dulos del portal veterinario que el administrador puede habilitar / deshabilitar por cliente.
+ * Módulos del portal veterinario que el administrador puede habilitar / deshabilitar por cliente.
  * Los ids coinciden con los de BarraLateralAdmin en el frontend.
  */
 export const PORTAL_MODULES = [
@@ -14,10 +14,10 @@ export const PORTAL_MODULES = [
   { id: 'nuevo-examen', label: 'Nuevo Examen' },
   { id: 'seguimiento', label: 'Seguimiento' },
   { id: 'resultados', label: 'Resultados' },
-  { id: 'catalogo', label: 'CatÃ¡logo qPCR' },
-  { id: 'catalogo-clinicas', label: 'CatÃ¡logo ClÃ­nicas' },
-  { id: 'evolucion-temporal', label: 'EvoluciÃ³n Temporal' },
-  { id: 'clinica-equipo', label: 'ClÃ­nica & Equipo' },
+  { id: 'catalogo', label: 'Catálogo qPCR' },
+  { id: 'catalogo-clinicas', label: 'Catálogo Clínicas' },
+  { id: 'evolucion-temporal', label: 'Evolución Temporal' },
+  { id: 'clinica-equipo', label: 'Clínica & Equipo' },
 ];
 
 const SOLICITUDES_CACHE_TTL_MS = 30 * 1000;
@@ -28,13 +28,13 @@ let keaVetsCache = { ts: 0, data: null, promise: null };
 const cleanNumber = (val) => (val ? String(val).replace(/[^0-9]/g, '').trim() : '');
 
 const clinicDisplayName = (c) => (c?.type === 'independiente'
-  ? (c.nombreMedico || c.nombreVeterinaria || 'MÃ©dico independiente')
+  ? (c.nombreMedico || c.nombreVeterinaria || 'Médico independiente')
   : (c?.nombreVeterinaria || c?.nombreMedico || 'Veterinaria'));
 
 const clinicNit = (c) => cleanNumber(c?.nit || c?.cedula);
 
 /**
- * Ãndice NIT -> clÃ­nica para resolver relaciones de pacientes, solicitudes y veterinarios
+ * Índice NIT -> clínica para resolver relaciones de pacientes, solicitudes y veterinarios
  */
 const buildClinicIndex = () => {
   const byNit = new Map();
@@ -120,7 +120,7 @@ const fetchSolicitudes = async (force = false) => {
   return solicitudesCache.promise;
 };
 
-/** Ãndice de pacientes por cÃ³digo (con y sin prefijo PAC-) */
+/** Índice de pacientes por código (con y sin prefijo PAC-) */
 const buildPatientIndex = () => {
   const map = new Map();
   for (const p of patientsStore) {
@@ -208,7 +208,7 @@ export const adminService = {
 
     const vetsAsociados = clinics.reduce((n, c) => n + (c.veterinariosAsociados?.length || 0), 0);
 
-    // Top veterinarias por nÃºmero de solicitudes
+    // Top veterinarias por número de solicitudes
     const porClinica = new Map();
     for (const s of solicitudes) {
       const key = s.clinicId || s.veterinariaNit || 'sin';
@@ -317,7 +317,7 @@ export const adminService = {
   },
 
   /**
-   * Edita la informaciÃ³n principal de una veterinaria / mÃ©dico independiente y la sincroniza con Kea VETERINARIA
+   * Edita la información principal de una veterinaria / médico independiente y la sincroniza con Kea VETERINARIA
    */
   async updateClinic(id, updates = {}, adminEmail = '') {
     const current = clinicService.getById(id);
@@ -364,6 +364,7 @@ export const adminService = {
           EMAIL: fields.correos.resultados || undefined,
           CORREO_FACTURACION: fields.correos.facturacion || undefined,
           TELEFONO: fields.administrativa.telefonoPagos || undefined,
+          RESP_ADMIN_NOMBRE: updates.responsablePagos !== undefined ? fields.administrativa.nombreResponsable : undefined,
           CIUDAD: updates.ciudad !== undefined ? fields.recoleccion.ciudad : undefined,
           DIRECCION: fields.recoleccion.direccionFisica || undefined,
           NOMBRE_DIRECTOR: fields.directorMedico.nombre || undefined,
@@ -413,9 +414,9 @@ export const adminService = {
 
   /**
    * Configura los permisos de acceso de la veterinaria al portal:
-   * - accesoPortal: permite o bloquea el inicio de sesiÃ³n
-   * - modulosHabilitados: mÃ³dulos visibles en su portal
-   * - nuevaContrasena: restablece la contraseÃ±a / PIN de ingreso
+   * - accesoPortal: permite o bloquea el inicio de sesión
+   * - modulosHabilitados: módulos visibles en su portal
+   * - nuevaContrasena: restablece la contraseña / PIN de ingreso
    */
   async setClinicAccess(id, { accesoPortal, modulosHabilitados, nuevaContrasena } = {}, adminEmail = '') {
     const current = clinicService.getById(id);
@@ -439,7 +440,7 @@ export const adminService = {
     let keaSync = { ok: false, skipped: true };
 
     if (pass) {
-      if (pass.length < 4) throw new Error('La contraseÃ±a debe tener al menos 4 caracteres.');
+      if (pass.length < 4) throw new Error('La contraseña debe tener al menos 4 caracteres.');
       fields.contrasena = pass;
       fields.password = pass;
       const rawObs = String(current.observaciones || '').trim();
@@ -449,7 +450,7 @@ export const adminService = {
 
       if (current.keaRecordId) {
         try {
-          await keaService.updateVeterinariaInKea(current.keaRecordId, { OBSERVACIONES: fields.observaciones });
+          await keaService.updateVeterinariaInKea(current.keaRecordId, { OBSERVACIONES: fields.observaciones, contrasena: pass });
           keaSync = { ok: true };
         } catch (err) {
           keaSync = { ok: false, error: err.message };
@@ -462,7 +463,7 @@ export const adminService = {
   },
 
   /**
-   * Lista unificada de mÃ©dicos veterinarios: asociados a una veterinaria e independientes
+   * Lista unificada de médicos veterinarios: asociados a una veterinaria e independientes
    */
   async getVeterinarians({ search, tipo, estado, force } = {}) {
     const clinics = clinicService.getAll();
@@ -497,7 +498,7 @@ export const adminService = {
       });
     }
 
-    // 2. Veterinarios asociados que solo existen en el portal (aÃºn sin registro Kea)
+    // 2. Veterinarios asociados que solo existen en el portal (aún sin registro Kea)
     for (const c of clinics) {
       for (const v of c.veterinariosAsociados || []) {
         if (v.keaId && seenKeaIds.has(String(v.keaId))) continue;
@@ -514,7 +515,7 @@ export const adminService = {
       }
     }
 
-    // 3. MÃ©dicos independientes registrados como cliente (cuenta propia en VETERINARIA)
+    // 3. Médicos independientes registrados como cliente (cuenta propia en VETERINARIA)
     for (const c of clinics.filter((cl) => cl.type === 'independiente')) {
       const ced = clinicNit(c);
       if (result.some((v) => cleanNumber(v.cedula) && cleanNumber(v.cedula) === ced)) continue;
@@ -529,7 +530,7 @@ export const adminService = {
         ciudad: c.recoleccion?.ciudad || '',
         especialidad: c.especialidad || 'Medicina General',
         estado: c.estado || 'activo',
-        rolNombre: 'MÃ©dico independiente (cuenta cliente)',
+        rolNombre: 'Médico independiente (cuenta cliente)',
         tipo: 'independiente',
         clinicId: c.id,
         clinicNombre: 'Cuenta propia',
@@ -552,11 +553,11 @@ export const adminService = {
   },
 
   /**
-   * Actualiza un mÃ©dico veterinario: estado (activo / inactivo / bloqueado), rol, permisos o contraseÃ±a.
+   * Actualiza un médico veterinario: estado (activo / inactivo / bloqueado), rol, permisos o contraseña.
    */
   async updateVeterinarian({ keaId, localClinicId, localVetId, estado, motivoBloqueo, rol, permisos, nuevaContrasena, datos } = {}, adminEmail = '') {
     const pass = String(nuevaContrasena || '').trim();
-    if (pass && pass.length < 4) throw new Error('La contraseÃ±a debe tener al menos 4 caracteres.');
+    if (pass && pass.length < 4) throw new Error('La contraseña debe tener al menos 4 caracteres.');
 
     let localVet = null;
     let clinic = null;
@@ -601,7 +602,7 @@ export const adminService = {
       clinicService.persist();
     }
 
-    // Cambios en Kea VETERINARIO (estado, datos, contraseÃ±a)
+    // Cambios en Kea VETERINARIO (estado, datos, contraseña)
     const targetKeaId = keaId || localVet?.keaId;
     let keaSync = { ok: false, skipped: !targetKeaId };
     if (targetKeaId) {
@@ -615,7 +616,7 @@ export const adminService = {
           observaciones: pass ? (cachedVet?.observaciones ?? localVet?.observaciones ?? '') : undefined,
         });
         keaSync = { ok: true };
-        keaVetsCache.ts = 0; // invalidar cachÃ©
+        keaVetsCache.ts = 0; // invalidar caché
       } catch (err) {
         keaSync = { ok: false, error: err.message };
       }
@@ -697,10 +698,10 @@ export const adminService = {
   async updateSolicitudEstado(keaRecordId, estado) {
     const { catalog } = await fetchSolicitudes();
     const valid = (catalog || []).some((c) => c.NOMBRE === estado);
-    if (!valid) throw new Error(`Estado '${estado}' no existe en el catÃ¡logo ESTADO_MUESTRA.`);
+    if (!valid) throw new Error(`Estado '${estado}' no existe en el catálogo ESTADO_MUESTRA.`);
     await keaService.updateSolicitudMuestraInKea(keaRecordId, { ESTADO: estado });
     solicitudesCache.ts = 0;
-    // Refrescar el estado de las Ã³rdenes en las fichas de pacientes
+    // Refrescar el estado de las órdenes en las fichas de pacientes
     patientService.syncSampleStatusesWithKea(true).catch(() => {});
     return { keaRecordId, estado };
   },

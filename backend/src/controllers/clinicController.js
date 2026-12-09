@@ -110,17 +110,17 @@ export const clinicController = {
     }
   },
 
-  update(req, res) {
+  async update(req, res) {
     try {
       const { id } = req.params;
-      const updated = clinicService.update(id, req.body);
+      const updated = await clinicService.update(id, req.body);
       res.json({
         success: true,
         message: 'Perfil de veterinaria actualizado exitosamente',
         data: updated,
       });
     } catch (error) {
-      res.status(400).json({
+      res.status(error.status >= 400 && error.status < 600 ? error.status : 400).json({
         success: false,
         message: error.message,
       });

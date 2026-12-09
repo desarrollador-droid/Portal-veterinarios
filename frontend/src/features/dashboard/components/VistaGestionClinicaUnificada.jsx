@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { clinicApi, COLOMBIAN_CITIES, VETERINARY_SPECIALTIES, ROLE_PRESETS } from '../services/clinicApi.js';
+import { clinicApi, vetBelongsToClinic, COLOMBIAN_CITIES, VETERINARY_SPECIALTIES, ROLE_PRESETS } from '../services/clinicApi.js';
 import { colombiaGeoApi } from '../services/colombiaGeoApi.js';
 
 // Lista oficial de permisos clínicos disponibles (sin emojis, diseño limpio)
@@ -228,7 +228,7 @@ export default function VistaGestionClinicaUnificada({ currentUser = null, activ
   };
 
   // Filtrado de veterinarios
-  const veterinarians = activeClinic?.veterinariosAsociados || [];
+  const veterinarians = (activeClinic?.veterinariosAsociados || []).filter((v) => vetBelongsToClinic(v, activeClinic));
   const filteredVets = useMemo(() => {
     return veterinarians.filter((vet) => {
       const q = searchTerm.toLowerCase();
@@ -466,8 +466,22 @@ export default function VistaGestionClinicaUnificada({ currentUser = null, activ
   const handleSaveClinicData = async (e) => {
     e.preventDefault();
     try {
-      const res = await clinicApi.updateClinic(activeClinic.id, clinicFormData);
-      setActiveClinic(res.clinic);
+      const nombre = String(clinicFormData.nombreVeterinaria || '').trim();
+      const isIndep = activeClinic.type === 'independiente';
+      const payload = {
+        ...(isIndep ? { nombreMedico: nombre, cedula: activeClinic.cedula } : { nombreVeterinaria: nombre }),
+        nit: activeClinic.nit,
+        directorMedico: {
+          nombre: String(clinicFormData.directorMedicoNombre || '').trim(),
+          telefono: String(clinicFormData.directorMedicoTelefono || '').trim(),
+        },
+        correos: {
+          facturacion: String(clinicFormData.correoFacturacion || '').trim().toLowerCase(),
+          resultados: String(clinicFormData.correoResultados || '').trim().toLowerCase(),
+        },
+      };
+      const res = await clinicApi.updateClinic(activeClinic.id, payload);
+      setActiveClinic(res?.clinic || res);
       setIsEditingClinicData(false);
       handleNotify('Información de la clínica actualizada correctamente.');
     } catch (err) {

@@ -6,6 +6,7 @@ import qpcrRoutes from './routes/qpcrRoutes.js';
 import clinicRoutes from './routes/clinicRoutes.js';
 import adminRoutes from './routes/adminRoutes.js';
 import voiceRoutes from './routes/voiceRoutes.js';
+import authRoutes from './routes/authRoutes.js';
 import { clinicService } from './services/clinicService.js';
 import { patientService } from './services/patientService.js';
 
@@ -40,6 +41,9 @@ app.use('/api/admin', adminRoutes);
 
 // Asistente de voz veterinario (transcripción + extracción estructurada)
 app.use('/api/voice', voiceRoutes);
+
+// Autenticación de clientes: recuperación de contraseña con código por correo
+app.use('/api/auth', authRoutes);
 
 app.listen(PORT, () => {
   console.log(`🚀 VetLab Backend corriendo en http://localhost:${PORT}`);

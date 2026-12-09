@@ -40,6 +40,8 @@ export function mapKeaRecordToVeterinarian(record, index = 0) {
   const resolvedClinicNit = clinicaNit || (clinicNitMatch ? clinicNitMatch[1].trim() : '');
 
   const contrasena = String(
+    // La etiqueta [PWD:] de OBSERVACIONES es la que actualizan todos los cambios de contraseña
+    contrasenaFromObs ||
     record.contrasena ||
     record.CONTRASENA ||
     record.password ||
@@ -48,7 +50,6 @@ export function mapKeaRecordToVeterinarian(record, index = 0) {
     record.PIN ||
     record.CLAVE ||
     record.clave ||
-    contrasenaFromObs ||
     ''
   ).trim();
 
@@ -250,6 +251,8 @@ export function mapKeaRecordToClinic(record, index = 0) {
   const contrasenaFromObs = pwdMatch ? pwdMatch[1].trim() : '';
 
   const contrasena = String(
+    // La etiqueta [PWD:] de OBSERVACIONES es la que actualizan todos los cambios de contraseña
+    contrasenaFromObs ||
     record.contrasena ||
     record.CONTRASENA ||
     record.password ||
@@ -258,7 +261,6 @@ export function mapKeaRecordToClinic(record, index = 0) {
     record.PIN ||
     record.CLAVE ||
     record.clave ||
-    contrasenaFromObs ||
     ''
   ).trim();
 
@@ -278,9 +280,11 @@ export function mapKeaRecordToClinic(record, index = 0) {
       telefono: record.TELEFONO_DIRECTOR || record.TELEFONO || '',
     },
     administrativa: {
-      nombreResponsable: 'Responsable Administrativo',
+      nombreResponsable: record.RESP_ADMIN_NOMBRE || 'Responsable Administrativo',
       telefonoPagos: record.TELEFONO || '',
     },
+    // Columnas con valor en Kea: la sincronización solo sobrescribe los datos locales que vienen de estas columnas
+    keaColumns: Object.keys(record).filter((k) => record[k] !== null && record[k] !== undefined && String(record[k]).trim() !== ''),
     recoleccion: {
       departamento: 'Colombia',
       ciudad: record.CIUDAD || 'Bogotá',
@@ -326,6 +330,139 @@ export function mapKeaRecordToClinic(record, index = 0) {
     ],
     veterinariosAsociados: [],
   };
+}
+
+const onlyDigits = (v) => (v ? String(v).replace(/[^0-9]/g, '').trim() : '');
+
+const KEA_CITY_SPELLING = [
+  'Bogotá', 'Medellín', 'Cali', 'Barranquilla', 'Bucaramanga', 'Cartagena', 'Pereira', 'Manizales', 'Armenia', 'Pasto',
+  'Cúcuta', 'Ibagué', 'Villavicencio', 'Montería', 'Santa Marta', 'Neiva', 'Popayán', 'Valledupar', 'Tunja', 'Sincelejo',
+  'Riohacha', 'Florencia', 'Yopal', 'Quibdó', 'Chía', 'Zipaquirá', 'Sabaneta', 'Bello', 'Itagüí', 'Envigado', 'Rionegro',
+  'Girón', 'Piedecuesta', 'Floridablanca', 'Palmira', 'Soacha', 'Facatativá', 'Bojacá', 'Caldas', 'Cajicá', 'Pitalito',
+  'Supía', 'Carmen de Viboral', 'Pamplona', 'Segovia',
+];
+
+function matchKeaCity(cityName) {
+  const raw = String(cityName || '').trim();
+  if (!raw) return '';
+  const strip = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+  const clean = strip(raw);
+  const exact = KEA_CITY_SPELLING.find((c) => strip(c) === clean);
+  if (exact) return exact;
+  if (/^bogota\b/.test(clean)) return 'Bogotá';
+  return raw;
+}
+
+/** Columnas de la tabla VETERINARIA de Kea a partir de la ficha del portal (sin el NIT, que es la llave). */
+function clinicToKeaVeterinariaFields(clinic = {}) {
+  const isIndep = clinic.type === 'independiente';
+  const str = (v) => (v === undefined || v === null ? undefined : String(v).trim());
+  const fields = {
+    NOMBRE: str(isIndep ? clinic.nombreMedico : clinic.nombreVeterinaria) || undefined,
+    EMAIL: str(clinic.correos?.resultados)?.toLowerCase(),
+    CORREO_FACTURACION: str(clinic.correos?.facturacion)?.toLowerCase(),
+    TELEFONO: str(clinic.administrativa?.telefonoPagos),
+    RESP_ADMIN_NOMBRE: str(clinic.administrativa?.nombreResponsable),
+    NOMBRE_DIRECTOR: isIndep ? undefined : str(clinic.directorMedico?.nombre),
+    TELEFONO_DIRECTOR: isIndep ? undefined : str(clinic.directorMedico?.telefono),
+    CIUDAD: matchKeaCity(clinic.recoleccion?.ciudad) || undefined,
+    DIRECCION: str(clinic.recoleccion?.direccionFisica),
+  };
+  return Object.fromEntries(Object.entries(fields).filter(([, v]) => v !== undefined));
+}
+
+/** PATCH directo a Kea VETERINARIA (modo sin backend). Si Kea rechaza la ciudad, guarda el resto. */
+async function patchVeterinariaInKea(keaRecordId, fields) {
+  const send = async (body) => {
+    const res = await fetch(`${KEA_VETERINARIA_URL}/records/${keaRecordId}`, {
+      method: 'PATCH',
+      headers: { Authorization: `Bearer ${KEA_VETERINARIA_TOKEN}`, 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify(body),
+    });
+    const data = await res.json().catch(() => ({}));
+    return { res, data, failed: !res.ok || data.status === 'error' || data.status === 'fail' };
+  };
+  let result = await send(fields);
+  if (result.failed && fields.CIUDAD && ![401, 403, 404].includes(result.res.status)) {
+    const { CIUDAD, ...withoutCity } = fields;
+    const retry = await send(withoutCity);
+    if (!retry.failed) return retry.data;
+  }
+  if (result.failed) {
+    throw new Error(result.data?.data?.message || result.data?.message || `Kea respondió HTTP ${result.res.status}`);
+  }
+  return result.data;
+}
+
+/**
+ * Integra un registro de Kea sobre la ficha local sin perder lo que Kea no tiene
+ * (sedes, médicos, detalles de recolección, documentos, controles del administrador...).
+ */
+function mergeKeaClinicIntoLocal(local, kc) {
+  if (!local) return kc;
+  const cols = new Set(Array.isArray(kc.keaColumns) ? kc.keaColumns : []);
+  const has = (c) => cols.has(c);
+  const isIndep = (local.type || kc.type) === 'independiente';
+  const keaName = kc.nombreVeterinaria || kc.nombreMedico;
+  const merged = {
+    ...local,
+    keaRecordId: kc.keaRecordId || local.keaRecordId,
+    keaColumns: kc.keaColumns,
+    type: local.type || kc.type,
+    directorMedico: { ...(local.directorMedico || {}) },
+    administrativa: { ...(local.administrativa || {}) },
+    recoleccion: { ...(local.recoleccion || {}) },
+    correos: { ...(local.correos || {}) },
+  };
+  if (has('NOMBRE') && keaName) {
+    if (isIndep) merged.nombreMedico = keaName; else merged.nombreVeterinaria = keaName;
+  }
+  if (has('EMAIL')) merged.correos.resultados = kc.correos.resultados;
+  if (has('CORREO_FACTURACION')) merged.correos.facturacion = kc.correos.facturacion;
+  if (!merged.correos.facturacion && kc.correos?.facturacion) merged.correos.facturacion = kc.correos.facturacion;
+  if (!merged.correos.resultados && kc.correos?.resultados) merged.correos.resultados = kc.correos.resultados;
+  if (has('TELEFONO')) merged.administrativa.telefonoPagos = kc.administrativa.telefonoPagos;
+  if (has('RESP_ADMIN_NOMBRE')) merged.administrativa.nombreResponsable = kc.administrativa.nombreResponsable;
+  if (has('NOMBRE_DIRECTOR')) merged.directorMedico.nombre = kc.directorMedico.nombre;
+  if (has('TELEFONO_DIRECTOR')) merged.directorMedico.telefono = kc.directorMedico.telefono;
+  if (has('CIUDAD')) merged.recoleccion.ciudad = kc.recoleccion.ciudad;
+  if (has('DIRECCION')) merged.recoleccion.direccionFisica = kc.recoleccion.direccionFisica;
+  if (has('ESTADO')) merged.estado = kc.estado;
+  if (has('ESTADO_CARTERA')) merged.estadoCartera = kc.estadoCartera;
+  if (has('TIPO_PAGO')) merged.tipoPago = kc.tipoPago;
+  if (has('OBSERVACIONES')) merged.observaciones = kc.observaciones;
+  const pass = kc.contrasena || local.contrasena || local.password || '';
+  merged.contrasena = pass;
+  merged.password = pass;
+  if (!Array.isArray(merged.sedes) || merged.sedes.length === 0) merged.sedes = kc.sedes;
+  if (!Array.isArray(merged.veterinariosAsociados)) merged.veterinariosAsociados = [];
+  return merged;
+}
+
+/** Compara NIT ignorando puntos, guiones y el dígito de verificación opcional. */
+function nitMatches(a, b) {
+  const x = onlyDigits(a);
+  const y = onlyDigits(b);
+  if (!x || !y) return false;
+  if (x === y) return true;
+  if (x.length === y.length + 1 && x.startsWith(y)) return true;
+  if (y.length === x.length + 1 && y.startsWith(x)) return true;
+  return false;
+}
+
+/**
+ * Un médico pertenece a la veterinaria solo si su NIT coincide con el de la clínica.
+ * Los médicos de Kea sin NIT no se asocian; los registros locales sin NIT se conservan.
+ */
+export function vetBelongsToClinic(vet, clinic) {
+  const vetNit = onlyDigits(vet?.veterinariaNit || vet?.clinicNit);
+  if (vetNit) return nitMatches(vetNit, clinic?.nit || clinic?.cedula);
+  return !vet?.keaId;
+}
+
+function withOwnVetsOnly(clinic) {
+  if (!clinic || !Array.isArray(clinic.veterinariosAsociados)) return clinic;
+  return { ...clinic, veterinariosAsociados: clinic.veterinariosAsociados.filter((v) => vetBelongsToClinic(v, clinic)) };
 }
 
 function getStoredClinics() {
@@ -390,7 +527,7 @@ function getStoredClinics() {
             });
           }
 
-          return c;
+          return withOwnVetsOnly(c);
         });
       }
     }
@@ -400,7 +537,8 @@ function getStoredClinics() {
 
 function saveStoredClinics(list) {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+    const clean = Array.isArray(list) ? list.map(withOwnVetsOnly) : list;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(clean));
   } catch (_) {}
 }
 
@@ -684,12 +822,8 @@ export const clinicApi = {
           const kcNit = cleanNumber(kc.nit);
           const idx = currentList.findIndex((c) => cleanNumber(c.nit) === kcNit);
           if (idx !== -1) {
-            currentList[idx] = {
-              ...currentList[idx],
-              ...kc,
-              contrasena: kc.contrasena || currentList[idx].contrasena || '',
-              password: kc.contrasena || currentList[idx].password || '',
-            };
+            // Solo los datos que Kea sí tiene reemplazan los locales
+            currentList[idx] = mergeKeaClinicIntoLocal(currentList[idx], kc);
           } else {
             currentList.push(kc);
           }
@@ -857,31 +991,53 @@ export const clinicApi = {
    * Actualiza el perfil de una veterinaria o médico existente
    */
   async updateClinic(id, updates) {
-    try {
-      const res = await axios.put(`${API_BASE_URL}/${id}`, updates, { timeout: 4000 });
-      if (res.data?.success && res.data?.data) {
-        let list = getStoredClinics().map((c) => (c.id === id ? res.data.data : c));
-        saveStoredClinics(list);
-        return res.data.data;
-      }
-    } catch (err) {
-      if (err.response?.data?.message) {
-        throw new Error(err.response.data.message);
+    if (API_BASE_URL) {
+      try {
+        const res = await axios.put(`${API_BASE_URL}/${id}`, updates, { timeout: 20000 });
+        if (res.data?.success && res.data?.data) {
+          const list = getStoredClinics().map((c) => (c.id === id ? res.data.data : c));
+          saveStoredClinics(list);
+          return res.data.data;
+        }
+      } catch (err) {
+        // El backend respondió con un error (p. ej. Kea rechazó el cambio): no se reporta como guardado
+        if (err.response) {
+          throw new Error(err.response.data?.message || 'No se pudieron guardar los cambios. Intenta de nuevo.');
+        }
+        // Sin conexión con el backend: se guarda directamente en Kea
       }
     }
 
-    // Fallback local
     const list = getStoredClinics();
     const idx = list.findIndex((c) => c.id === id);
     if (idx === -1) {
       throw new Error(`Veterinaria con ID '${id}' no encontrada`);
     }
 
+    const current = list[idx];
     const updated = {
-      ...list[idx],
+      ...current,
       ...updates,
+      nit: current.nit,
+      cedula: current.cedula,
+      type: current.type || updates.type,
+      directorMedico: { ...(current.directorMedico || {}), ...(updates.directorMedico || {}) },
+      administrativa: { ...(current.administrativa || {}), ...(updates.administrativa || {}) },
+      recoleccion: { ...(current.recoleccion || {}), ...(updates.recoleccion || {}) },
+      correos: { ...(current.correos || {}), ...(updates.correos || {}) },
+      documentos: { ...(current.documentos || {}), ...(updates.documentos || {}) },
       updatedAt: new Date().toISOString(),
     };
+
+    // Persistir en la base de datos de Kea antes de confirmar el cambio
+    if (current.keaRecordId) {
+      try {
+        await patchVeterinariaInKea(current.keaRecordId, clinicToKeaVeterinariaFields(updated));
+      } catch (err) {
+        throw new Error(`No se pudieron guardar los cambios en la base de datos (${err.message}). Intenta de nuevo.`);
+      }
+    }
+
     list[idx] = updated;
     saveStoredClinics(list);
     return updated;

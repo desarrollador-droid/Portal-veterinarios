@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import {
   clinicApi,
+  vetBelongsToClinic,
   COLOMBIAN_CITIES,
   VETERINARY_SPECIALTIES,
 } from '../services/clinicApi.js';
@@ -594,7 +595,7 @@ export default function VistaPerfilClinica({ onClinicUpdated, onNavigateToTeamPe
   });
 
   const sedesList = activeClinic?.sedes || [];
-  const vetsList = activeClinic?.veterinariosAsociados || [];
+  const vetsList = (activeClinic?.veterinariosAsociados || []).filter((v) => vetBelongsToClinic(v, activeClinic));
   const activeVetsCount = vetsList.filter((v) => v.estado === 'activo').length;
 
   return (

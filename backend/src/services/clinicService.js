@@ -2,7 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { INITIAL_CLINICS, ROLE_PRESETS } from '../models/clinicModel.js';
-import { keaService } from './keaService.js';
+import { keaService, clinicToKeaVeterinariaFields, mergeKeaClinicIntoLocal } from './keaService.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -35,11 +35,50 @@ const loadClinicsFromDisk = () => {
   return [...INITIAL_CLINICS];
 };
 
-let clinics = loadClinicsFromDisk();
-
 function cleanNumber(val) {
   if (!val) return '';
   return String(val).replace(/[^0-9]/g, '').trim();
+}
+
+/**
+ * Compara dos NIT ignorando puntos, guiones y el dígito de verificación opcional
+ * (900845129 y 900.845.129-1 se consideran el mismo NIT).
+ */
+function nitMatches(a, b) {
+  const x = cleanNumber(a);
+  const y = cleanNumber(b);
+  if (!x || !y) return false;
+  if (x === y) return true;
+  if (x.length === y.length + 1 && x.startsWith(y)) return true;
+  if (y.length === x.length + 1 && y.startsWith(x)) return true;
+  return false;
+}
+
+/**
+ * Un médico pertenece a una veterinaria solo si su NIT de veterinaria coincide con el de la clínica.
+ * Los médicos traídos de Kea sin NIT no se asocian a ninguna clínica; los registros locales sin NIT
+ * (creados en la propia clínica o de demostración) se conservan.
+ */
+function vetBelongsToClinic(vet, clinic) {
+  const vetNit = cleanNumber(vet?.veterinariaNit || vet?.clinicNit);
+  if (vetNit) return nitMatches(vetNit, clinic?.nit || clinic?.cedula);
+  return !vet?.keaId;
+}
+
+function purgeForeignVets(clinic) {
+  if (!clinic || !Array.isArray(clinic.veterinariosAsociados)) return 0;
+  const before = clinic.veterinariosAsociados.length;
+  clinic.veterinariosAsociados = clinic.veterinariosAsociados.filter((v) => vetBelongsToClinic(v, clinic));
+  return before - clinic.veterinariosAsociados.length;
+}
+
+let clinics = loadClinicsFromDisk();
+{
+  const removed = clinics.reduce((sum, c) => sum + purgeForeignVets(c), 0);
+  if (removed > 0) {
+    console.log(`[Storage] Se desvincularon ${removed} médico(s) asociados a una veterinaria con NIT distinto.`);
+    saveClinicsToDisk();
+  }
 }
 
 export const clinicService = {
@@ -343,14 +382,8 @@ export const clinicService = {
         res.clinics.forEach((kc) => {
           const existingIdx = clinics.findIndex((c) => cleanNumber(c.nit) === cleanNumber(kc.nit));
           if (existingIdx !== -1) {
-            const prevVets = clinics[existingIdx].veterinariosAsociados || [];
-            clinics[existingIdx] = {
-              ...clinics[existingIdx],
-              ...kc,
-              contrasena: kc.contrasena || clinics[existingIdx].contrasena || '',
-              password: kc.contrasena || clinics[existingIdx].contrasena || '',
-              veterinariosAsociados: prevVets.length > 0 ? prevVets : (kc.veterinariosAsociados || []),
-            };
+            // Solo los datos que Kea sí tiene reemplazan los locales; sedes, médicos y demás se conservan
+            clinics[existingIdx] = mergeKeaClinicIntoLocal(clinics[existingIdx], kc);
           } else {
             clinics.push(kc);
           }
@@ -361,13 +394,11 @@ export const clinicService = {
           const vetsRes = await keaService.fetchVeterinariosFromKea({ limit: 200 });
           if (vetsRes?.veterinarians && Array.isArray(vetsRes.veterinarians)) {
             vetsRes.veterinarians.forEach((kv) => {
+              // Solo se asocia a la veterinaria cuyo NIT coincide; sin NIT o sin coincidencia no se asigna a ninguna
               const vetClinicNit = cleanNumber(kv.veterinariaNit);
-              let targetClinic = vetClinicNit ? clinics.find((c) => cleanNumber(c.nit) === vetClinicNit || cleanNumber(c.cedula) === vetClinicNit) : null;
-              
-              // Si no tiene clínica asociada o el NIT no se encontró, asociar a la clínica activa o la primera disponible
-              if (!targetClinic && clinics.length > 0) {
-                targetClinic = clinics.find((c) => c.esClinicaActiva) || clinics[0];
-              }
+              const targetClinic = vetClinicNit
+                ? clinics.find((c) => nitMatches(c.nit, vetClinicNit) || nitMatches(c.cedula, vetClinicNit))
+                : null;
 
               if (targetClinic) {
                 if (!Array.isArray(targetClinic.veterinariosAsociados)) {
@@ -399,6 +430,7 @@ export const clinicService = {
         // Los controles definidos por el administrador de plataforma prevalecen sobre la sincronización
         clinics.forEach((c) => {
           if (c.adminControl?.estado) c.estado = c.adminControl.estado;
+          purgeForeignVets(c);
         });
 
         saveClinicsToDisk();
@@ -420,15 +452,24 @@ export const clinicService = {
   /**
    * Actualiza el perfil de una veterinaria o médico independiente existente
    */
-  update(id, updates) {
+  async update(id, updates) {
     const idx = clinics.findIndex((c) => c.id === id);
     if (idx === -1) {
       throw new Error(`Veterinaria con ID '${id}' no encontrada`);
     }
 
     const current = clinics[idx];
-    const type = updates.type || current.type;
+    const type = current.type || updates.type;
     const now = new Date().toISOString();
+
+    // El NIT / cédula es la llave que relaciona la cuenta con médicos, pacientes y solicitudes en Kea
+    const currentId = cleanNumber(current.nit || current.cedula);
+    const requestedId = cleanNumber(type === 'veterinaria' ? updates.nit : updates.cedula);
+    if (current.keaRecordId && requestedId && currentId && !nitMatches(requestedId, currentId)) {
+      const err = new Error('El NIT o cédula no se puede cambiar desde el portal. Comunícate con On Site Diagnostic si necesitas corregirlo.');
+      err.status = 400;
+      throw err;
+    }
 
     const updated = {
       ...current,
@@ -440,7 +481,7 @@ export const clinicService = {
         nombre: type === 'veterinaria' ? (updates.directorMedico?.nombre ?? current.directorMedico?.nombre ?? '') : '',
         telefono: type === 'veterinaria' ? (updates.directorMedico?.telefono ?? current.directorMedico?.telefono ?? '') : '',
       },
-      cedula: type === 'independiente' ? cleanNumber(updates.cedula ?? current.cedula) : '',
+      cedula: type === 'independiente' ? cleanNumber(updates.cedula ?? current.cedula) : (current.cedula || ''),
       nombreMedico: type === 'independiente' ? (updates.nombreMedico ?? current.nombreMedico) : '',
       tarjetaProfesional: type === 'independiente' ? (updates.tarjetaProfesional ?? current.tarjetaProfesional) : '',
       administrativa: {
@@ -448,6 +489,7 @@ export const clinicService = {
         telefonoPagos: updates.administrativa?.telefonoPagos ?? current.administrativa?.telefonoPagos ?? '',
       },
       recoleccion: {
+        departamento: updates.recoleccion?.departamento ?? current.recoleccion?.departamento ?? '',
         ciudad: updates.recoleccion?.ciudad ?? current.recoleccion?.ciudad ?? '',
         direccionFisica: updates.recoleccion?.direccionFisica ?? current.recoleccion?.direccionFisica ?? '',
         detallesAdicionales: updates.recoleccion?.detallesAdicionales ?? current.recoleccion?.detallesAdicionales ?? '',
@@ -467,6 +509,18 @@ export const clinicService = {
       estado: updates.estado ?? current.estado,
       updatedAt: now,
     };
+
+    // Guardar primero en Kea Tools (VETERINARIA): si falla, no se reporta como guardado
+    if (current.keaRecordId) {
+      try {
+        await keaService.updateVeterinariaInKea(current.keaRecordId, clinicToKeaVeterinariaFields(updated));
+      } catch (err) {
+        console.warn('[Kea DB] No se pudo actualizar la veterinaria en Kea:', err.message);
+        const e = new Error(`No se pudieron guardar los cambios en la base de datos (${err.message}). Intenta de nuevo.`);
+        e.status = 502;
+        throw e;
+      }
+    }
 
     if (updates.esClinicaActiva) {
       clinics = clinics.map((c) => ({ ...c, esClinicaActiva: c.id === id }));
@@ -626,11 +680,12 @@ export const clinicService = {
             clinic.veterinariosAsociados.push(kv);
           }
         });
-        saveClinicsToDisk();
       }
     } catch (err) {
       console.warn('[Kea DB] Error al sincronizar veterinarios de la clínica:', err.message);
     }
+    purgeForeignVets(clinic);
+    saveClinicsToDisk();
 
     return {
       success: true,

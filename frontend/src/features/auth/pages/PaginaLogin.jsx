@@ -4,6 +4,7 @@ import FormularioRegistroCliente from '../components/FormularioRegistroCliente.j
 import FormularioRegistroVeterinario from '../components/FormularioRegistroVeterinario.jsx';
 import { authService } from '../services/authService.js';
 import { clinicApi } from '../../dashboard/services/clinicApi.js';
+import { passwordResetApi } from '../services/passwordResetApi.js';
 
 const LOGIN_INPUT_CLASS =
   'w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-slate-950/60 text-slate-900 dark:text-white text-sm placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-[#6F2BCC] focus:ring-4 focus:ring-[#6F2BCC]/15 focus:bg-white dark:focus:bg-slate-950 outline-none transition-all';
@@ -49,8 +50,12 @@ const IconEyeOff = ({ className = 'w-4 h-4' }) => (
   <svg {...svgProps} className={className}><path d="M9.9 4.24A9.1 9.1 0 0 1 12 4c6.5 0 10 7 10 7a17.6 17.6 0 0 1-2.16 3.19M6.6 6.6A17.4 17.4 0 0 0 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6" /><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24M2 2l20 20" /></svg>
 );
 
+const IconCheck = ({ className = 'w-4 h-4' }) => (
+  <svg {...svgProps} className={className}><path d="M20 6 9 17l-5-5" /></svg>
+);
+
 /** Campo de contraseña con el botón de ver/ocultar (ojito) dentro del input */
-function PasswordInput({ id, value, onChange, show, onToggle }) {
+function PasswordInput({ id, value, onChange, show, onToggle, autoComplete = 'current-password' }) {
   return (
     <div className="relative">
       <IconLock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
@@ -60,7 +65,7 @@ function PasswordInput({ id, value, onChange, show, onToggle }) {
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder="••••••••"
-        autoComplete="current-password"
+        autoComplete={autoComplete}
         className={`${LOGIN_INPUT_CLASS} pr-11`}
       />
       <button
@@ -76,17 +81,269 @@ function PasswordInput({ id, value, onChange, show, onToggle }) {
   );
 }
 
+function ErrorBox({ message }) {
+  if (!message) return null;
+  return (
+    <div role="alert" className="p-3.5 rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/30 flex items-start gap-2.5 text-xs text-red-700 dark:text-red-300 animate-in fade-in duration-150">
+      <IconAlert className="w-4 h-4 shrink-0 mt-px" />
+      <div className="flex-1 font-semibold leading-relaxed">{message}</div>
+    </div>
+  );
+}
+
+const PRIMARY_BUTTON = (busy) =>
+  `w-full py-3.5 rounded-xl text-sm font-bold text-white transition-all shadow-lg flex items-center justify-center gap-2 cursor-pointer ${
+    busy ? 'bg-slate-400 cursor-not-allowed shadow-none' : 'bg-gradient-to-r from-[#2B017C] to-[#6F2BCC] hover:brightness-110 shadow-[#6F2BCC]/30'
+  }`;
+
+const RESEND_SECONDS = 60;
+
+/**
+ * Recuperación de contraseña en dos pasos:
+ * 1) identificar la cuenta y enviar el código al correo registrado;
+ * 2) ingresar el código y la nueva contraseña.
+ */
+function RecuperarContrasena({ initialIdentifier = '', onBack, onDone }) {
+  const [step, setStep] = useState('identify'); // 'identify' | 'code'
+  const [identifier, setIdentifier] = useState(initialIdentifier);
+  const [maskedEmail, setMaskedEmail] = useState('');
+  const [expiresIn, setExpiresIn] = useState(15);
+  const [code, setCode] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPass, setShowPass] = useState(false);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [cooldown, setCooldown] = useState(0);
+  const [resentNotice, setResentNotice] = useState(false);
+
+  useEffect(() => {
+    if (cooldown <= 0) return undefined;
+    const t = setTimeout(() => setCooldown((c) => c - 1), 1000);
+    return () => clearTimeout(t);
+  }, [cooldown]);
+
+  const sendCode = async (isResend = false) => {
+    setError('');
+    setResentNotice(false);
+    if (!identifier.trim()) {
+      setError('Ingresa tu NIT, cédula, tarjeta profesional o correo electrónico.');
+      return;
+    }
+    setBusy(true);
+    try {
+      const data = await passwordResetApi.requestCode(identifier.trim());
+      setMaskedEmail(data?.maskedEmail || '');
+      setExpiresIn(data?.expiresInMinutes || 15);
+      setCooldown(RESEND_SECONDS);
+      setStep('code');
+      if (isResend) {
+        setCode('');
+        setResentNotice(true);
+      }
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const confirm = async (e) => {
+    e.preventDefault();
+    setError('');
+    setResentNotice(false);
+    if (code.replace(/\D/g, '').length !== 6) {
+      setError('Ingresa el código de 6 dígitos que enviamos a tu correo.');
+      return;
+    }
+    if (newPassword.trim().length < 6) {
+      setError('La nueva contraseña debe tener al menos 6 caracteres.');
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setError('Las contraseñas no coinciden.');
+      return;
+    }
+    setBusy(true);
+    try {
+      await passwordResetApi.confirm({ identifier: identifier.trim(), code, newPassword });
+      onDone(identifier.trim());
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="max-w-md mx-auto animate-in fade-in zoom-in-95 duration-200">
+      <div className="bg-white dark:bg-slate-900/80 rounded-3xl p-7 sm:p-9 border border-slate-200 dark:border-white/10 shadow-xl shadow-slate-300/40 dark:shadow-black/40 space-y-7">
+        <div className="text-center space-y-3">
+          <div className="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-tr from-[#2B017C] to-[#6F2BCC] flex items-center justify-center text-white shadow-lg shadow-[#6F2BCC]/30">
+            {step === 'identify' ? <IconKey className="w-6 h-6" /> : <IconMail className="w-6 h-6" />}
+          </div>
+          <h2 className="text-2xl font-black tracking-tight text-slate-900 dark:text-white">
+            {step === 'identify' ? 'Recuperar contraseña' : 'Revisa tu correo'}
+          </h2>
+          <p className="text-sm text-slate-500 dark:text-slate-400 leading-relaxed">
+            {step === 'identify' ? (
+              'Ingresa el dato con el que inicias sesión y te enviaremos un código a tu correo registrado.'
+            ) : (
+              <>
+                Enviamos un código de 6 dígitos a{' '}
+                <strong className="text-slate-800 dark:text-slate-200">{maskedEmail || 'tu correo registrado'}</strong>.
+                {' '}Vence en {expiresIn} minutos.
+              </>
+            )}
+          </p>
+        </div>
+
+        <ErrorBox message={error} />
+
+        {resentNotice && !error && (
+          <div className="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 flex items-start gap-2.5 text-xs text-emerald-700 dark:text-emerald-300">
+            <IconCheck className="w-4 h-4 shrink-0 mt-px" />
+            <div className="flex-1 font-semibold">Te enviamos un código nuevo. El anterior ya no es válido.</div>
+          </div>
+        )}
+
+        {step === 'identify' ? (
+          <form onSubmit={(e) => { e.preventDefault(); sendCode(false); }} className="space-y-5">
+            <div className="space-y-2">
+              <label htmlFor="reset-identifier" className="block text-xs font-bold text-slate-700 dark:text-slate-200">
+                NIT, cédula, tarjeta profesional o correo
+              </label>
+              <div className="relative">
+                <IconId className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+                <input
+                  id="reset-identifier"
+                  type="text"
+                  value={identifier}
+                  onChange={(e) => setIdentifier(e.target.value)}
+                  placeholder="Ej. 900845129 o correo@clinica.com"
+                  autoComplete="username"
+                  autoFocus
+                  className={LOGIN_INPUT_CLASS}
+                />
+              </div>
+            </div>
+            <button type="submit" disabled={busy} className={PRIMARY_BUTTON(busy)}>
+              {busy ? 'Enviando código...' : 'Enviar código'}
+            </button>
+          </form>
+        ) : (
+          <form onSubmit={confirm} className="space-y-5">
+            <div className="space-y-2">
+              <label htmlFor="reset-code" className="block text-xs font-bold text-slate-700 dark:text-slate-200">
+                Código de verificación
+              </label>
+              <input
+                id="reset-code"
+                type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                maxLength={6}
+                value={code}
+                onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                placeholder="000000"
+                autoFocus
+                className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-slate-950/60 text-slate-900 dark:text-white text-2xl font-black tracking-[0.5em] text-center placeholder:text-slate-300 dark:placeholder:text-slate-600 focus:border-[#6F2BCC] focus:ring-4 focus:ring-[#6F2BCC]/15 focus:bg-white dark:focus:bg-slate-950 outline-none transition-all"
+              />
+            </div>
+            <div className="space-y-2">
+              <label htmlFor="reset-new-password" className="block text-xs font-bold text-slate-700 dark:text-slate-200">
+                Nueva contraseña
+              </label>
+              <PasswordInput
+                id="reset-new-password"
+                value={newPassword}
+                onChange={setNewPassword}
+                show={showPass}
+                onToggle={() => setShowPass((s) => !s)}
+                autoComplete="new-password"
+              />
+              <p className="text-[11px] text-slate-400 dark:text-slate-500">Mínimo 6 caracteres.</p>
+            </div>
+            <div className="space-y-2">
+              <label htmlFor="reset-confirm-password" className="block text-xs font-bold text-slate-700 dark:text-slate-200">
+                Confirmar nueva contraseña
+              </label>
+              <PasswordInput
+                id="reset-confirm-password"
+                value={confirmPassword}
+                onChange={setConfirmPassword}
+                show={showPass}
+                onToggle={() => setShowPass((s) => !s)}
+                autoComplete="new-password"
+              />
+            </div>
+            <button type="submit" disabled={busy} className={PRIMARY_BUTTON(busy)}>
+              {busy ? 'Guardando...' : 'Cambiar contraseña'}
+            </button>
+            <div className="flex items-center justify-between text-xs">
+              <button
+                type="button"
+                onClick={() => { setStep('identify'); setCode(''); setError(''); setResentNotice(false); }}
+                className="font-semibold text-slate-500 hover:text-[#6F2BCC] dark:hover:text-[#01FADA] cursor-pointer"
+              >
+                Usar otra cuenta
+              </button>
+              <button
+                type="button"
+                disabled={busy || cooldown > 0}
+                onClick={() => sendCode(true)}
+                className="font-bold text-[#6F2BCC] dark:text-[#01FADA] hover:underline disabled:text-slate-400 disabled:no-underline disabled:cursor-not-allowed cursor-pointer"
+              >
+                {cooldown > 0 ? `Reenviar código (${cooldown}s)` : 'Reenviar código'}
+              </button>
+            </div>
+          </form>
+        )}
+
+        <div className="text-center pt-1">
+          <button
+            type="button"
+            onClick={onBack}
+            className="text-xs font-bold text-[#6F2BCC] dark:text-[#01FADA] hover:underline cursor-pointer"
+          >
+            ← Volver al inicio de sesión
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function PaginaLogin({ onLoginSuccess }) {
   const [activeTab, setActiveTab] = useState('login'); // 'login' | 'register'
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loginError, setLoginError] = useState('');
+  const [loginNotice, setLoginNotice] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+
+  const openRecovery = () => {
+    setLoginError('');
+    setLoginNotice('');
+    setActiveTab('recover');
+  };
+
+  const handleRecoveryDone = (recoveredIdentifier) => {
+    setIdentifier(recoveredIdentifier);
+    setPassword('');
+    setShowPassword(false);
+    setLoginError('');
+    setLoginNotice('Tu contraseña se actualizó. Ingresa con la nueva contraseña.');
+    setActiveTab('login');
+    // Refrescar el listado local para que el inicio de sesión use la nueva contraseña
+    clinicApi.syncKea().catch(() => {});
+  };
 
   const handleLogin = async (e) => {
     if (e) e.preventDefault();
     setLoginError('');
+    setLoginNotice('');
 
     if (!identifier.trim()) {
       setLoginError('Por favor ingresa tu NIT, Cédula o correo electrónico para continuar.');
@@ -185,7 +442,7 @@ export default function PaginaLogin({ onLoginSuccess }) {
                   setLoginError('');
                 }}
                 className={`px-4 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer flex items-center gap-2 ${
-                  activeTab === tab.id || (tab.id === 'login' && activeTab === 'admin')
+                  activeTab === tab.id || (tab.id === 'login' && (activeTab === 'admin' || activeTab === 'recover'))
                     ? 'bg-[#6F2BCC] text-white shadow-md shadow-[#6F2BCC]/30'
                     : 'text-slate-600 dark:text-slate-300 hover:text-[#2B017C] hover:bg-slate-100 dark:hover:text-white dark:hover:bg-white/5'
                 }`}
@@ -213,12 +470,12 @@ export default function PaginaLogin({ onLoginSuccess }) {
                 </p>
               </div>
 
-              {loginError && (
-                <div className="p-3.5 rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/30 flex items-start gap-2.5 text-xs text-red-700 dark:text-red-300 animate-in fade-in duration-150">
-                  <IconAlert className="w-4 h-4 shrink-0 mt-px" />
-                  <div className="flex-1 font-semibold leading-relaxed">
-                    {loginError}
-                  </div>
+              <ErrorBox message={loginError} />
+
+              {loginNotice && !loginError && (
+                <div role="status" className="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 flex items-start gap-2.5 text-xs text-emerald-700 dark:text-emerald-300 animate-in fade-in duration-150">
+                  <IconCheck className="w-4 h-4 shrink-0 mt-px" />
+                  <div className="flex-1 font-semibold leading-relaxed">{loginNotice}</div>
                 </div>
               )}
 
@@ -246,9 +503,18 @@ export default function PaginaLogin({ onLoginSuccess }) {
                 </div>
 
                 <div className="space-y-2">
-                  <label htmlFor="login-password" className="block text-xs font-bold text-slate-700 dark:text-slate-200">
-                    Contraseña o PIN de acceso
-                  </label>
+                  <div className="flex items-center justify-between gap-3">
+                    <label htmlFor="login-password" className="block text-xs font-bold text-slate-700 dark:text-slate-200">
+                      Contraseña o PIN de acceso
+                    </label>
+                    <button
+                      type="button"
+                      onClick={openRecovery}
+                      className="text-[11px] font-bold text-[#6F2BCC] dark:text-[#01FADA] hover:underline cursor-pointer"
+                    >
+                      ¿Olvidaste tu contraseña?
+                    </button>
+                  </div>
                   <PasswordInput
                     id="login-password"
                     value={password}
@@ -376,6 +642,15 @@ export default function PaginaLogin({ onLoginSuccess }) {
               </div>
             </div>
           </div>
+        )}
+
+        {/* RECUPERACIÓN DE CONTRASEÑA (código por correo) */}
+        {activeTab === 'recover' && (
+          <RecuperarContrasena
+            initialIdentifier={identifier}
+            onBack={() => { setActiveTab('login'); setLoginError(''); }}
+            onDone={handleRecoveryDone}
+          />
         )}
 
         {/* PESTAÑA 2: REGISTRO DE VETERINARIO ASOCIADO A CLÍNICA */}

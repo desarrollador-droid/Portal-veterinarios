@@ -316,6 +316,8 @@ export const mapKeaRecordToClinic = (record, index = 0) => {
   const contrasenaFromObs = pwdMatch ? pwdMatch[1].trim() : '';
 
   const contrasena = String(
+    // La etiqueta [PWD:] de OBSERVACIONES es la que actualizan todos los cambios de contraseña
+    contrasenaFromObs ||
     record.contrasena ||
     record.CONTRASENA ||
     record.password ||
@@ -324,7 +326,6 @@ export const mapKeaRecordToClinic = (record, index = 0) => {
     record.PIN ||
     record.CLAVE ||
     record.clave ||
-    contrasenaFromObs ||
     ''
   ).trim();
 
@@ -344,7 +345,7 @@ export const mapKeaRecordToClinic = (record, index = 0) => {
       telefono: record.TELEFONO_DIRECTOR || record.TELEFONO || '',
     },
     administrativa: {
-      nombreResponsable: 'Responsable Administrativo',
+      nombreResponsable: record.RESP_ADMIN_NOMBRE || 'Responsable Administrativo',
       telefonoPagos: record.TELEFONO || '',
     },
     recoleccion: {
@@ -354,6 +355,8 @@ export const mapKeaRecordToClinic = (record, index = 0) => {
       detallesAdicionales: '',
       indicacionesRuta: 'Donde el repartidor recogerá las muestras',
     },
+    // Columnas con valor en Kea: la sincronización solo sobrescribe los datos locales que vienen de estas columnas
+    keaColumns: Object.keys(record).filter((k) => record[k] !== null && record[k] !== undefined && String(record[k]).trim() !== ''),
     correos: {
       facturacion: (record.CORREO_FACTURACION || record.EMAIL || '').toLowerCase(),
       resultados: (record.EMAIL || record.CORREO_FACTURACION || '').toLowerCase(),
@@ -393,6 +396,96 @@ export const mapKeaRecordToClinic = (record, index = 0) => {
   };
 };
 
+/**
+ * Convierte la ficha de una veterinaria del portal en las columnas de la tabla VETERINARIA de Kea
+ * (las mismas que usa el registro de clientes). El NIT no se incluye: es la llave de relación con
+ * médicos, pacientes y solicitudes.
+ */
+export const clinicToKeaVeterinariaFields = (clinic = {}) => {
+  const isIndep = clinic.type === 'independiente';
+  const str = (v) => (v === undefined || v === null ? undefined : String(v).trim());
+  return {
+    NOMBRE: str(isIndep ? clinic.nombreMedico : clinic.nombreVeterinaria) || undefined,
+    EMAIL: str(clinic.correos?.resultados)?.toLowerCase(),
+    CORREO_FACTURACION: str(clinic.correos?.facturacion)?.toLowerCase(),
+    TELEFONO: str(clinic.administrativa?.telefonoPagos),
+    RESP_ADMIN_NOMBRE: str(clinic.administrativa?.nombreResponsable),
+    NOMBRE_DIRECTOR: isIndep ? undefined : str(clinic.directorMedico?.nombre),
+    TELEFONO_DIRECTOR: isIndep ? undefined : str(clinic.directorMedico?.telefono),
+    CIUDAD: str(clinic.recoleccion?.ciudad) || undefined,
+    DIRECCION: str(clinic.recoleccion?.direccionFisica),
+  };
+};
+
+/**
+ * Integra un registro de Kea (ya mapeado) sobre la ficha local sin perder los datos que Kea no tiene
+ * (sedes, médicos, detalles de recolección, documentos, controles del administrador...).
+ * Solo las columnas con valor en Kea reemplazan el dato local correspondiente.
+ */
+export const mergeKeaClinicIntoLocal = (local, kc) => {
+  if (!local) return kc;
+  const cols = new Set(Array.isArray(kc.keaColumns) ? kc.keaColumns : []);
+  const has = (c) => cols.has(c);
+  const isIndep = (local.type || kc.type) === 'independiente';
+  const keaName = kc.nombreVeterinaria || kc.nombreMedico;
+
+  const merged = {
+    ...local,
+    keaRecordId: kc.keaRecordId || local.keaRecordId,
+    keaColumns: kc.keaColumns,
+    type: local.type || kc.type,
+    source: local.source || kc.source,
+    directorMedico: { ...(local.directorMedico || {}) },
+    administrativa: { ...(local.administrativa || {}) },
+    recoleccion: { ...(local.recoleccion || {}) },
+    correos: { ...(local.correos || {}) },
+  };
+
+  if (has('NOMBRE') && keaName) {
+    if (isIndep) merged.nombreMedico = keaName; else merged.nombreVeterinaria = keaName;
+  }
+  if (has('EMAIL')) merged.correos.resultados = kc.correos.resultados;
+  if (has('CORREO_FACTURACION')) merged.correos.facturacion = kc.correos.facturacion;
+  if (!merged.correos.facturacion && kc.correos?.facturacion) merged.correos.facturacion = kc.correos.facturacion;
+  if (!merged.correos.resultados && kc.correos?.resultados) merged.correos.resultados = kc.correos.resultados;
+  if (has('TELEFONO')) merged.administrativa.telefonoPagos = kc.administrativa.telefonoPagos;
+  if (has('RESP_ADMIN_NOMBRE')) merged.administrativa.nombreResponsable = kc.administrativa.nombreResponsable;
+  if (has('NOMBRE_DIRECTOR')) merged.directorMedico.nombre = kc.directorMedico.nombre;
+  if (has('TELEFONO_DIRECTOR')) merged.directorMedico.telefono = kc.directorMedico.telefono;
+  if (has('CIUDAD')) merged.recoleccion.ciudad = kc.recoleccion.ciudad;
+  if (has('DIRECCION')) merged.recoleccion.direccionFisica = kc.recoleccion.direccionFisica;
+  if (has('ESTADO')) merged.estado = kc.estado;
+  if (has('ESTADO_CARTERA')) merged.estadoCartera = kc.estadoCartera;
+  if (has('TIPO_PAGO')) merged.tipoPago = kc.tipoPago;
+  if (has('OBSERVACIONES')) merged.observaciones = kc.observaciones;
+
+  const pass = kc.contrasena || local.contrasena || local.password || '';
+  merged.contrasena = pass;
+  merged.password = pass;
+
+  // Campos de caracterización: Kea manda cuando tiene valor; si no, se conserva lo local
+  const optional = {
+    CAPACITADO_OSD: 'capacitacionOSD',
+    CAPACITACION_QPCR: 'capacitacionQpcr',
+    NUM_VETERINARIOS: 'cantidadVeterinarios',
+    TIENE_ESPECIALISTAS: 'cuentaConEspecialistas',
+    FRECUENCIA_PCR_MENSUAL: 'frecuenciaPcrMensual',
+    MEDIO_CONOCIO_OSD: 'medioConocisteOSD',
+  };
+  for (const [col, field] of Object.entries(optional)) {
+    if (has(col)) merged[field] = kc[field];
+    else if (merged[field] === undefined) merged[field] = kc[field];
+  }
+  if (has('ESPECIALIDAD')) {
+    merged.especialidad = kc.especialidad;
+    merged.especialistas = kc.especialistas;
+  }
+
+  if (!Array.isArray(merged.sedes) || merged.sedes.length === 0) merged.sedes = kc.sedes;
+  if (!Array.isArray(merged.veterinariosAsociados)) merged.veterinariosAsociados = [];
+  return merged;
+};
+
 export const KNOWN_KEA_CITIES = [
   'Bogotá', 'Medellín', 'Cali', 'Barranquilla', 'Bucaramanga',
   'Cartagena', 'Pereira', 'Manizales', 'Armenia', 'Pasto',
@@ -404,6 +497,18 @@ export const KNOWN_KEA_CITIES = [
   'Bojacá', 'Caldas', 'Cajicá', 'Pitalito', 'Supía', 'Carmen de Viboral',
   'Pamplona', 'Segovia'
 ];
+
+/** Devuelve la ciudad con la ortografía usada en Kea si es conocida; si no, el nombre limpio tal cual. */
+export const matchKeaCity = (cityName) => {
+  const raw = String(cityName || '').trim();
+  if (!raw) return '';
+  const strip = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+  const clean = strip(raw);
+  const exact = KNOWN_KEA_CITIES.find((c) => strip(c) === clean);
+  if (exact) return exact;
+  if (/^bogota\b/.test(clean)) return 'Bogotá';
+  return raw;
+};
 
 export const normalizeCityForKea = (cityName) => {
   if (!cityName) return 'Bogotá';
@@ -444,6 +549,8 @@ export const mapKeaRecordToVeterinarian = (record, index = 0) => {
   const resolvedClinicNit = clinicaNit || (clinicNitMatch ? clinicNitMatch[1].trim() : '');
 
   const contrasena = String(
+    // La etiqueta [PWD:] de OBSERVACIONES es la que actualizan todos los cambios de contraseña
+    contrasenaFromObs ||
     record.contrasena ||
     record.CONTRASENA ||
     record.password ||
@@ -452,7 +559,6 @@ export const mapKeaRecordToVeterinarian = (record, index = 0) => {
     record.PIN ||
     record.CLAVE ||
     record.clave ||
-    contrasenaFromObs ||
     ''
   ).trim();
 
@@ -3027,21 +3133,37 @@ export const keaService = {
     const payload = Object.fromEntries(
       Object.entries(fields).filter(([, v]) => v !== undefined && v !== null)
     );
-    if (payload.CIUDAD) payload.CIUDAD = normalizeCityForKea(payload.CIUDAD);
+    if (payload.CIUDAD) payload.CIUDAD = matchKeaCity(payload.CIUDAD);
     if (Object.keys(payload).length === 0) return null;
 
-    const response = await fetch(url, {
-      method: 'PATCH',
-      headers: {
-        'Authorization': `Bearer ${token}`,
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
-      },
-      body: JSON.stringify(payload),
-    });
-    const data = await response.json().catch(() => ({}));
+    const send = async (body) => {
+      const response = await fetch(url, {
+        method: 'PATCH',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+        },
+        body: JSON.stringify(body),
+      });
+      const data = await response.json().catch(() => ({}));
+      return { response, data, failed: !response.ok || data.status === 'error' || data.status === 'fail' };
+    };
 
-    if (!response.ok || data.status === 'error' || data.status === 'fail') {
+    let { response, data, failed } = await send(payload);
+
+    // Si Kea rechaza la ciudad (columna con opciones fijas), guardar el resto de los cambios
+    if (failed && payload.CIUDAD && response.status !== 401 && response.status !== 403 && response.status !== 404) {
+      const { CIUDAD, ...withoutCity } = payload;
+      const retry = await send(withoutCity);
+      if (!retry.failed) {
+        console.warn(`[Kea DB] Kea rechazó la ciudad "${CIUDAD}" para la veterinaria #${keaRecordId}; se guardó el resto de los datos.`);
+        const result = retry.data.data || retry.data || {};
+        return { ...result, _cityRejected: CIUDAD };
+      }
+    }
+
+    if (failed) {
       const msg = data.data?.message || data.message || `Error al actualizar veterinaria en Kea (HTTP ${response.status})`;
       const err = new Error(msg);
       err.status = response.status;

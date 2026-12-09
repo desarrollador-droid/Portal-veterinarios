@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { patientApi } from '../services/patientApi.js';
-import { clinicApi } from '../services/clinicApi.js';
+import { clinicApi, vetBelongsToClinic } from '../services/clinicApi.js';
 import BarraLateralAdmin from '../components/BarraLateralAdmin.jsx';
 import TarjetasEstadisticas from '../components/TarjetasEstadisticas.jsx';
 import TablaPacientes from '../components/TablaPacientes.jsx';
@@ -295,7 +295,7 @@ export default function PortalVeterinarios({ currentUser = null, onLogout = null
           currentUser?.nombre ||
           'Dr. Alejandro Morales';
 
-      const vetList = Array.isArray(activeClinic?.veterinariosAsociados) ? activeClinic.veterinariosAsociados : [];
+      const vetList = Array.isArray(activeClinic?.veterinariosAsociados) ? activeClinic.veterinariosAsociados.filter((v) => vetBelongsToClinic(v, activeClinic)) : [];
       const matchedVet = vetList.find(
         (v) => v?.nombre && resolvedDoctor && v.nombre.trim().toLowerCase() === resolvedDoctor.trim().toLowerCase()
       );
