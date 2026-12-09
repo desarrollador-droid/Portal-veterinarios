@@ -54,6 +54,8 @@ export const adminController = {
 
   overview: handle(async () => adminService.getOverview()),
 
+  analytics: handle(async (req) => adminService.getSolicitudesAnalytics(req.query)),
+
   getClinics: handle(async (req) => adminService.getClinics(req.query)),
 
   getClinicDetail: handle(async (req) => {

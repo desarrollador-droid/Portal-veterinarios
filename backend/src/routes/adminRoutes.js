@@ -13,6 +13,7 @@ router.use(requireAdmin);
 router.get('/me', adminController.me);
 router.get('/catalog', adminController.catalog);
 router.get('/overview', adminController.overview);
+router.get('/analytics', adminController.analytics);
 
 router.get('/clinics', adminController.getClinics);
 router.get('/clinics/:id', adminController.getClinicDetail);

@@ -64,6 +64,7 @@ export const adminApi = {
 
   async getCatalog() { ensureBackend(); return unwrap(await client.get('/catalog')); },
   async getOverview() { ensureBackend(); return unwrap(await client.get('/overview')); },
+  async getAnalytics(dias) { ensureBackend(); return unwrap(await client.get('/analytics', { params: dias ? { dias } : {} })); },
 
   async getClinics(params = {}) { ensureBackend(); return unwrap(await client.get('/clinics', { params })); },
   async getClinicDetail(id) { ensureBackend(); return unwrap(await client.get(`/clinics/${encodeURIComponent(id)}`)); },

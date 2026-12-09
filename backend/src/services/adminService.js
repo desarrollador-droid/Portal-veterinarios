@@ -150,6 +150,7 @@ const mapSolicitud = (rec, catalog, clinicIndex, patientByCode) => {
     paso: status.currentStep,
     cancelada: status.isCancelled,
     fechaCreacion: rec.FECHA_CREACION || null,
+    valorNeto: rec.VALOR_NETO ?? null,
     fechaIngresoLab: rec.FECHA_INGRESO_LAB || null,
     fechaTomaMuestra: rec.FECHA_TOMA_MUESTRA || null,
     tipoSolicitud: rec.TIPO_SOLICITUD || 'normal',
@@ -173,8 +174,177 @@ const mapSolicitud = (rec, catalog, clinicIndex, patientByCode) => {
   };
 };
 
+/** Índice de perfiles qPCR por id, código corto (P1) e ID_PERFIL (PPL-001) → nombre comercial */
+const buildProfileIndex = async () => {
+  const map = new Map();
+  try {
+    const profiles = await qpcrService.getAllProfiles({});
+    for (const p of profiles) {
+      const nombre = p.title || p.name || p.code;
+      for (const key of [p.id, p.code, p.idPerfil]) {
+        if (key) map.set(String(key).trim().toLowerCase(), { codigo: p.idPerfil || p.code || p.id, nombre });
+      }
+    }
+  } catch (_) { /* sin catálogo: se muestran los códigos */ }
+  return map;
+};
+
+/** Lunes (00:00, hora local) de la semana de una fecha */
+const weekStart = (date) => {
+  const d = new Date(date);
+  d.setHours(0, 0, 0, 0);
+  const day = (d.getDay() + 6) % 7; // lunes = 0
+  d.setDate(d.getDate() - day);
+  return d;
+};
+const toIsoDay = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+const PERIODOS_VALIDOS = new Set([7, 30, 90, 365]);
+
 export const adminService = {
   PORTAL_MODULES,
+
+  /**
+   * Analítica de solicitudes para el dashboard del administrador.
+   * dias: 7 | 30 | 90 | 365; cualquier otro valor = todo el histórico.
+   */
+  async getSolicitudesAnalytics({ dias } = {}) {
+    const periodo = PERIODOS_VALIDOS.has(Number(dias)) ? Number(dias) : null;
+    const { catalog, records } = await fetchSolicitudes();
+    const clinicIndex = buildClinicIndex();
+    const [profileIndex, keaVets] = await Promise.all([buildProfileIndex(), fetchAllKeaVets()]);
+
+    const vetByTp = new Map();
+    for (const v of keaVets) {
+      const tp = String(v.tarjetaProfesional || '').trim().toLowerCase();
+      if (tp && !vetByTp.has(tp)) vetByTp.set(tp, v);
+    }
+    for (const c of clinicService.getAll()) {
+      for (const v of c.veterinariosAsociados || []) {
+        const tp = String(v.tarjetaProfesional || '').trim().toLowerCase();
+        if (tp && !vetByTp.has(tp)) vetByTp.set(tp, v);
+      }
+    }
+
+    const all = records.map((r) => ({ ...mapSolicitud(r, catalog, clinicIndex, new Map()), perfilRaw: r.PERFIL || '' }));
+    const desde = periodo ? new Date(Date.now() - periodo * 24 * 60 * 60 * 1000) : null;
+    const list = desde ? all.filter((s) => s.fechaCreacion && new Date(s.fechaCreacion) >= desde) : all;
+
+    const valorDe = (s) => Number(s.valorNeto ?? s.valorBruto ?? 0) || 0;
+    const activas = list.filter((s) => !s.cancelada);
+    const canceladas = list.filter((s) => s.cancelada);
+    const valorTotal = activas.reduce((n, s) => n + valorDe(s), 0);
+    const conValor = activas.filter((s) => valorDe(s) > 0);
+
+    // --- Veterinarias ---
+    const porClinica = new Map();
+    for (const s of list) {
+      const key = s.clinicId || s.veterinariaNit || 'sin';
+      const row = porClinica.get(key) || { clinicId: s.clinicId, nit: s.veterinariaNit, nombre: s.clinicNombre, total: 0, canceladas: 0, valor: 0 };
+      row.total += 1;
+      if (s.cancelada) row.canceladas += 1;
+      else row.valor += valorDe(s);
+      porClinica.set(key, row);
+    }
+    const clinicas = [...porClinica.values()].map((r) => ({ ...r, tasaCancelacion: r.total ? r.canceladas / r.total : 0 }));
+    const topVeterinarias = [...clinicas].sort((a, b) => b.total - a.total || b.valor - a.valor).slice(0, 10);
+    const topCancelaciones = clinicas.filter((c) => c.canceladas > 0)
+      .sort((a, b) => b.canceladas - a.canceladas || b.tasaCancelacion - a.tasaCancelacion).slice(0, 10);
+
+    // --- Perfiles (un registro puede traer varios perfiles separados por coma) ---
+    const porPerfil = new Map();
+    let sinPerfil = 0;
+    for (const s of list) {
+      const codes = String(s.perfilRaw || '').split(/[,;]/).map((c) => c.trim()).filter(Boolean);
+      if (codes.length === 0) { sinPerfil += 1; continue; }
+      for (const code of codes) {
+        const known = profileIndex.get(code.toLowerCase());
+        const key = known ? `cat:${known.codigo}` : `raw:${code.toUpperCase()}`;
+        const row = porPerfil.get(key) || {
+          codigo: known ? known.codigo : code.toUpperCase(),
+          nombre: known ? known.nombre : code.toUpperCase(),
+          enCatalogo: Boolean(known),
+          total: 0, canceladas: 0, valor: 0,
+        };
+        row.total += 1;
+        if (s.cancelada) row.canceladas += 1;
+        else row.valor += valorDe(s) / codes.length;
+        porPerfil.set(key, row);
+      }
+    }
+    const topPerfiles = [...porPerfil.values()].sort((a, b) => b.total - a.total).slice(0, 10);
+
+    // --- Médicos solicitantes ---
+    const porMedico = new Map();
+    for (const s of list) {
+      const tp = String(s.veterinario || '').trim();
+      if (!tp) continue;
+      const vet = vetByTp.get(tp.toLowerCase());
+      const row = porMedico.get(tp.toLowerCase()) || {
+        tarjetaProfesional: tp, nombre: vet?.nombre || tp, clinicNombre: s.clinicNombre, total: 0, canceladas: 0,
+      };
+      row.total += 1;
+      if (s.cancelada) row.canceladas += 1;
+      porMedico.set(tp.toLowerCase(), row);
+    }
+    const topMedicos = [...porMedico.values()].sort((a, b) => b.total - a.total).slice(0, 10);
+
+    // --- Ciudades, estados, tipo de solicitud y origen ---
+    const countBy = (fn) => {
+      const m = new Map();
+      for (const s of list) { const k = fn(s) || 'Sin dato'; m.set(k, (m.get(k) || 0) + 1); }
+      return [...m.entries()].map(([nombre, total]) => ({ nombre, total })).sort((a, b) => b.total - a.total);
+    };
+    const ORIGEN_LABEL = { portal_veterinarios: 'Portal veterinario', formulario_kea: 'Formulario Kea' };
+    const TIPO_LABEL = { normal: 'Normal', complementario: 'Complementaria' };
+
+    // --- Tendencia semanal ---
+    const fechas = list.map((s) => s.fechaCreacion && new Date(s.fechaCreacion)).filter((d) => d && !Number.isNaN(d.getTime()));
+    const semanas = [];
+    if (fechas.length > 0) {
+      const inicio = weekStart(desde || new Date(Math.min(...fechas)));
+      const fin = weekStart(new Date());
+      const byWeek = new Map();
+      for (const s of list) {
+        if (!s.fechaCreacion) continue;
+        const k = toIsoDay(weekStart(s.fechaCreacion));
+        const row = byWeek.get(k) || { total: 0, canceladas: 0 };
+        row.total += 1;
+        if (s.cancelada) row.canceladas += 1;
+        byWeek.set(k, row);
+      }
+      for (let d = new Date(inicio); d <= fin; d.setDate(d.getDate() + 7)) {
+        const k = toIsoDay(d);
+        semanas.push({ semana: k, ...(byWeek.get(k) || { total: 0, canceladas: 0 }) });
+      }
+    }
+
+    return {
+      periodoDias: periodo,
+      desde: desde ? desde.toISOString() : (fechas.length ? new Date(Math.min(...fechas)).toISOString() : null),
+      hasta: new Date().toISOString(),
+      kpis: {
+        total: list.length,
+        canceladas: canceladas.length,
+        tasaCancelacion: list.length ? canceladas.length / list.length : 0,
+        finalizadas: activas.filter((s) => s.paso >= 3).length,
+        enCurso: activas.filter((s) => s.paso < 3).length,
+        valorTotal,
+        ticketPromedio: conValor.length ? valorTotal / conValor.length : 0,
+        clientesActivos: clinicas.filter((c) => c.clinicId || c.nit).length,
+        sinPerfil,
+      },
+      topVeterinarias,
+      topCancelaciones,
+      topPerfiles,
+      topMedicos,
+      porCiudad: countBy((s) => s.ciudad).slice(0, 8),
+      porEstado: countBy((s) => s.estadoKea),
+      porTipo: countBy((s) => TIPO_LABEL[s.tipoSolicitud] || s.tipoSolicitud),
+      porOrigen: countBy((s) => ORIGEN_LABEL[s.origen] || s.origen),
+      semanas,
+    };
+  },
 
   getPermissionsCatalog() {
     return {
