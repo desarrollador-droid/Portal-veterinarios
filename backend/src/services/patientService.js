@@ -13,6 +13,51 @@ let lastSampleStatusSyncTs = 0;
 let sampleStatusSyncPromise = null;
 const SAMPLE_STATUS_SYNC_TTL_MS = 8 * 1000;
 
+/**
+ * Lista (una línea por archivo) de todos los adjuntos del paciente guardados en el servidor:
+ * cuadro hemático, historia clínica, documentos clínicos y los adjuntos de cada orden.
+ */
+function buildPatientAttachmentsText(patient = {}) {
+  const seen = new Set();
+  const lines = [];
+  const add = (label, ref) => {
+    const url = ref?.url;
+    if (!url || seen.has(url)) return;
+    seen.add(url);
+    lines.push(`${label}: ${ref.fileName || 'archivo'} — ${url}`);
+  };
+  const addExamAttachments = (source) => {
+    add('Cuadro hemático', source?.cuadroHematico?.fileRef);
+    add('Historia clínica', source?.historiaClinica?.fileRef);
+  };
+  addExamAttachments(patient);
+  addExamAttachments(patient.medicalAdmission);
+  for (const doc of patient.clinicalDocuments || []) {
+    add(doc.documentTypeLabel || doc.title || 'Documento', doc.fileRef);
+  }
+  for (const exam of [...(patient.qpcrExams || []), ...(patient.clinicalExams || []), ...(patient.microbiotaExams || [])]) {
+    addExamAttachments(exam);
+  }
+  return lines.join('\n');
+}
+
+/** Escribe en Kea (PACIENTE) la lista de adjuntos, sin bloquear la respuesta al usuario. */
+function syncPatientAttachmentsToKea(patient) {
+  if (!patient?.keaRecordId) return;
+  const text = buildPatientAttachmentsText(patient);
+  if (!text && !patient.keaAttachmentsSynced) return;
+  if (text === patient.keaAttachmentsSynced) return;
+  keaService
+    .updatePatientAttachmentsInKea(patient.keaRecordId, text)
+    .then((ok) => {
+      if (ok) {
+        patient.keaAttachmentsSynced = text;
+        savePatientsToDisk();
+      }
+    })
+    .catch((err) => console.warn(`[Kea Adjuntos] No se pudieron registrar los archivos del paciente ${patient.id}:`, err.message));
+}
+
 function formatKeaIsoDate(isoStr) {
   if (!isoStr) return '';
   try {
@@ -533,6 +578,10 @@ export const patientService = {
     patientsStore[index] = updated;
     savePatientsToDisk();
 
+    if (updateData.clinicalDocuments !== undefined) {
+      syncPatientAttachmentsToKea(updated);
+    }
+
     return {
       ...updated,
       age: calculateAgeFromBirthDate(updated.birthDate),
@@ -866,6 +915,7 @@ export const patientService = {
     }
 
     savePatientsToDisk();
+    syncPatientAttachmentsToKea(patient);
     return newOrder;
   },
 

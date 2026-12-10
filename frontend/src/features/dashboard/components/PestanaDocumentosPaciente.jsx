@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { showAestheticAlert } from './ModalEstetico.jsx';
 import { convertPdfToImages } from '../utils/pdfToImages.js';
+import { fileApi, toStoredFileRef, MAX_FILE_BYTES } from '../services/fileApi.js';
 
 export const CLINICAL_FINDINGS_BY_TYPE = {
   laboratorio: [
@@ -203,6 +204,10 @@ export default function PestanaDocumentosPaciente({
     }
   }, [selectedDoc?.id]);
 
+  // Estado de la subida del archivo al servidor
+  const [fileUpload, setFileUpload] = useState({ state: 'idle', message: '' });
+  const uploadSeqRef = useRef(0);
+
   // Formulario de nuevo documento con campos clínicos estructurados
   const [formData, setFormData] = useState({
     title: '',
@@ -214,6 +219,7 @@ export default function PestanaDocumentosPaciente({
     fileType: '',
     fileUrl: null,
     fileDataUrl: null,
+    fileRef: null,
     previewPages: [],
     keyFindings: [],
     // Laboratorio / Hemograma
@@ -332,6 +338,17 @@ export default function PestanaDocumentosPaciente({
   const handleFileChange = (e) => {
     const file = e.target.files?.[0];
     if (file) {
+      if (file.size > MAX_FILE_BYTES) {
+        showAestheticAlert({
+          title: 'Archivo demasiado grande',
+          message: `El archivo pesa ${(file.size / (1024 * 1024)).toFixed(1)} MB. El máximo permitido es ${Math.round(MAX_FILE_BYTES / (1024 * 1024))} MB.`,
+          type: 'warning',
+        });
+        e.target.value = '';
+        return;
+      }
+      const uploadId = ++uploadSeqRef.current;
+      setFileUpload({ state: 'idle', message: '' });
       const sizeMB = (file.size / (1024 * 1024)).toFixed(1);
       const objectUrl = URL.createObjectURL(file);
       const isImg = file.type?.startsWith('image/') || /\.(png|jpe?g|webp|gif)$/i.test(file.name);
@@ -344,6 +361,7 @@ export default function PestanaDocumentosPaciente({
         fileType: inferredType,
         fileUrl: objectUrl,
         fileDataUrl: null,
+        fileRef: null,
         previewPages: [],
         title: prev.title || file.name.replace(/\.[^/.]+$/, ''),
       }));
@@ -352,11 +370,31 @@ export default function PestanaDocumentosPaciente({
       const reader = new FileReader();
       reader.onload = async (event) => {
         const dataUrl = event.target?.result;
+        if (uploadId !== uploadSeqRef.current) return; // se eligió otro archivo
         setFormData((prev) => ({
           ...prev,
           fileDataUrl: dataUrl,
           fileUrl: prev.fileUrl || dataUrl,
         }));
+
+        // Subida privada al servidor (Cloudinary). Si falla, el documento queda en local.
+        if (fileApi.isAvailable()) {
+          setFileUpload({ state: 'uploading', message: 'Subiendo archivo de forma segura…' });
+          fileApi
+            .upload({ dataUrl, fileName: file.name, category: 'documentos', ownerId: patient?.id })
+            .then((uploaded) => {
+              if (uploadId !== uploadSeqRef.current) return;
+              setFormData((prev) => ({ ...prev, fileRef: toStoredFileRef(uploaded) }));
+              setFileUpload({ state: 'done', message: 'Archivo guardado de forma segura' });
+            })
+            .catch((err) => {
+              if (uploadId !== uploadSeqRef.current) return;
+              console.warn('No se pudo subir el documento:', err);
+              setFileUpload({ state: 'error', message: 'No se pudo subir al servidor; se guardará solo en este equipo' });
+            });
+        } else {
+          setFileUpload({ state: 'local', message: 'Servidor de archivos no disponible; se guardará solo en este equipo' });
+        }
 
         // Si es PDF, convertir las páginas a imágenes para previsualización inmediata
         if (!isImg && (file.type?.includes('pdf') || /\.pdf$/i.test(file.name))) {
@@ -383,9 +421,17 @@ export default function PestanaDocumentosPaciente({
       showAestheticAlert({ title: 'Título Requerido', message: 'Por favor ingrese un título para el documento.', type: 'warning' });
       return;
     }
+    if (fileUpload.state === 'uploading') {
+      showAestheticAlert({ title: 'Archivo subiéndose', message: 'Espera a que termine de subirse el archivo antes de guardar el documento.', type: 'warning' });
+      return;
+    }
 
     const isImg = formData.fileType?.startsWith('image/') || /\.(png|jpe?g|webp|gif)$/i.test(formData.fileName);
     const resolvedType = isImg ? (formData.fileType || 'image/jpeg') : (formData.fileType || 'application/pdf');
+    // Con el archivo en el servidor se guarda solo el enlace; sin él se conserva la copia local (Base64)
+    const remoteRef = formData.fileRef?.url ? formData.fileRef : null;
+    if (formData.fileUrl?.startsWith('blob:')) URL.revokeObjectURL(formData.fileUrl);
+    const localUrl = formData.fileUrl?.startsWith('blob:') ? null : formData.fileUrl;
 
     const newDoc = {
       id: `DOC-${Date.now().toString().slice(-6)}`,
@@ -397,9 +443,10 @@ export default function PestanaDocumentosPaciente({
       fileName: formData.fileName || 'Documento_Clinico_Adjunto.pdf',
       fileSize: formData.fileSize || '1.0 MB',
       fileType: resolvedType,
-      fileUrl: formData.fileUrl || formData.fileDataUrl || null,
-      fileDataUrl: formData.fileDataUrl || formData.fileUrl || null,
-      previewPages: formData.previewPages || [],
+      fileUrl: remoteRef ? remoteRef.url : (formData.fileDataUrl || localUrl || null),
+      fileDataUrl: remoteRef ? null : (formData.fileDataUrl || localUrl || null),
+      fileRef: remoteRef,
+      previewPages: remoteRef ? [] : (formData.previewPages || []),
       notes: formData.notes.trim(),
       keyFindings: formData.keyFindings,
       structuredData: {
@@ -442,6 +489,7 @@ export default function PestanaDocumentosPaciente({
       fileType: '',
       fileUrl: null,
       fileDataUrl: null,
+      fileRef: null,
       previewPages: [],
       keyFindings: [],
       hematocrito: '',
@@ -463,6 +511,8 @@ export default function PestanaDocumentosPaciente({
       tratamientoPrevio: '',
       customFindingInput: '',
     });
+    uploadSeqRef.current += 1;
+    setFileUpload({ state: 'idle', message: '' });
     setShowUploadModal(false);
   };
 
@@ -863,8 +913,14 @@ export default function PestanaDocumentosPaciente({
                       {formData.fileName ? formData.fileName : 'Haz clic o arrastra aquí el archivo clínico'}
                     </p>
                     <p className="text-[10px] text-slate-400">
-                      Formatos soportados: PDF, Imágenes o Documentos médicos hasta 25 MB
+                      Formatos soportados: PDF, Imágenes o Documentos médicos hasta 10 MB
                     </p>
+                    {fileUpload.message && (
+                      <p className={`text-[10px] font-semibold ${fileUpload.state === 'done' ? 'text-emerald-700' : fileUpload.state === 'uploading' ? 'text-sky-700' : 'text-amber-700'}`}>
+                        {fileUpload.state === 'uploading' ? '⏳ ' : fileUpload.state === 'done' ? '🔒 ' : '⚠️ '}
+                        {fileUpload.message}
+                      </p>
+                    )}
                   </div>
                 </div>
               </div>

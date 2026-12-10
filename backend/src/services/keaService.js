@@ -27,6 +27,11 @@ const DEFAULT_KEA_LISTA_PRECIOS_TOKEN = process.env.KEA_LISTA_PRECIOS_TOKEN || '
 // Su token se lee solo de KEA_PERFIL_AGENTE_TOKEN (.env); no se escribe en el código.
 const DEFAULT_KEA_PERFIL_AGENTE_URL = 'https://osd.kea.tools/api/v1/databases/PERFIL_AGENTE';
 
+// Columna de PACIENTE donde se guardan los enlaces a los archivos adjuntos (Cloudinary vía /api/files).
+// Se puede cambiar con KEA_PACIENTE_ADJUNTOS_FIELD; si Kea rechaza la clave, se desactiva hasta reiniciar.
+const getAdjuntosField = () => String(process.env.KEA_PACIENTE_ADJUNTOS_FIELD ?? 'Archivos_adjuntos').trim();
+let adjuntosFieldRejected = null;
+
 const DEFAULT_KEA_SOLICITUDES_URL = process.env.KEA_SOLICITUDES_URL || 'https://osd.kea.tools/api/v1/databases/SOLICITUD_MUESTRA';
 const DEFAULT_KEA_SOLICITUDES_TOKEN = process.env.KEA_SOLICITUDES_TOKEN || 'eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJhdWQiOiIzIiwianRpIjoiMzczZWY5ZWM4MDljYzUzYjViNDQxNGUzNjFkNWZmOWY0ODc4NjE4NDVhMDg5MzYyZjk5ZGNjYjdjZmNkZmNkZmQ2ZWIxNGI4MzI4OWFjYjkiLCJpYXQiOjE3OTYwNjkxNTcuNTMzNzgsIm5iZiI6MTc5NjA2OTE1Ny41MzM3ODUsImV4cCI6MTgyNzYwNTE1Ny41MjYxMjMsInN1YiI6IjQiLCJzY29wZXMiOlsia2VhLmRhdGFiYXNlIl19.fV7owuo2sgSaVTMwlrkVYlUUzRmxPZkgONOVIl40p4gAWlzKQ6sXVICGyV1262UHRoW7k9ZMTgzowfhQlC3ZKF0z00p9fIE93262lXXUpe7UNh2VjxXJgp0LCTedfo-QN0KAitJvjZ_C2Q24UASn6AY3Z9TIX6lsM9Di_aVzwNc9ietPkBgWbGix244dY1kFMZXOMoaRDnijAGxgVo2O4ftbrdzo1ipUrRd_sy4pt_uCJB0NbqtCJeUpukERo6rCQ18LYbtdK77vKKswvz7hGn8KL4jUEYuSPldpzeEnOfTtXFHNaWUTf-S3BsISvqnnHK7PYtYPkT1CoKY3qXHiEEyCXfGbGHfwNyuCWxEByqmObuUTNz_wUuSYvuue4sCYMqVOYJ8KKvycoaYTZaDzDQ0Yib6SbmOHHaeIDj-MSgF7Njbgx_E7ahkKYN17pB8hH66BDCzuPOQZ2dxS7ymsXjdjE-UoLfdNYJQDlUJJwstr4iB84gx0BVDQ1sUXxnk-ze8ZzRSM75CXEczFe2IJk7WGx9Pgj7YoOu5DHkRs7d3-Ex-XW_h0mpt-CGyeajAK0SWHDbxuBT-v2baPfpGoADaXpoQDrnm3GxX4uDRmsC8ROjwMNsE6WYzEqkROiltn4-dVEjuura4n-W-4j-k0LJd2-HvSDSdGfsD8OFZFf0s';
 const DEFAULT_KEA_SOLICITUDES_REFRESH_TOKEN = process.env.KEA_SOLICITUDES_REFRESH_TOKEN || 'def50200bf3ebc9a952381f17cd406fa0999c43bdd7778ed9e8f20faf7cfdb434222c438b2303ead35e0f56edad9c771096e4b8cba239dd1a2d4b9d0a210e1bd4f66e30ee3b39196914061cdda62e3d87b2352258cd6182d25c14aefbe083225d6be6bf2b41d0670680649a7fb4e17537aba72c304de15dace67a67d4ab1d3b0ddc97ed6bafaaa06d3941285dda4ffa3f18e04d382d11de29c49c3dc67facfcab4333dd5bd4e0371a01b32cb8c2b4bfe7d5f04100f15c448bbe37f17ad498605f94dd57a89a5d0bebd8a05a5f2acf64e501bbedce7e4ff4194f310a7d1a4a428bbeb8273cb3194258151ff25e3858908f28405cd36d5c865313c1adbc8939967cb11407982f34bafcd27e57e3840e85603fd11cb118259105d9d8780e9a70c1e14177b5e820fd281829f54f01701a6bd1e349a973cb4ac85169deae1d55d03d572fb5b7840acfc806980da29a07b8151bab84cef2f94a09aabd3e799a9753f1678e2795dcd32b7137bec311570f80c6c3c15';
@@ -3271,6 +3276,41 @@ export const keaService = {
   /**
    * Consulta todas las solicitudes registradas en SOLICITUD_MUESTRA (paginado)
    */
+  /**
+   * Escribe en la columna de adjuntos de PACIENTE (por defecto "Archivos_adjuntos") la lista de
+   * enlaces a los archivos del paciente. Devuelve true si Kea la guardó.
+   * Si Kea no reconoce la columna, se avisa una vez y se deja de intentar hasta reiniciar.
+   */
+  async updatePatientAttachmentsInKea(keaRecordId, attachmentsText) {
+    const field = getAdjuntosField();
+    if (!keaRecordId || !field || adjuntosFieldRejected === field) return false;
+
+    const url = `${(process.env.KEA_BASE_URL || DEFAULT_KEA_URL).replace(/\/$/, '')}/records/${keaRecordId}`;
+    const token = process.env.KEA_API_TOKEN || DEFAULT_KEA_TOKEN;
+    const response = await fetch(url, {
+      method: 'PATCH',
+      headers: {
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+      },
+      body: JSON.stringify({ [field]: attachmentsText || null }),
+    });
+    const data = await response.json().catch(() => ({}));
+
+    if (!response.ok || data.status === 'error' || data.status === 'fail') {
+      const msg = data.data?.message || data.message || `HTTP ${response.status}`;
+      if (/claves? no v[aá]lidas?/i.test(msg)) {
+        adjuntosFieldRejected = field;
+        console.warn(`[Kea Adjuntos] Kea no reconoce la columna "${field}" en PACIENTE; los adjuntos no se registran en Kea. Revisa KEA_PACIENTE_ADJUNTOS_FIELD.`);
+        return false;
+      }
+      throw new Error(msg);
+    }
+    console.log(`[Kea Adjuntos] Archivos registrados en el paciente #${keaRecordId}.`);
+    return true;
+  },
+
   async fetchSolicitudesMuestraFromKea() {
     const baseUrl = `${(process.env.KEA_SOLICITUDES_URL || DEFAULT_KEA_SOLICITUDES_URL).replace(/\/$/, '')}/records`;
     const token = process.env.KEA_SOLICITUDES_TOKEN || DEFAULT_KEA_SOLICITUDES_TOKEN;

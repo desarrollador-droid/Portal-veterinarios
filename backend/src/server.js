@@ -7,6 +7,7 @@ import clinicRoutes from './routes/clinicRoutes.js';
 import adminRoutes from './routes/adminRoutes.js';
 import voiceRoutes from './routes/voiceRoutes.js';
 import authRoutes from './routes/authRoutes.js';
+import fileRoutes from './routes/fileRoutes.js';
 import { clinicService } from './services/clinicService.js';
 import { patientService } from './services/patientService.js';
 
@@ -44,6 +45,9 @@ app.use('/api/voice', voiceRoutes);
 
 // Autenticación de clientes: recuperación de contraseña con código por correo
 app.use('/api/auth', authRoutes);
+
+// Archivos clínicos (hemogramas, historias clínicas, documentos) almacenados en Cloudinary de forma privada
+app.use('/api/files', fileRoutes);
 
 app.listen(PORT, () => {
   console.log(`🚀 VetLab Backend corriendo en http://localhost:${PORT}`);

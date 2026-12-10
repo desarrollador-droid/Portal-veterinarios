@@ -8,6 +8,7 @@ import {
   parseProfileMatrices,
   getClinicalArgumentation,
 } from '../services/qpcrApi.js';
+import { fileApi, readFileAsDataUrl, toStoredFileRef, MAX_FILE_BYTES } from '../services/fileApi.js';
 import {
   CLINICAL_CATEGORIES,
   CLINICAL_EXAMS,
@@ -821,6 +822,10 @@ export default function ModalSolicitudExamen({
   const [cuadroHematicoLeucocitos, setCuadroHematicoLeucocitos] = useState('');
   const [cuadroHematicoPlaquetas, setCuadroHematicoPlaquetas] = useState('');
   const [cuadroHematicoObservaciones, setCuadroHematicoObservaciones] = useState('');
+  const [cuadroHematicoFileRef, setCuadroHematicoFileRef] = useState(null);
+  const [cuadroHematicoUpload, setCuadroHematicoUpload] = useState({ state: 'idle', message: '' });
+  const [historiaClinicaFileRef, setHistoriaClinicaFileRef] = useState(null);
+  const [historiaClinicaUpload, setHistoriaClinicaUpload] = useState({ state: 'idle', message: '' });
 
   // ============================================================================
   // HISTORIA CLÍNICA (DIRECTAMENTE ABAJO DEL CUADRO HEMÁTICO) (Paso 3)
@@ -1133,6 +1138,13 @@ export default function ModalSolicitudExamen({
         if (ch.plaquetas) setCuadroHematicoPlaquetas(String(ch.plaquetas));
         if (ch.observaciones) setCuadroHematicoObservaciones(ch.observaciones);
         if (ch.fileName) setCuadroHematicoFileName(ch.fileName);
+        // Archivo guardado en el servidor: se reutiliza sin volver a subirlo
+        if (ch.fileRef?.url) {
+          setCuadroHematicoFile(ch.fileRef.url);
+          setCuadroHematicoFileRef(ch.fileRef);
+          if (ch.fileSize) setCuadroHematicoFileSize(ch.fileSize);
+          setCuadroHematicoUpload({ state: 'done', message: 'Archivo guardado de forma segura' });
+        }
       }
 
       // 6. Historia clínica previa si la tuviera (no volver a pedir)
@@ -1141,6 +1153,12 @@ export default function ModalSolicitudExamen({
         if (hc.hasHistoriaClinica !== undefined) setHasHistoriaClinica(Boolean(hc.hasHistoriaClinica));
         if (hc.fileName) setHistoriaClinicaFileName(hc.fileName);
         if (hc.notes) setHistoriaClinicaNotes(hc.notes);
+        if (hc.fileRef?.url) {
+          setHistoriaClinicaFile(hc.fileRef.url);
+          setHistoriaClinicaFileRef(hc.fileRef);
+          if (hc.fileSize) setHistoriaClinicaFileSize(hc.fileSize);
+          setHistoriaClinicaUpload({ state: 'done', message: 'Archivo guardado de forma segura' });
+        }
       }
     } else {
       setExamIsSterilized(null);
@@ -1229,26 +1247,60 @@ export default function ModalSolicitudExamen({
     setOtherRiskFactorsList((prev) => prev.filter((_, i) => i !== idx));
   };
 
+  // Sube un archivo clínico a Cloudinary (vía backend). Mientras sube se usa el base64 local;
+  // si el backend no está disponible se conserva el base64 como antes.
+  const uploadClinicalAttachment = async (file, category, { setFile, setRef, setStatus }) => {
+    if (file.size > MAX_FILE_BYTES) {
+      setStatus({ state: 'error', message: 'El archivo supera el máximo de 10 MB.' });
+      return false;
+    }
+    const dataUrl = await readFileAsDataUrl(file);
+    setFile(dataUrl);
+    setRef(null);
+    if (!fileApi.isAvailable()) {
+      setStatus({ state: 'local', message: '' });
+      return true;
+    }
+    setStatus({ state: 'uploading', message: 'Subiendo archivo de forma segura…' });
+    try {
+      const uploaded = await fileApi.upload({
+        dataUrl,
+        fileName: file.name,
+        category,
+        ownerId: activePatient?.id || selectedPatientId || '',
+      });
+      setFile(uploaded.url);
+      setRef(toStoredFileRef(uploaded));
+      setStatus({ state: 'done', message: 'Archivo guardado de forma segura' });
+    } catch (err) {
+      setStatus({ state: 'error', message: `No se pudo guardar en el servidor (${err.message}). Se adjuntará desde este equipo.` });
+    }
+    return true;
+  };
+
   // Handlers para Cuadro Hemático
-  const handleCuadroHematicoFileUpload = (e) => {
+  const handleCuadroHematicoFileUpload = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
     const sizeKb = Math.round(file.size / 1024);
     const sizeStr = sizeKb > 1024 ? `${(sizeKb / 1024).toFixed(1)} MB` : `${sizeKb} KB`;
 
-    const reader = new FileReader();
-    reader.onload = () => {
-      setHasCuadroHematico(true);
-      setCuadroHematicoFile(reader.result);
-      setCuadroHematicoFileName(file.name);
-      setCuadroHematicoFileSize(sizeStr);
-    };
-    reader.readAsDataURL(file);
+    const ok = await uploadClinicalAttachment(file, 'hemograma', {
+      setFile: setCuadroHematicoFile,
+      setRef: setCuadroHematicoFileRef,
+      setStatus: setCuadroHematicoUpload,
+    });
+    if (!ok) return;
+    setHasCuadroHematico(true);
+    setCuadroHematicoFileName(file.name);
+    setCuadroHematicoFileSize(sizeStr);
   };
 
   const handleRemoveCuadroHematico = () => {
     setHasCuadroHematico(false);
     setCuadroHematicoFile(null);
+    setCuadroHematicoFileRef(null);
+    setCuadroHematicoUpload({ state: 'idle', message: '' });
     setCuadroHematicoFileName('');
     setCuadroHematicoFileSize('');
     setCuadroHematicoHematocrito('');
@@ -1259,25 +1311,28 @@ export default function ModalSolicitudExamen({
   };
 
   // Handlers para Historia Clínica
-  const handleHistoriaClinicaFileUpload = (e) => {
+  const handleHistoriaClinicaFileUpload = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
     const sizeKb = Math.round(file.size / 1024);
     const sizeStr = sizeKb > 1024 ? `${(sizeKb / 1024).toFixed(1)} MB` : `${sizeKb} KB`;
 
-    const reader = new FileReader();
-    reader.onload = () => {
-      setHasHistoriaClinica(true);
-      setHistoriaClinicaFile(reader.result);
-      setHistoriaClinicaFileName(file.name);
-      setHistoriaClinicaFileSize(sizeStr);
-    };
-    reader.readAsDataURL(file);
+    const ok = await uploadClinicalAttachment(file, 'historia-clinica', {
+      setFile: setHistoriaClinicaFile,
+      setRef: setHistoriaClinicaFileRef,
+      setStatus: setHistoriaClinicaUpload,
+    });
+    if (!ok) return;
+    setHasHistoriaClinica(true);
+    setHistoriaClinicaFileName(file.name);
+    setHistoriaClinicaFileSize(sizeStr);
   };
 
   const handleRemoveHistoriaClinica = () => {
     setHasHistoriaClinica(false);
     setHistoriaClinicaFile(null);
+    setHistoriaClinicaFileRef(null);
+    setHistoriaClinicaUpload({ state: 'idle', message: '' });
     setHistoriaClinicaFileName('');
     setHistoriaClinicaFileSize('');
   };
@@ -2000,7 +2055,19 @@ export default function ModalSolicitudExamen({
   };
 
   // Confirmar y enviar la orden -> Lleva a la pantalla final de resumen integral
+  const isUploadingAttachments =
+    cuadroHematicoUpload.state === 'uploading' || historiaClinicaUpload.state === 'uploading';
+
+  const warnUploadInProgress = () => {
+    showAestheticAlert({
+      title: 'Archivos subiéndose',
+      message: 'Espera a que terminen de subirse los archivos adjuntos antes de enviar la solicitud.',
+      type: 'warning',
+    });
+  };
+
   const handleSubmitFinalOrder = async () => {
+    if (isUploadingAttachments) { warnUploadInProgress(); return; }
     const missingStep5 = [];
     if (!sampleCollectionDate) missingStep5.push('step5-sample-date-card');
     if (!sampleCollectionTime) missingStep5.push('step5-sample-time-card');
@@ -2129,6 +2196,7 @@ export default function ModalSolicitudExamen({
           file: hasPreviousClinicalExam === 'si' ? cuadroHematicoFile : null,
           fileName: hasPreviousClinicalExam === 'si' ? cuadroHematicoFileName : '',
           fileSize: hasPreviousClinicalExam === 'si' ? cuadroHematicoFileSize : '',
+          fileRef: hasPreviousClinicalExam === 'si' ? cuadroHematicoFileRef : null,
           hematocrito: hasPreviousClinicalExam === 'si' ? cuadroHematicoHematocrito : '',
           hemoglobina: hasPreviousClinicalExam === 'si' ? cuadroHematicoHemoglobina : '',
           leucocitos: hasPreviousClinicalExam === 'si' ? cuadroHematicoLeucocitos : '',
@@ -2142,6 +2210,7 @@ export default function ModalSolicitudExamen({
           file: historiaClinicaFile,
           fileName: historiaClinicaFileName,
           fileSize: historiaClinicaFileSize,
+          fileRef: historiaClinicaFileRef,
           notes: historiaClinicaNotes.trim(),
         },
       };
@@ -2175,6 +2244,7 @@ export default function ModalSolicitudExamen({
   // Confirmar y solicitar orden de control directamente (Exacto Figma media_1791558838111.png)
   const handleConfirmControlOrder = async () => {
     if (!activePatient) return;
+    if (isUploadingAttachments) { warnUploadInProgress(); return; }
     if (activeControlAgents.length === 0) {
       showAestheticAlert({
         title: 'Agentes de Control Requeridos',
@@ -2262,6 +2332,7 @@ export default function ModalSolicitudExamen({
           file: hasPreviousClinicalExam === 'si' ? cuadroHematicoFile : null,
           fileName: hasPreviousClinicalExam === 'si' ? cuadroHematicoFileName : '',
           fileSize: hasPreviousClinicalExam === 'si' ? cuadroHematicoFileSize : '',
+          fileRef: hasPreviousClinicalExam === 'si' ? cuadroHematicoFileRef : null,
           hematocrito: hasPreviousClinicalExam === 'si' ? cuadroHematicoHematocrito : '',
           hemoglobina: hasPreviousClinicalExam === 'si' ? cuadroHematicoHemoglobina : '',
           leucocitos: hasPreviousClinicalExam === 'si' ? cuadroHematicoLeucocitos : '',
@@ -2275,6 +2346,7 @@ export default function ModalSolicitudExamen({
           file: historiaClinicaFile,
           fileName: historiaClinicaFileName,
           fileSize: historiaClinicaFileSize,
+          fileRef: historiaClinicaFileRef,
           notes: historiaClinicaNotes.trim(),
         },
       };
@@ -5159,7 +5231,7 @@ export default function ModalSolicitudExamen({
                             Cargar archivo de Cuadro Hemático (PDF o Imagen)
                           </span>
                           <span className="text-[10px] text-slate-400 mt-0.5 block">
-                            Formatos soportados: PDF, JPG, PNG (Máx. 15 MB)
+                            Formatos soportados: PDF, JPG, PNG (Máx. 10 MB)
                           </span>
                         </label>
                       </div>
@@ -5174,6 +5246,12 @@ export default function ModalSolicitudExamen({
                             <span className="text-[10px] text-slate-500 font-mono">
                               {cuadroHematicoFileSize} · Archivo de hemograma cargado
                             </span>
+                            {cuadroHematicoUpload.message && (
+                              <span className={`text-[10px] font-semibold block mt-0.5 ${cuadroHematicoUpload.state === 'error' || cuadroHematicoUpload.state === 'local' ? 'text-amber-700' : cuadroHematicoUpload.state === 'done' ? 'text-emerald-700' : 'text-sky-700'}`}>
+                                {cuadroHematicoUpload.state === 'uploading' ? '⏳ ' : cuadroHematicoUpload.state === 'done' ? '🔒 ' : '⚠️ '}
+                                {cuadroHematicoUpload.message}
+                              </span>
+                            )}
                           </div>
                         </div>
                         <button
@@ -5479,7 +5557,7 @@ export default function ModalSolicitudExamen({
                         Haz clic aquí para seleccionar o arrastra la historia clínica y los exámenes previos
                       </span>
                       <span className="text-[11px] text-slate-400 mt-1 block">
-                        Formatos soportados: PDF, JPG, PNG, DOCX (Máx. 25 MB) · Puede consolidar múltiples exámenes en un archivo
+                        Formatos soportados: PDF, JPG, PNG, DOCX (Máx. 10 MB) · Puede consolidar múltiples exámenes en un archivo
                       </span>
                     </label>
                   </div>
@@ -5494,6 +5572,12 @@ export default function ModalSolicitudExamen({
                         <span className="text-[11px] text-slate-500 font-mono">
                           {historiaClinicaFileSize} · Documento de historia clínica y exámenes previos adjunto
                         </span>
+                        {historiaClinicaUpload.message && (
+                          <span className={`text-[10px] font-semibold block mt-0.5 ${historiaClinicaUpload.state === 'error' || historiaClinicaUpload.state === 'local' ? 'text-amber-700' : historiaClinicaUpload.state === 'done' ? 'text-emerald-700' : 'text-sky-700'}`}>
+                            {historiaClinicaUpload.state === 'uploading' ? '⏳ ' : historiaClinicaUpload.state === 'done' ? '🔒 ' : '⚠️ '}
+                            {historiaClinicaUpload.message}
+                          </span>
+                        )}
                       </div>
                     </div>
                     <button
