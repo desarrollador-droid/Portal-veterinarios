@@ -1,7 +1,4 @@
 import crypto from 'crypto';
-import fs from 'fs';
-import path from 'path';
-import { fileURLToPath } from 'url';
 import { clinicService } from './clinicService.js';
 import { keaService } from './keaService.js';
 import { emailService } from './emailService.js';
@@ -27,9 +24,9 @@ const MIN_PASSWORD_LENGTH = 6;
 
 // Identidad visual del correo
 const BRAND = '#6F2BCC';
-const LOGO_PATH = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../assets/osd-logo.png');
-const LOGO_AVAILABLE = fs.existsSync(LOGO_PATH);
-const LOGO_CID = 'osd-logo@osdiagnostic';
+// Logo alojado en Cloudinary (PNG a 2x para pantallas de alta densidad; PNG porque algunos clientes de correo no muestran WebP/AVIF)
+const LOGO_URL = process.env.EMAIL_LOGO_URL
+  || 'https://res.cloudinary.com/oiaig120/image/upload/f_png,w_264/vetlab/osd-logo.png';
 
 const pendingCodes = new Map(); // accountKey -> { hash, expiresAt, attempts, sentAt, email }
 const ipRequests = new Map(); // ip -> [timestamps]
@@ -169,8 +166,8 @@ function buildEmail({ name, code }) {
   ].join('\n');
 
   const year = new Date().getFullYear();
-  const logo = LOGO_AVAILABLE
-    ? `<img src="cid:${LOGO_CID}" width="132" alt="OSD · On Site Diagnostic" style="display:block;width:132px;height:auto;border:0;outline:none;text-decoration:none">`
+  const logo = LOGO_URL
+    ? `<img src="${LOGO_URL}" width="132" alt="OSD · On Site Diagnostic" style="display:block;width:132px;height:auto;border:0;outline:none;text-decoration:none">`
     : `<span style="font-size:34px;font-weight:900;color:${BRAND};letter-spacing:-1px">osd</span>`;
 
   const html = `<!DOCTYPE html>
@@ -211,10 +208,7 @@ function buildEmail({ name, code }) {
 </body>
 </html>`;
 
-  const attachments = LOGO_AVAILABLE
-    ? [{ filename: 'osd-logo.png', path: LOGO_PATH, cid: LOGO_CID, contentDisposition: 'inline' }]
-    : [];
-  return { text, html, attachments };
+  return { text, html, attachments: [] };
 }
 
 function escapeHtml(s) {

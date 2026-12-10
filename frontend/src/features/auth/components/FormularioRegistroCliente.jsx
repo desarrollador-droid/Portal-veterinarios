@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { IMAGES } from '../../../config/cloudinaryImages.js';
 
 const SPECIALTIES_LIST = [
   'Neurología',
@@ -556,7 +557,7 @@ export default function FormularioRegistroCliente({ onRegisterSubmit, onCancel, 
         {/* ==================================================================== */}
         <div className="rounded-3xl overflow-hidden shadow-lg border border-slate-200/80 dark:border-slate-700/80 bg-white dark:bg-slate-850">
           <img
-            src="/osd-servicio-personalizado.png"
+            src={IMAGES.servicioPersonalizado}
             alt="Servicio Personalizado On Site Diagnostic OSD"
             className="w-full h-auto object-cover max-h-[380px]"
           />
@@ -790,7 +791,7 @@ export default function FormularioRegistroCliente({ onRegisterSubmit, onCancel, 
         {/* ==================================================================== */}
         <div className="rounded-3xl overflow-hidden shadow-lg border border-slate-200/80 dark:border-slate-700/80 bg-white dark:bg-slate-850">
           <img
-            src="/osd-gracias-confianza.png"
+            src={IMAGES.graciasConfianza}
             alt="Gracias por confiar en On Site Diagnostic"
             className="w-full h-auto object-cover max-h-[380px]"
           />

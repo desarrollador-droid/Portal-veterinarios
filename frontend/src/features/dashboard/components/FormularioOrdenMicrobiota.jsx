@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { IMAGES } from '../../../config/cloudinaryImages.js';
 
 export default function FormularioOrdenMicrobiota({
   activePatient,
@@ -1913,7 +1914,7 @@ export default function FormularioOrdenMicrobiota({
                 {/* Infografía visual */}
                 <div className="bg-white rounded-xl border border-slate-200 p-2 sm:p-4 flex flex-col items-center justify-center">
                   <img
-                    src="/body-condition-score.png"
+                    src={IMAGES.bodyConditionScore}
                     alt="Puntuación de escala corporal sobre 9 - Caninos y Felinos"
                     className="max-h-72 w-auto object-contain rounded-lg shadow-2xs"
                   />
