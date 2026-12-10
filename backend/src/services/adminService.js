@@ -2,6 +2,7 @@ import { clinicService } from './clinicService.js';
 import { patientService } from './patientService.js';
 import { keaService } from './keaService.js';
 import qpcrService from './qpcrService.js';
+import { resultadosService } from './resultadosService.js';
 import { patientsStore, calculateAgeFromBirthDate } from '../models/patientModel.js';
 import { ROLE_PRESETS, AVAILABLE_PERMISSIONS } from '../models/clinicModel.js';
 
@@ -392,7 +393,17 @@ export const adminService = {
       .sort((a, b) => new Date(b.fechaCreacion || 0) - new Date(a.fechaCreacion || 0))
       .slice(0, 8);
 
+    // Positivos y negativos de todas las pruebas emitidas (RESULTADO_AGENTE)
+    let resultados = null;
+    try {
+      const { porAgente, ...resumen } = resultadosService.summarize(await resultadosService.fetchAll());
+      resultados = { ...resumen, porAgente: porAgente.slice(0, 6), error: null };
+    } catch (err) {
+      resultados = { error: err.message };
+    }
+
     return {
+      resultados,
       veterinarias: { total: veterinarias.length, activas: veterinarias.filter(isActive).length },
       independientes: { total: independientes.length, activos: independientes.filter(isActive).length },
       veterinariosAsociados: vetsAsociados,
@@ -408,6 +419,85 @@ export const adminService = {
       topClinicas,
       recientes,
     };
+  },
+
+  /**
+   * Resultados emitidos agrupados por muestra (un informe por muestra con sus agentes).
+   * Filtros: search (muestra, solicitud, veterinaria, paciente, agente), resultado (positivo|negativo|pendiente), clinicId.
+   */
+  async getResultados({ search, resultado, clinicId, force } = {}) {
+    const rows = await resultadosService.fetchAll(force === 'true' || force === true);
+    const index = buildClinicIndex();
+    const patientByCode = buildPatientIndex();
+
+    let solicitudByCode = new Map();
+    try {
+      const { records } = await fetchSolicitudes();
+      solicitudByCode = new Map(records.map((r) => [String(r.CODIGO || '').trim(), r]));
+    } catch (_) { /* sin solicitudes: el informe se muestra sin paciente */ }
+
+    const informesMap = new Map();
+    for (const r of rows) {
+      const key = r.muestra || `sin-muestra-${r.solicitud || r.id}`;
+      let inf = informesMap.get(key);
+      if (!inf) {
+        const clinic = r.veterinariaNit ? index.byNit.get(r.veterinariaNit) : null;
+        const sol = r.solicitud ? solicitudByCode.get(r.solicitud) : null;
+        const patientCode = String(sol?.PACIENTE || '').trim();
+        const patient = patientCode
+          ? (patientByCode.get(patientCode) || patientByCode.get(patientCode.replace(/^PAC-/i, '')))
+          : null;
+        inf = {
+          muestra: r.muestra,
+          solicitud: r.solicitud,
+          examen: r.examen,
+          versionInforme: r.versionInforme,
+          veterinario: r.veterinario,
+          veterinariaNit: r.veterinariaNit,
+          clinicId: clinic?.id || null,
+          clinicNombre: clinic ? clinicDisplayName(clinic) : (r.veterinariaNit ? `NIT ${r.veterinariaNit}` : 'Sin veterinaria'),
+          pacienteCodigo: patientCode,
+          pacienteNombre: patient ? (patient.fullName || patient.name) : '',
+          pacienteEspecie: patient?.species || '',
+          fechaSolicitud: sol?.FECHA_CREACION || null,
+          agentes: [],
+        };
+        informesMap.set(key, inf);
+      }
+      // Completar datos que vengan solo en algunas filas de la misma muestra
+      inf.solicitud = inf.solicitud || r.solicitud;
+      inf.examen = inf.examen || r.examen;
+      inf.versionInforme = inf.versionInforme || r.versionInforme;
+      inf.agentes.push({
+        id: r.id, agente: r.agente, resultado: r.resultado, valor: r.valor,
+        ct: r.ct, copiasUl: r.copiasUl, observaciones: r.observaciones,
+      });
+    }
+
+    let informes = [...informesMap.values()].map((inf) => {
+      const positivos = inf.agentes.filter((a) => a.resultado === 'positivo').length;
+      const negativos = inf.agentes.filter((a) => a.resultado === 'negativo').length;
+      const pendientes = inf.agentes.filter((a) => a.resultado === 'pendiente').length;
+      const conclusion = positivos > 0 ? 'positivo' : pendientes > 0 ? 'pendiente' : 'negativo';
+      return { ...inf, positivos, negativos, pendientes, conclusion };
+    });
+
+    if (clinicId && clinicId !== 'all') informes = informes.filter((i) => i.clinicId === clinicId);
+    if (resultado && resultado !== 'all') informes = informes.filter((i) => i.conclusion === resultado);
+    if (search && search.trim()) {
+      const q = search.trim().toLowerCase();
+      informes = informes.filter((i) =>
+        [i.muestra, i.solicitud, i.clinicNombre, i.veterinariaNit, i.pacienteNombre, i.pacienteCodigo, i.examen, ...i.agentes.map((a) => a.agente)]
+          .some((f) => String(f || '').toLowerCase().includes(q))
+      );
+    }
+    informes.sort((a, b) =>
+      new Date(b.fechaSolicitud || 0) - new Date(a.fechaSolicitud || 0) || String(b.muestra).localeCompare(String(a.muestra))
+    );
+
+    // El resumen respeta los filtros aplicados
+    const filteredRows = informes.flatMap((i) => i.agentes.map((a) => ({ ...a, muestra: i.muestra })));
+    return { resumen: resultadosService.summarize(filteredRows), informes };
   },
 
   async getClinics({ search, type, status } = {}) {

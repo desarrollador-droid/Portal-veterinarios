@@ -7,6 +7,7 @@ import VistaVeterinariosAdmin from '../components/VistaVeterinariosAdmin.jsx';
 import VistaPacientesAdmin from '../components/VistaPacientesAdmin.jsx';
 import VistaSolicitudesAdmin from '../components/VistaSolicitudesAdmin.jsx';
 import VistaPerfilesQpcrAdmin from '../components/VistaPerfilesQpcrAdmin.jsx';
+import VistaResultadosAdmin from '../components/VistaResultadosAdmin.jsx';
 
 const MODULES = [
   { id: 'resumen', label: 'Resumen', icon: '📊' },
@@ -14,6 +15,7 @@ const MODULES = [
   { id: 'veterinarios', label: 'Veterinarios', icon: '🩺' },
   { id: 'pacientes', label: 'Pacientes', icon: '🐾' },
   { id: 'solicitudes', label: 'Solicitudes', icon: '🧪' },
+  { id: 'resultados', label: 'Resultados', icon: '📋' },
   { id: 'perfiles', label: 'Perfiles qPCR', icon: '🧬' },
 ];
 
@@ -128,6 +130,7 @@ export default function PortalAdmin({ currentUser, onLogout }) {
         )}
         {activeModule === 'pacientes' && <VistaPacientesAdmin />}
         {activeModule === 'solicitudes' && <VistaSolicitudesAdmin onNotify={notify} />}
+        {activeModule === 'resultados' && <VistaResultadosAdmin />}
         {activeModule === 'perfiles' && <VistaPerfilesQpcrAdmin />}
       </main>
 

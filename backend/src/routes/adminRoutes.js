@@ -6,6 +6,8 @@ const router = Router();
 
 // Público: inicio de sesión del administrador de plataforma
 router.post('/login', adminController.login);
+router.post('/login/verify', adminController.verifyLoginCode);
+router.post('/login/resend', adminController.resendLoginCode);
 
 // Todo lo demás exige token de administrador
 router.use(requireAdmin);
@@ -30,5 +32,7 @@ router.get('/solicitudes', adminController.getSolicitudes);
 router.patch('/solicitudes/:keaId/estado', adminController.updateSolicitudEstado);
 
 router.get('/qpcr-profiles', adminController.getQpcrProfiles);
+
+router.get('/resultados', adminController.getResultados);
 
 export default router;

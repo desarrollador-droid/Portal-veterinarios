@@ -247,10 +247,11 @@ export const clinicController = {
     }
   },
 
-  toggleVeterinarianStatus(req, res) {
+  async toggleVeterinarianStatus(req, res) {
     try {
       const { id, vetId } = req.params;
       const result = clinicService.toggleVeterinarianStatus(id, vetId);
+      await clinicService.syncVeterinarianEstadoToKea(result.vet, result.vet.estado);
       res.json({
         success: true,
         message: `Usuario de ${result.vet.nombre} ${result.vet.estado === 'activo' ? 'activado' : 'desactivado'} exitosamente`,
@@ -265,10 +266,12 @@ export const clinicController = {
     }
   },
 
-  deleteVeterinarian(req, res) {
+  async deleteVeterinarian(req, res) {
     try {
       const { id, vetId } = req.params;
+      const removedVet = (clinicService.getById(id)?.veterinariosAsociados || []).find((v) => v.id === vetId);
       const updated = clinicService.deleteVeterinarian(id, vetId);
+      await clinicService.syncVeterinarianEstadoToKea(removedVet, 'inactivo');
       res.json({
         success: true,
         message: 'Veterinario asociado desvinculado exitosamente',
@@ -282,11 +285,12 @@ export const clinicController = {
     }
   },
 
-  blockVeterinarian(req, res) {
+  async blockVeterinarian(req, res) {
     try {
       const { id, vetId } = req.params;
       const { motivoBloqueo, bloqueadoPor } = req.body;
       const result = clinicService.blockVeterinarian(id, vetId, { motivoBloqueo, bloqueadoPor });
+      await clinicService.syncVeterinarianEstadoToKea(result.vet, 'bloqueado');
       res.json({
         success: true,
         message: `Acceso de ${result.vet.nombre} bloqueado exitosamente`,
@@ -301,10 +305,11 @@ export const clinicController = {
     }
   },
 
-  unblockVeterinarian(req, res) {
+  async unblockVeterinarian(req, res) {
     try {
       const { id, vetId } = req.params;
       const result = clinicService.unblockVeterinarian(id, vetId);
+      await clinicService.syncVeterinarianEstadoToKea(result.vet, 'activo');
       res.json({
         success: true,
         message: `Acceso de ${result.vet.nombre} restablecido exitosamente`,
@@ -319,16 +324,17 @@ export const clinicController = {
     }
   },
 
-  updateVeterinarianPermissions(req, res) {
+  async updateVeterinarianPermissions(req, res) {
     try {
       const { id, vetId } = req.params;
-      const { permisos, rol } = req.body;
-      const result = clinicService.updateVeterinarianPermissions(id, vetId, { permisos, rol });
+      const { permisos, rol, aprobar } = req.body;
+      const result = await clinicService.updateVeterinarianPermissions(id, vetId, { permisos, rol, aprobar: Boolean(aprobar) });
       res.json({
         success: true,
         message: `Permisos de ${result.vet.nombre} actualizados exitosamente`,
         data: result.clinic,
         vet: result.vet,
+        keaSync: result.keaSync,
       });
     } catch (error) {
       res.status(400).json({

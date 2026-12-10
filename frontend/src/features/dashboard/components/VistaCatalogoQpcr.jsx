@@ -206,12 +206,12 @@ export default function VistaCatalogoQpcr({ onNavigateToRequestExam }) {
             </span>
             <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/40">
               <span className={`w-1.5 h-1.5 rounded-full ${isSyncing ? 'bg-amber-400 animate-ping' : 'bg-emerald-500'}`}></span>
-              Kea DB ({profiles.length} perfiles · {agents.length} agentes)
+              {profiles.length} perfiles · {agents.length} agentes
             </span>
             <button
               onClick={() => fetchCatalogData(true)}
               disabled={isSyncing}
-              title="Refrescar catálogo desde Kea Tools DB"
+              title="Actualizar catálogo"
               className="p-1 rounded-lg text-slate-400 hover:text-[#6F2BCC] hover:bg-purple-50 dark:hover:bg-purple-950/40 transition-all cursor-pointer disabled:opacity-50"
             >
               <span className={`inline-block text-[11px] ${isSyncing ? 'animate-spin' : ''}`}>🔄</span>
@@ -829,12 +829,12 @@ export default function VistaCatalogoQpcr({ onNavigateToRequestExam }) {
                     </span>
                   </div>
 
-                  {/* Tipo de Muestra / Matriz Oficial (Kea Tools ZZ_PLAT_AGENTE) */}
+                  {/* Tipo de Muestra / Matriz Oficial */}
                   {agent.tipoMuestra && (
                     <div className="p-3 bg-emerald-50/70 dark:bg-emerald-950/40 rounded-2xl border border-emerald-200/80 dark:border-emerald-800/40 text-xs">
                       <span className="text-[10px] font-black uppercase tracking-wider text-emerald-800 dark:text-emerald-300 flex items-center gap-1.5 mb-1">
                         <span>🧪</span>
-                        <span>Tipo de Muestra / Matriz Oficial (Kea DB)</span>
+                        <span>Tipo de Muestra / Matriz Oficial</span>
                       </span>
                       <p className="text-xs text-emerald-950 dark:text-emerald-100 font-semibold leading-relaxed">
                         {agent.tipoMuestra}
@@ -956,10 +956,7 @@ export default function VistaCatalogoQpcr({ onNavigateToRequestExam }) {
                   )}
                 </div>
 
-                <div className="pt-3 border-t border-slate-100 dark:border-[#2f2257] flex items-center justify-between text-[11px]">
-                  <span className="text-slate-400 dark:text-slate-500 text-[10px]">
-                    Kea DB · AGENTE_FICHA
-                  </span>
+                <div className="pt-3 border-t border-slate-100 dark:border-[#2f2257] flex items-center justify-end text-[11px]">
                   <span className="text-[10px] text-purple-700 dark:text-[#a78bfa] font-mono font-bold">
                     Código: {agent.id}
                   </span>

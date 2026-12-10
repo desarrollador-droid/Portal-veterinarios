@@ -4,6 +4,8 @@ import {
   PageHeader, StatCard, Card, Button, LoadingState, ErrorState, SolicitudEstadoBadge, formatDate, useAdminData,
 } from './AdminUI.jsx';
 import AnaliticaSolicitudes from './AnaliticaSolicitudes.jsx';
+// Tarjeta de positivos / negativos compartida con la vista de resultados
+import { ResumenPositividad } from './VistaResultadosAdmin.jsx';
 
 export default function VistaResumenAdmin({ onNavigate }) {
   const { data, loading, error, reload } = useAdminData(() => adminApi.getOverview(), []);
@@ -54,6 +56,16 @@ export default function VistaResumenAdmin({ onNavigate }) {
 
           {data.solicitudes.error && (
             <ErrorState message={`No se pudieron consultar las solicitudes en Kea: ${data.solicitudes.error}`} />
+          )}
+
+          {data.resultados?.error ? (
+            <ErrorState message={`No se pudieron consultar los resultados: ${data.resultados.error}`} />
+          ) : (
+            <ResumenPositividad
+              resumen={data.resultados}
+              title="Positivos y negativos de todas las pruebas"
+              onClick={() => onNavigate('resultados')}
+            />
           )}
 
           <AnaliticaSolicitudes onNavigate={onNavigate} />

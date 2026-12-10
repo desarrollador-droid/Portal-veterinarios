@@ -586,6 +586,8 @@ export const mapKeaRecordToVeterinarian = (record, index = 0) => {
     ciudad,
     especialidad,
     estado: estado === 'inactivo' ? 'inactivo' : (estado === 'bloqueado' ? 'bloqueado' : 'activo'),
+    // Registrado como asociado y aún sin permisos asignados por la veterinaria (etiqueta en OBSERVACIONES)
+    accesoPendiente: /\[PENDIENTE\]/i.test(obs),
     rol: 'veterinario_planta',
     rolNombre: 'Veterinario de Planta',
     esDirector: false,
@@ -2194,6 +2196,8 @@ export const keaService = {
       ESPECIALIDAD: (vetData.especialidad || 'Medicina General').trim(),
       ESTADO: vetData.estado || 'activo',
       OBSERVACIONES: rawObs,
+      // Columna de contraseña de la tabla VETERINARIO (además de la etiqueta [PWD:] de OBSERVACIONES)
+      ...(rawPass ? { contrasena: rawPass } : {}),
     });
 
     let response = await fetch(url, {
@@ -2260,6 +2264,7 @@ export const keaService = {
 
     const newPass = String(vetData.password || vetData.contrasena || vetData.newPassword || '').trim();
     if (newPass) {
+      payload.contrasena = newPass;
       const rawObs = String(vetData.observaciones || '').trim();
       if (rawObs.includes('[PWD:')) {
         payload.OBSERVACIONES = rawObs.replace(/\[PWD:[^\]]+\]/i, `[PWD:${newPass}]`);

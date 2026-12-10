@@ -130,7 +130,11 @@ export default function FormularioRegistroVeterinario({ onBackToLogin }) {
         rol: 'veterinario_planta',
         sedeId: selectedSede?.id || '',
         sedeNombre: selectedSede?.nombreSede || 'Sede Principal',
-        estado: 'activo', // Habilitado inmediatamente para inicio de sesión
+        // Puede iniciar sesión, pero solo verá un mensaje de bienvenida hasta que
+        // el administrador de la veterinaria le asigne permisos
+        estado: 'activo',
+        accesoPendiente: true,
+        permisos: {},
         fechaSolicitud: new Date().toISOString(),
       };
 
@@ -232,11 +236,10 @@ export default function FormularioRegistroVeterinario({ onBackToLogin }) {
             <div className="text-xs text-amber-900 dark:text-amber-200 space-y-1 leading-relaxed">
               <strong className="font-bold block">¿Qué sigue ahora?</strong>
               <p>
-                Por normatividad médica y control de acceso en la red diagnóstica OSD, el Administrador o Director Médico de{' '}
-                <strong>{registeredData.clinicNombre}</strong> debe validar tus credenciales profesionales y autorizar tu perfil en el panel de control de la clínica.
+                El administrador de <strong>{registeredData.clinicNombre}</strong> debe validar tus datos y asignarte los permisos con los que trabajarás en el portal.
               </p>
               <p className="text-[11px] text-amber-800/80 dark:text-amber-300/80">
-                Tan pronto el administrador apruebe tu solicitud, podrás ingresar directamente con tu número de identificación (cédula) y la contraseña que acabas de configurar.
+                Ya puedes ingresar con tu cédula y la contraseña que acabas de crear. Mientras tanto verás un mensaje de bienvenida; los módulos se habilitarán cuando el administrador te dé acceso.
               </p>
             </div>
           </div>
@@ -544,7 +547,7 @@ export default function FormularioRegistroVeterinario({ onBackToLogin }) {
                 className="mt-0.5 rounded border-slate-300 text-[#6F2BCC] focus:ring-[#6F2BCC] cursor-pointer"
               />
               <span className="leading-snug">
-                Declaro bajo juramento que cuento con Matrícula Profesional vigente expedida por COMVEZCOL y solicito mi vinculación oficial a la clínica seleccionada. Comprendo que la cuenta quedará <strong className="text-[#6F2BCC] dark:text-[#01FADA]">pendiente de aprobación por el Administrador</strong> antes de habilitar el ingreso.
+                Declaro bajo juramento que cuento con Matrícula Profesional vigente expedida por COMVEZCOL y solicito mi vinculación oficial a la clínica seleccionada. Comprendo que no tendré acceso a los módulos del portal hasta que el <strong className="text-[#6F2BCC] dark:text-[#01FADA]">administrador de la veterinaria me asigne permisos</strong>.
               </span>
             </label>
           </div>

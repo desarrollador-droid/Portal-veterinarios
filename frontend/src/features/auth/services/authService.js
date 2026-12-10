@@ -48,19 +48,82 @@ export const authService = {
     }
     try {
       const data = await adminApi.login(email.trim(), password);
-      const session = {
-        role: 'admin',
-        adminToken: data.token,
-        adminTokenExpiresAt: data.expiresAt,
-        email: data.email,
-        nombre: 'Administrador OSD',
-        loginAt: new Date().toISOString(),
-      };
-      this.saveSession(session);
-      return { success: true, session };
+      if (data?.requires2fa) {
+        return { success: true, requires2fa: true, challengeId: data.challengeId, channels: data.channels || [] };
+      }
+      return { success: true, session: this.startAdminSession(data) };
     } catch (err) {
       return { success: false, message: err.message || 'No fue posible iniciar sesión como administrador.' };
     }
+  },
+
+  /** Segundo paso del administrador: valida el código recibido por SMS */
+  async verifyAdminCode({ challengeId, code }) {
+    if (!/^\d{6}$/.test(String(code || '').trim())) {
+      return { success: false, message: 'Ingresa el código de 6 dígitos que llegó a tu teléfono.' };
+    }
+    try {
+      const data = await adminApi.verifyLoginCode(challengeId, String(code).trim());
+      return { success: true, session: this.startAdminSession(data) };
+    } catch (err) {
+      return { success: false, message: err.message || 'No fue posible verificar el código.' };
+    }
+  },
+
+  async resendAdminCode(challengeId) {
+    try {
+      await adminApi.resendLoginCode(challengeId);
+      return { success: true };
+    } catch (err) {
+      return { success: false, message: err.message || 'No fue posible reenviar el código.' };
+    }
+  },
+
+  /**
+   * Asociado recién registrado por su cuenta que aún no tiene permisos asignados por su veterinaria.
+   * Solo cuenta la marca explícita del registro nuevo ([PENDIENTE] en Kea): los médicos antiguos
+   * nunca la tienen y entran directo al portal.
+   */
+  isVetPending(vet) {
+    return vet?.accesoPendiente === true;
+  },
+
+  /**
+   * Vuelve a consultar al veterinario asociado de la sesión (p. ej. desde la pantalla de bienvenida)
+   * y actualiza la sesión si la veterinaria ya le asignó permisos.
+   */
+  async refreshVetAccess(session) {
+    if (!session?.isVeterinarioAsociado || !session.clinicId) return { session, pending: false };
+    const res = await clinicApi.syncVeterinarians(session.clinicId).catch(() => null);
+    const vet = (res?.clinic?.veterinariosAsociados || []).find((v) =>
+      v.id === session.vetId || (session.vetCedula && String(v.cedula) === String(session.vetCedula)));
+    if (!vet) return { session, pending: true };
+    if (vet.estado === 'inactivo' || vet.estado === 'bloqueado' || vet.bloqueadoPorAdmin) {
+      return { session, pending: true, blocked: true };
+    }
+    const pending = this.isVetPending(vet);
+    const updated = {
+      ...session,
+      vetAccesoPendiente: pending,
+      vetPermisos: pending ? {} : (vet.permisos || {}),
+      vetRol: vet.rol || session.vetRol,
+      vetRolNombre: vet.rolNombre || session.vetRolNombre,
+    };
+    this.saveSession(updated);
+    return { session: updated, pending };
+  },
+
+  startAdminSession(data) {
+    const session = {
+      role: 'admin',
+      adminToken: data.token,
+      adminTokenExpiresAt: data.expiresAt,
+      email: data.email,
+      nombre: 'Administrador OSD',
+      loginAt: new Date().toISOString(),
+    };
+    this.saveSession(session);
+    return session;
   },
 
   /**
@@ -202,10 +265,8 @@ export const authService = {
           return { success: false, message: parentError };
         }
 
-        // Si está en estado pendiente de aprobación, habilitar el acceso al verificar credenciales
-        if (foundVet.estado === 'pendiente_aprobacion') {
-          foundVet.estado = 'activo';
-        }
+        // Asociado recién registrado: entra, pero solo ve la bienvenida hasta que la veterinaria le asigne permisos
+        const accesoPendiente = this.isVetPending(foundVet);
 
         if (foundVet.estado === 'inactivo' || foundVet.estado === 'bloqueado' || foundVet.bloqueadoPorAdmin) {
           const reason = foundVet.motivoBloqueo ? ` Motivo: ${foundVet.motivoBloqueo}.` : '';
@@ -249,7 +310,8 @@ export const authService = {
           vetTarjetaProfesional: foundVet.tarjetaProfesional,
           vetRol: foundVet.rol || 'veterinario_planta',
           vetRolNombre: foundVet.rolNombre || 'Veterinario de Planta',
-          vetPermisos: foundVet.permisos || {},
+          vetPermisos: accesoPendiente ? {} : (foundVet.permisos || {}),
+          vetAccesoPendiente: accesoPendiente,
           vetEmail: foundVet.email,
           vetTelefono: foundVet.telefono,
           vetSedeId: foundVet.sedeId,

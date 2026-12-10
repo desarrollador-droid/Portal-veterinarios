@@ -322,6 +322,9 @@ export default function PaginaLogin({ onLoginSuccess }) {
   const [loginError, setLoginError] = useState('');
   const [loginNotice, setLoginNotice] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  // Verificación en dos pasos del administrador: { challengeId, phoneHint }
+  const [adminChallenge, setAdminChallenge] = useState(null);
+  const [adminCode, setAdminCode] = useState('');
 
   const openRecovery = () => {
     setLoginError('');
@@ -364,17 +367,64 @@ export default function PaginaLogin({ onLoginSuccess }) {
       setIsLoading(false);
     }
   };
+  const resetAdminChallenge = () => {
+    setAdminChallenge(null);
+    setAdminCode('');
+    setLoginNotice('');
+  };
+
   const handleAdminLogin = async (e) => {
     if (e) e.preventDefault();
     setLoginError('');
+    setLoginNotice('');
     setIsLoading(true);
     try {
       const res = await authService.loginAdmin({ email: identifier, password });
-      if (res.success) {
+      if (res.success && res.requires2fa) {
+        setAdminChallenge({ challengeId: res.challengeId, channels: res.channels });
+        setAdminCode('');
+        setPassword('');
+      } else if (res.success) {
         onLoginSuccess(res.session);
       } else {
         setLoginError(res.message);
       }
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleAdminVerifyCode = async (e) => {
+    if (e) e.preventDefault();
+    if (!adminChallenge) return;
+    setLoginError('');
+    setLoginNotice('');
+    setIsLoading(true);
+    try {
+      const res = await authService.verifyAdminCode({ challengeId: adminChallenge.challengeId, code: adminCode });
+      if (res.success) {
+        resetAdminChallenge();
+        onLoginSuccess(res.session);
+      } else {
+        setLoginError(res.message);
+        setAdminCode('');
+        // Si el reto venció o se agotaron los intentos, volver a pedir correo y contraseña
+        if (/venci|Inicia sesión de nuevo/i.test(res.message || '')) setAdminChallenge(null);
+      }
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleAdminResendCode = async () => {
+    if (!adminChallenge) return;
+    setLoginError('');
+    setLoginNotice('');
+    setIsLoading(true);
+    try {
+      const res = await authService.resendAdminCode(adminChallenge.challengeId);
+      if (res.success) setLoginNotice('Te enviamos un código nuevo.');
+      else setLoginError(res.message);
     } finally {
       setIsLoading(false);
     }
@@ -594,6 +644,67 @@ export default function PaginaLogin({ onLoginSuccess }) {
                 </div>
               )}
 
+              {adminChallenge ? (
+                <form onSubmit={handleAdminVerifyCode} className="space-y-5">
+                  {loginNotice && (
+                    <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 text-xs font-semibold text-emerald-800 dark:text-emerald-300">
+                      {loginNotice}
+                    </div>
+                  )}
+                  <p className="text-sm text-slate-600 dark:text-slate-300 text-center leading-relaxed">
+                    Enviamos un código de 6 dígitos{' '}
+                    {(adminChallenge.channels || []).map((ch, i, arr) => (
+                      <React.Fragment key={ch.type}>
+                        {i > 0 && (i === arr.length - 1 ? ' y ' : ', ')}
+                        {ch.type === 'sms' ? 'por SMS al ' : 'al correo '}
+                        <strong className="font-mono">{ch.hint}</strong>
+                      </React.Fragment>
+                    ))}
+                    .
+                  </p>
+                  <div className="space-y-2">
+                    <label htmlFor="admin-otp" className="block text-xs font-bold text-slate-700 dark:text-slate-200">Código de verificación</label>
+                    <input
+                      id="admin-otp"
+                      type="text"
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                      maxLength={6}
+                      value={adminCode}
+                      onChange={(e) => setAdminCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                      autoFocus
+                      placeholder="000000"
+                      className="w-full py-3.5 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-slate-950/60 text-center text-2xl font-mono tracking-[0.5em] text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#6F2BCC]"
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={isLoading || adminCode.length !== 6}
+                    className={`w-full py-3.5 rounded-xl text-sm font-bold text-white transition-all shadow-lg cursor-pointer ${
+                      isLoading || adminCode.length !== 6 ? 'bg-slate-400 cursor-not-allowed shadow-none' : 'bg-gradient-to-r from-slate-900 to-[#2B017C] hover:brightness-125'
+                    }`}
+                  >
+                    {isLoading ? 'Verificando...' : 'Verificar e ingresar'}
+                  </button>
+                  <div className="flex items-center justify-between text-xs">
+                    <button
+                      type="button"
+                      onClick={handleAdminResendCode}
+                      disabled={isLoading}
+                      className="font-bold text-[#6F2BCC] dark:text-[#01FADA] hover:underline cursor-pointer disabled:opacity-50"
+                    >
+                      Reenviar código
+                    </button>
+                    <button
+                      type="button"
+                      onClick={resetAdminChallenge}
+                      className="font-semibold text-slate-500 hover:underline cursor-pointer"
+                    >
+                      Usar otra cuenta
+                    </button>
+                  </div>
+                </form>
+              ) : (
               <form onSubmit={handleAdminLogin} className="space-y-5">
                 <div className="space-y-2">
                   <label htmlFor="admin-email" className="block text-xs font-bold text-slate-700 dark:text-slate-200">Correo de administrador</label>
@@ -630,11 +741,12 @@ export default function PaginaLogin({ onLoginSuccess }) {
                   {isLoading ? 'Verificando...' : 'Ingresar como administrador'}
                 </button>
               </form>
+              )}
 
               <div className="text-center pt-1">
                 <button
                   type="button"
-                  onClick={() => { setActiveTab('login'); setLoginError(''); setPassword(''); setShowPassword(false); }}
+                  onClick={() => { resetAdminChallenge(); setActiveTab('login'); setLoginError(''); setPassword(''); setShowPassword(false); }}
                   className="text-xs font-bold text-[#6F2BCC] dark:text-[#01FADA] hover:underline cursor-pointer"
                 >
                   ← Volver al ingreso de veterinarias

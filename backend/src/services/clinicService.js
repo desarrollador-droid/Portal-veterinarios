@@ -41,6 +41,15 @@ function cleanNumber(val) {
 }
 
 /**
+ * Pone o quita la etiqueta [PENDIENTE] de OBSERVACIONES. Se guarda en Kea (como [PWD:]) para que
+ * la marca de "asociado sin permisos" sobreviva a la sincronización con Kea.
+ */
+function withPendingTag(observaciones, pending) {
+  const clean = String(observaciones || '').replace(/\s*\[PENDIENTE\]\s*/gi, ' ').trim();
+  return pending ? (clean ? `${clean} [PENDIENTE]` : '[PENDIENTE]') : clean;
+}
+
+/**
  * Compara dos NIT ignorando puntos, guiones y el dígito de verificación opcional
  * (900845129 y 900.845.129-1 se consideran el mismo NIT).
  */
@@ -705,8 +714,10 @@ export const clinicService = {
     if (!vetData.tarjetaProfesional?.trim()) throw new Error('El número de tarjeta profesional es obligatorio');
 
     const contrasena = String(vetData.password || vetData.contrasena || vetData.pin || '').trim();
-    const initialObs = String(vetData.observaciones || '').trim();
-    const obsWithPwd = contrasena 
+    // Autorregistro como asociado: entra sin permisos hasta que la veterinaria se los asigne
+    const accesoPendiente = Boolean(vetData.accesoPendiente);
+    const initialObs = withPendingTag(String(vetData.observaciones || '').trim(), accesoPendiente);
+    const obsWithPwd = contrasena
       ? (initialObs.includes('[PWD:') ? initialObs.replace(/\[PWD:[^\]]+\]/i, `[PWD:${contrasena}]`) : (initialObs ? `[PWD:${contrasena}] ${initialObs}` : `[PWD:${contrasena}]`))
       : initialObs;
 
@@ -723,7 +734,9 @@ export const clinicService = {
       observaciones: obsWithPwd,
       rol: vetData.rol || 'veterinario_planta',
       rolNombre: ROLE_PRESETS[vetData.rol]?.nombre || 'Veterinario de Planta',
-      permisos: vetData.permisos || (ROLE_PRESETS[vetData.rol]?.permisos) || {},
+      permisos: accesoPendiente ? {} : (vetData.permisos || (ROLE_PRESETS[vetData.rol]?.permisos) || {}),
+      accesoPendiente,
+      fechaSolicitud: accesoPendiente ? (vetData.fechaSolicitud || new Date().toISOString()) : undefined,
       tipoAsignacion: vetData.tipoAsignacion || 'fija',
       sedesRotativas: vetData.sedesRotativas || [],
       diasRotacion: vetData.diasRotacion || '',
@@ -911,7 +924,7 @@ export const clinicService = {
   /**
    * Actualiza la matriz granular de permisos y el rol de un veterinario
    */
-  updateVeterinarianPermissions(clinicId, vetId, { permisos, rol } = {}) {
+  async updateVeterinarianPermissions(clinicId, vetId, { permisos, rol, aprobar } = {}) {
     const clinic = this.getById(clinicId);
     if (!clinic) throw new Error('Veterinaria no encontrada');
 
@@ -932,8 +945,37 @@ export const clinicService = {
       };
     }
 
+    // Al asignar permisos a un asociado pendiente se le da acceso al portal
+    let keaSync = null;
+    const wasPending = vet.accesoPendiente === true;
+    // Asignarle cualquier permiso a un asociado pendiente equivale a darle acceso,
+    // venga o no la señal explícita "aprobar" (p. ej. si se editaron desde otra vista)
+    const grantsSomething = Object.values(vet.permisos || {}).some(Boolean);
+    if (wasPending && (aprobar || grantsSomething)) {
+      vet.accesoPendiente = false;
+      vet.estado = 'activo';
+      vet.fechaAprobacion = new Date().toISOString();
+      vet.observaciones = withPendingTag(vet.observaciones, false);
+      if (vet.keaId) {
+        try {
+          await keaService.updateVeterinarioInKea(vet.keaId, {
+            estado: 'activo',
+            observaciones: vet.observaciones,
+            password: vet.password,
+            contrasena: vet.contrasena,
+          });
+          keaSync = { ok: true };
+        } catch (err) {
+          // Si Kea conserva la etiqueta, la próxima sincronización lo volvería a dejar pendiente
+          console.warn(`[Kea DB] No se pudo quitar la marca de pendiente del veterinario ${vet.keaId}:`, err.message);
+          keaSync = { ok: false, error: err.message };
+        }
+      }
+    }
+
     clinic.updatedAt = new Date().toISOString();
-    return { clinic, vet };
+    saveClinicsToDisk();
+    return { clinic, vet, keaSync };
   },
 
   /**
@@ -961,6 +1003,22 @@ export const clinicService = {
 
     clinic.updatedAt = new Date().toISOString();
     return { clinic, vet };
+  },
+
+  /**
+   * Persiste las clínicas y refleja el estado (activo / inactivo / bloqueado) de un veterinario
+   * en la tabla VETERINARIO de Kea. Un fallo en Kea no revierte el cambio local.
+   */
+  async syncVeterinarianEstadoToKea(vet, estado) {
+    saveClinicsToDisk();
+    const idMatch = String(vet?.id || '').match(/^kea-mv-(\d+)$/);
+    const keaId = vet?.keaId || (idMatch ? Number(idMatch[1]) : null);
+    if (!keaId || !estado) return;
+    try {
+      await keaService.updateVeterinarioInKea(keaId, { estado });
+    } catch (keaErr) {
+      console.warn(`[Kea DB] No se pudo actualizar el estado del veterinario ${keaId} en Kea (${keaErr.message}).`);
+    }
   },
 
   /**

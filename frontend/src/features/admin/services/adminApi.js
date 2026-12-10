@@ -62,8 +62,19 @@ export const adminApi = {
     return unwrap(await client.post('/login', { email, password }));
   },
 
+  async verifyLoginCode(challengeId, code) {
+    ensureBackend();
+    return unwrap(await client.post('/login/verify', { challengeId, code }));
+  },
+
+  async resendLoginCode(challengeId) {
+    ensureBackend();
+    return unwrap(await client.post('/login/resend', { challengeId }));
+  },
+
   async getCatalog() { ensureBackend(); return unwrap(await client.get('/catalog')); },
   async getOverview() { ensureBackend(); return unwrap(await client.get('/overview')); },
+  async getResultados(params = {}) { ensureBackend(); return unwrap(await client.get('/resultados', { params })); },
   async getAnalytics(dias) { ensureBackend(); return unwrap(await client.get('/analytics', { params: dias ? { dias } : {} })); },
 
   async getClinics(params = {}) { ensureBackend(); return unwrap(await client.get('/clinics', { params })); },

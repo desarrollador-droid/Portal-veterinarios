@@ -64,63 +64,6 @@ export const CLINICAL_SYNDROMES_LIST = [
   { id: 'Infeccioso viral', label: 'Infeccioso Viral', icon: '🦠' },
 ];
 
-export const KEA_AGENTE_FICHA_URL = 'https://osd.kea.tools/api/v1/databases/AGENTE_FICHA/records?limit=100';
-export const KEA_AGENTE_FICHA_TOKEN = 'eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJhdWQiOiIzIiwianRpIjoiMDM4ZjU3ZDNlMDQ0MDdmY2Q5MDdmYWQyNTRhZDRlMDJkOWVhZWZiZTVmZmNiZDZiZWJiOGE2MTYxZWFiYzYxZTYyYTQ2N2RlMmMwMjk5ZTgiLCJpYXQiOjE3OTYyMzE4OTQuMDA1MDk3LCJuYmYiOjE3OTYyMzE4OTQuMDA1MTAxLCJleHAiOjE4Mjc3Njc4OTMuOTk2ODMxLCJzdWIiOiI0Iiwic2NvcGVzIjpbImtlYS5kYXRhYmFzZSJdfQ.eoE2DRII-RHG2Kk_jiq_iOCmxjVPTrqm-_6Kh6pb_C6Fv-vRvsu6jnQDnbUjFPgGGBpxYJXGlP-OPo5k4dHg4G2x2mtfGddnpwQQ-n2nzujTMz8Ya0NFsZkuulh_Jn8DOzqsjp41qs_FI-a9Ny7nnGGQyxw4sNG0PbRWsVv68rcylznyn5o_znNf3h0dwF4MNBqOodZ1DX_-CGl2o2h6MA5xts4BZUYi2uuxC8fP3Ns8BIBfCK1WuqeBwrmESsQyJg7FKWkloQDpIKFeBI3v_xv7XoOfNwe0iRH3mSoOfekvTUokax6nbd2yv3p26cpLG6zhq5kitKXsTnsQjuunujp-Vz-G6JxbAiwtTZ4qAk7twTKgXYXD1Fj2WAeOhd06tivEGM4L1DSlOepc68i9XM3wTI_YQ4R1rzik9y23RXdk_jtRYGJJSe4pbKGVlydDq9zqa5P8Va7mlXomH_ydITWH0m9jGJ-SyMEAw0thc3Wsa5iqqDOG71ww4-27__SdTgY8UQL-w12cTiTO-M2skGn_rLEjvmYuKzPZJok7maiQUG_pUpM4YSqQOP4CuTM5SA8oWsFbp3WA_TspEIL-KgPB2MRDAxN3lJhTFtFErPVRIcKenSl-015gtJ31Flb8JWdi3FXoHjakxLR3goUTLne2ax0FYAjF_d-3BYE66W0';
-export const KEA_AGENTE_FICHA_REFRESH_TOKEN = 'def502007df4b45144aaeeda3a9c9112000d403bd8be525eab3e40dfd4bde6cd596da95e9c1056006fc795face279ad2f30b0886b2ec217045e75775fce3c4c6e5a5ec71b1ef3408ef06ce5fd6fa968ce741935c11ec81320668a0d6227e140ed8ae857f3d19da26d2f3511d92a755b4ab3c82c6b833d9387b55eb5306e132dbe1ebe0558a9a763ee191cacb2bd39f368d68a8245fa5d4beb38aa7ebebc9d09cc663c2b912d7cba5c71cb02911f750d3f59f58424a6058b0486a56f74a59209537fcd43832df66b8bad1db866f934ee17becf5327892896de4345ed65310326fc65e026e28cd72f48ef11876583784f34e18409616f668017dcafcd75449a7121d7168d1697cfb1819f725d41c9c4e50415dabf03a232763f1a48faa525305e8e1968a9630c8747237cbb7d8ba01ab9035e7516018bc45a7673ddbfdffdffb71760618af942416443815abe8f40db74459ac064b249a5398306e3510c84babe3faeb6874ab704c193da5027bb9c1800929fa';
-
-export const KEA_PERFILES_URL = 'https://osd.kea.tools/api/v1/databases/PERFIL/records?limit=100';
-export const KEA_PERFILES_TOKEN = 'eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJhdWQiOiIzIiwianRpIjoiMDFiNWZhODRkMjhjMjg1NWMyZjA0ODdiYmYyNTU4ZmY1NDhlM2E3NmQ0NWQ3Yjg1ZjFmNjMyZGQxMDhiYmQ2MjIzNjJlY2YwYWRlMjIzMWMiLCJpYXQiOjE3OTYxMzk0MjQuMjY2NDI2LCJuYmYiOjE3OTYxMzk0MjQuMjY2NDMsImV4cCI6MTgyNzY3NTQyNC4yNTg3NDksInN1YiI6IjQiLCJzY29wZXMiOlsia2VhLmRhdGFiYXNlIl19.WyXiGemxgXNwp1qLIOUIEwYlm7vuLPje3Rnh5ObY0HTmOq4nBk5ZNTuEuQaNlOtq2GB56W6vxiT3w6oIzIXIyX_u2uNAhoC1GFyCPe5OFPeSru9wWkls_Kn2yd-2V31U6THr_4sCnIn2hgGhLQlCx5Mu0GvsluqUNcf7ZHjJcQGP4YTffnnO2fQ0e4iD_5RApAhj3FN0vcV7u2D9d0fFEeTIqhz0Lw5ga9tuS1Kc5DEZrvA1zYG86Ro5ctu8AgOydaqTX1SNuIHInoke-_4eS-aYQlMbrY_sFZun7nUGkH9fwxVESAqWoaQ3yvCNlBw-LIbB8FMoRI-QA4SqGr2OR4qDw7feAEegfSI6rr9nptg__PdyvmF1M6mCoMw7CPeU6-l8kWvz4ndXU1_avj3u0Keqiuh4s8ooOJEQb5c4hLqoVJJeuE_rla7zV-GjJxQ4fDvk_fGWhtFsmBgvtdnvbrL0ogGFiH4BpEgnVh_WmMXRf21asjBb7wxxFs9KLtmbcu572NOpmg3IUfYEPweVRlVJDDWYMLmmJXlKoB1jaJXmn8Yog4bPZTd_FEd1QTp2Wv7kVhQ6oufwKXWIc2PfCX9bHkuyV9KavAfDjfqxdjZpTfcpn5QTsd5BOjljR235NQQoURq8hFwLfQMY_sgO0w80gK8zckLzMY6ePgiz80A';
-
-export const KEA_LISTA_PRECIOS_URL = 'https://osd.kea.tools/api/v1/databases/LISTA_PRECIOS/records?limit=100';
-export const KEA_LISTA_PRECIOS_TOKEN = 'eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJhdWQiOiIzIiwianRpIjoiMmQ5M2U5N2Q3MDQ3ODdiNTY2M2ZjMTE4ZjJhZDNlZTVhNWQzZDYzMzQzYjZhODczZTY4NzI5YzY5YjJmMGU2NTdmYjA3Zjg0NmZiMWY3NTUiLCJpYXQiOjE3OTYxNTM2MTAuMjk4NjU3LCJuYmYiOjE3OTYxNTM2MTAuMjk4NjYsImV4cCI6MTgyNzY4OTYxMC4yOTA3NDQsInN1YiI6IjQiLCJzY29wZXMiOlsia2VhLmRhdGFiYXNlIl19.IkeLlkacrHLDeXLuNw2SIs2QIWVlu-cHfpsa_9bGSaBVyDTHSfHhWagyBC7SI4yiVpqfBNC6JVjZ53Eka0Z2C8qsDVI2nWY3WVVeniN0g2h4N56sMMPdBkOzOd_3nhAFVVhTCCoyCCK4JEAoO8aMP76OhIthT6CXqwLbbvKCe0RxnKanyg4H6VAPWwmy0ruGwDybZg1nvipPchmdGaqLrp3_m_kZ3PlGhRobrY0g4PvD8R3Xy8FZqA50nDFwrGNl8C7sqDbMMFCWytLqQsvXoYtQKYfwV_oYtpFjl3CknBbZ75KDkdkGvh1zpIOmfXDu72DlvxuxgpPZBOEpkL0ih4mfNeiLwLd8CKeekWtq0cvX61nZ3df1qZHALXCZCh7nxlQAFhsiO747KW14nQhrqANCs0R4TED8y1pY-XTldAhTUMkOOKDCKtM0pZV6uWt4KZS3YG75YgeeQ_ofdtmti8RNM743CCg4fgT_BRsjM9X6pHRCkwOCMfRLDUI1CtN_d1QQHflYsqcC8jrYrgvVHjkPCmea-Uqw3L22GqPNK3w6oTIKM6C3WE6qjuI1YF2mQI5xmrz2FmNofFRK3AfKX9qvqGcFg8xaKNqPQ2JS_GgbOp1oi2PXkcONMcXq5GiQVZhDKWhFyxjC3jjLUIbgFMOSXZh8r1mnBY7VL38VRis';
-
-const resolveListaPrecioForProfile = (profileRecord, priceRecords = []) => {
-  if (!profileRecord || !Array.isArray(priceRecords) || priceRecords.length === 0) return null;
-  const rawIdPerfil = String(profileRecord.ID_PERFIL || profileRecord.id_perfil || '').trim().toUpperCase();
-  const nombrePlataforma = norm(profileRecord.NOMBRE_PLATAFORMA || profileRecord.NOMBRE_PLATAFORMA_PROPUESTO || '');
-  const nombreBase = norm(profileRecord.NOMBRE || profileRecord.NOMBRE_CESAR || '');
-  const todayIso = new Date().toISOString().split('T')[0];
-
-  const candidates = priceRecords.filter((pr) => {
-    if (!pr || typeof pr !== 'object') return false;
-    if (String(pr.ESTADO || 'activo').toLowerCase().trim() === 'inactivo') return false;
-    const vigenteDesde = pr.VIGENTE_DESDE ? String(pr.VIGENTE_DESDE).split('T')[0] : '';
-    const vigenteHasta = pr.VIGENTE_HASTA ? String(pr.VIGENTE_HASTA).split('T')[0] : '';
-    if (vigenteDesde && vigenteDesde > todayIso) return false;
-    if (vigenteHasta && vigenteHasta < todayIso) return false;
-
-    const prId = String(pr.ID_PERFIL || '').trim().toUpperCase();
-    const prNombre = norm(pr.NOMBRE_PERFIL || '');
-    return (rawIdPerfil && prId && prId === rawIdPerfil) ||
-      (nombrePlataforma && prNombre && prNombre === nombrePlataforma) ||
-      (nombreBase && prNombre && prNombre === nombreBase);
-  });
-
-  if (candidates.length === 0) return null;
-  candidates.sort((a, b) => {
-    const aPrice = parseInt(String(a.PRECIO_IVA_INCLUIDO ?? '').replace(/[^0-9]/g, ''), 10) || 0;
-    const bPrice = parseInt(String(b.PRECIO_IVA_INCLUIDO ?? '').replace(/[^0-9]/g, ''), 10) || 0;
-    if ((bPrice > 0) !== (aPrice > 0)) return bPrice > 0 ? 1 : -1;
-    const aActive = String(a.ESTADO || '').toLowerCase().trim() === 'activo';
-    const bActive = String(b.ESTADO || '').toLowerCase().trim() === 'activo';
-    if (bActive !== aActive) return bActive ? 1 : -1;
-    const aGen = !a.SEGMENTO_CLIENTE || String(a.SEGMENTO_CLIENTE).toLowerCase().trim() === 'general';
-    const bGen = !b.SEGMENTO_CLIENTE || String(b.SEGMENTO_CLIENTE).toLowerCase().trim() === 'general';
-    if (bGen !== aGen) return bGen ? 1 : -1;
-    return String(b.VIGENTE_DESDE || '').localeCompare(String(a.VIGENTE_DESDE || ''));
-  });
-  return candidates[0];
-};
-
-
-let cachedAgentsMemory = null;
-let lastAgentsFetchTimestamp = 0;
-let cachedProfilesMemory = null;
-let lastProfilesFetchTimestamp = 0;
-let agenteFichaCooldownUntil = 0;
-let keaRateLimitUntil = 0;
-let inflightAgentsPromise = null;
-
 /**
  * Clasificación etaria clínica del paciente (Pediátrico / Adulto / Geriátrico)
  */
@@ -783,140 +726,17 @@ export const qpcrApi = {
       } catch (_) {}
     }
 
-    let list = null;
-    const now = Date.now();
-    const forceRefresh = params.refresh === 'true' || params.refresh === true;
-    if ((!forceRefresh && cachedProfilesMemory && now - lastProfilesFetchTimestamp < 15000) || now < keaRateLimitUntil) {
-      list = cachedProfilesMemory ? [...cachedProfilesMemory] : null;
-    } else {
-      try {
-        const [res, priceRes] = await Promise.all([
-          fetch(KEA_PERFILES_URL, {
-            headers: {
-              'Authorization': `Bearer ${KEA_PERFILES_TOKEN}`,
-              'Accept': 'application/json',
-            },
-          }),
-          fetch(KEA_LISTA_PRECIOS_URL, {
-            headers: {
-              'Authorization': `Bearer ${KEA_LISTA_PRECIOS_TOKEN}`,
-              'Accept': 'application/json',
-            },
-          }).catch(() => null),
-        ]);
-
-        if (res.status === 429 || priceRes?.status === 429) {
-          keaRateLimitUntil = Date.now() + 60 * 1000;
-        }
-
-        let priceRecords = [];
-        if (priceRes && priceRes.ok) {
-          const priceJson = await priceRes.json();
-          priceRecords = Array.isArray(priceJson) ? priceJson : (priceJson.data || priceJson.records || []);
-        }
-
-        if (res.ok) {
-          const json = await res.json();
-          const records = Array.isArray(json) ? json : (json.data || json.records || []);
-          if (Array.isArray(records) && records.length > 0) {
-            const hasPlatform = records.some(
-              (r) => String(r.UBICACION || '').toLowerCase().trim() === 'plataforma' ||
-                     String(r.ID_PERFIL || '').toUpperCase().startsWith('PPL-')
-            );
-            const activeRecords = records.filter((r) => {
-              const isActive = String(r.ESTADO || 'activo').toLowerCase().trim() !== 'inactivo';
-              if (!isActive) return false;
-              if (!hasPlatform) return true;
-              return String(r.UBICACION || '').toLowerCase().trim() === 'plataforma' ||
-                     String(r.ID_PERFIL || '').toUpperCase().startsWith('PPL-');
-            });
-
-            list = activeRecords.map((rec) => {
-              const rawIdPerfil = String(rec.ID_PERFIL || rec.id_perfil || '').trim();
-              const nombreCesar = String(rec.NOMBRE || rec.NOMBRE_CESAR || '').trim();
-              const nombrePropuesto = String(rec.NOMBRE_PLATAFORMA || rec.NOMBRE_PLATAFORMA_PROPUESTO || nombreCesar || '').trim();
-              const numMatch = rawIdPerfil.match(/(\d+)/);
-              const targetCode = numMatch ? `P${parseInt(numMatch[1], 10)}` : '';
-              const canonical = LOCAL_PROFILES.find(
-                (p) =>
-                  (targetCode && p.code && p.code.toUpperCase() === targetCode.toUpperCase()) ||
-                  (nombrePropuesto && norm(p.title) === norm(nombrePropuesto)) ||
-                  (nombreCesar && norm(p.title) === norm(nombreCesar))
-              );
-              const matchedPriceRec = resolveListaPrecioForProfile(rec, priceRecords);
-              const rawListaPriceStr = String(matchedPriceRec?.PRECIO_IVA_INCLUIDO ?? '').replace(/[^0-9]/g, '');
-              const parsedListaPrice = rawListaPriceStr ? parseInt(rawListaPriceStr, 10) : NaN;
-              const hasListaPrice = !isNaN(parsedListaPrice) && parsedListaPrice >= 0;
-              const rawPerfilPriceStr = String(rec.PRECIO_IVA_INCLUIDO_2026 ?? '').replace(/[^0-9]/g, '');
-              const parsedPerfilPrice = rawPerfilPriceStr ? parseInt(rawPerfilPriceStr, 10) : NaN;
-              const effectivePrice = hasListaPrice
-                ? parsedListaPrice
-                : (!isNaN(parsedPerfilPrice) && parsedPerfilPrice > 0)
-                ? parsedPerfilPrice
-                : (canonical?.basePrice ?? canonical?.price ?? 0);
-              const baseObj = canonical || {
-                id: nombrePropuesto ? nombrePropuesto.toLowerCase().replace(/[^a-z0-9]+/g, '-') : `p-${rec.id}`,
-                code: targetCode || `P${rec.id || 'X'}`,
-                syndromes: ['Hemotrópico/Sistémico'],
-                agents: [],
-                samples: [{ name: rec.MATRIZ_MUESTRA || 'Muestra biológica', desc: 'Recipiente estéril' }],
-              };
-              const resolvedAgents = (baseObj.agentIds && baseObj.agentIds.length > 0)
-                ? baseObj.agentIds.map((id) => {
-                    const ag = LOCAL_AGENTS.find((a) => a.id === id);
-                    return ag ? ag.name : id;
-                  })
-                : (baseObj.agents || []);
-
-              return {
-                ...baseObj,
-                ...(matchedPriceRec ? {
-                  idPrecio: matchedPriceRec.ID_PRECIO || null,
-                  precioListaEstado: matchedPriceRec.ESTADO || '',
-                  segmentoCliente: matchedPriceRec.SEGMENTO_CLIENTE || 'general',
-                  precioFuente: hasListaPrice ? 'LISTA_PRECIOS' : 'CATALOGO_BASE',
-                } : {}),
-                keaRecordId: rec.id || null,
-                idPerfil: rawIdPerfil || baseObj.code,
-                title: nombrePropuesto || baseObj.title,
-                name: nombrePropuesto || baseObj.title,
-                nombreCesar: nombreCesar || baseObj.nombreCesar || baseObj.title,
-                nombrePlataformaPropuesto: nombrePropuesto || baseObj.nombrePlataformaPropuesto || baseObj.code,
-                species: (rec.ESPECIE && rec.ESPECIE !== 'Por definir') ? rec.ESPECIE : (baseObj.species || 'Felinos y Caninos'),
-                ecoEpidemiology: rec.ECO_EPIDEMIOLOGIA || baseObj.ecoEpidemiology || '',
-                labFindings: rec.HALLAZGOS_LABORATORIO || baseObj.labFindings || '',
-                matrix: rec.MATRIZ_MUESTRA || baseObj.matrix || '',
-                sampleSummary: rec.MATRIZ_MUESTRA || baseObj.sampleSummary || '',
-                cultivoAsociado: rec.CULTIVO_ASOCIADO || baseObj.cultivoAsociado || '',
-                basePrice: effectivePrice,
-                price: effectivePrice,
-                priceFormatted: (hasListaPrice || effectivePrice > 0) ? `$${effectivePrice.toLocaleString('es-CO')}` : (baseObj.priceFormatted || 'Por cotizar'),
-                agents: resolvedAgents,
-                estado: rec.ESTADO || 'activo',
-                ubicacion: rec.UBICACION || 'plataforma',
-              };
-            });
-            cachedProfilesMemory = list;
-            lastProfilesFetchTimestamp = now;
-          }
-        }
-      } catch (err) {
-        console.warn('[qpcrApi] No se pudo consultar PERFIL / LISTA_PRECIOS directamente, usando catálogo local:', err.message);
-      }
-    }
-
-    if (!list) {
-      list = LOCAL_PROFILES.map((p) => ({
-        ...p,
-        price: p.basePrice || p.price,
-        agents: (p.agentIds && p.agentIds.length > 0)
-          ? p.agentIds.map((id) => {
-              const ag = LOCAL_AGENTS.find((a) => a.id === id);
-              return ag ? ag.name : id;
-            })
-          : (p.agents || []),
-      }));
-    }
+    // Sin backend se usa el catálogo local de perfiles (no se consulta la base de datos directamente)
+    let list = LOCAL_PROFILES.map((p) => ({
+      ...p,
+      price: p.basePrice || p.price,
+      agents: (p.agentIds && p.agentIds.length > 0)
+        ? p.agentIds.map((id) => {
+            const ag = LOCAL_AGENTS.find((a) => a.id === id);
+            return ag ? ag.name : id;
+          })
+        : (p.agents || []),
+    }));
 
     if (params.species && params.species !== 'all') {
       const sp = norm(params.species);
@@ -1388,8 +1208,7 @@ export const qpcrApi = {
   },
 
   /**
-   * Obtiene la base de datos de agentes infecciosos oficiales sincronizados desde Kea Tools
-   * Prioriza la base de datos AGENTE_FICHA
+   * Obtiene la base de datos de agentes infecciosos oficiales (a través del backend)
    */
   async getAgents(params = {}) {
     if (API_BASE_URL) {
@@ -1401,81 +1220,8 @@ export const qpcrApi = {
       } catch (_) {}
     }
 
-    const now = Date.now();
-    if (cachedAgentsMemory && (now - lastAgentsFetchTimestamp < 5 * 60 * 1000)) {
-      return cachedAgentsMemory;
-    }
-
-    if (inflightAgentsPromise) {
-      return inflightAgentsPromise;
-    }
-
-    inflightAgentsPromise = (async () => {
-      try {
-        // 1. Intentar consultar AGENTE_FICHA directamente (si no está en enfriamiento por 401/429)
-        if (Date.now() >= agenteFichaCooldownUntil && Date.now() >= keaRateLimitUntil) {
-          try {
-            const resFicha = await fetch(KEA_AGENTE_FICHA_URL, {
-              headers: {
-                'Authorization': `Bearer ${KEA_AGENTE_FICHA_TOKEN}`,
-                'Accept': 'application/json',
-              },
-            });
-            if (resFicha.ok) {
-              const d = await resFicha.json();
-              const records = Array.isArray(d) ? d : (d.data || d.records || []);
-              if (Array.isArray(records) && records.length > 0) {
-                const mapped = records.map((rec) => {
-                  const rawId = String(rec.ID_AGENTE || rec.id_agente || rec.CODIGO || rec.id || '').trim();
-                  const aplId = rawId.startsWith('APL-') || rawId.includes('-') ? rawId : `APL-${String(rec.id || 1).padStart(3, '0')}`;
-                  const localMatch = LOCAL_AGENTS.find((a) => a.id === aplId || a.idAgente === aplId) || {};
-                  const nombre = String(rec.NOMBRE || rec.AGENTE || rec.PATOGENO || localMatch.name || '').trim();
-                  const tipoMuestra = String(rec.TIPO_MUESTRA || rec.MATRIZ || localMatch.sampleType || 'Sangre EDTA').trim();
-                  const grupo = String(rec.GRUPO || rec.FAMILIA || localMatch.group || 'Infeccioso').trim();
-                  return {
-                    ...localMatch,
-                    id: aplId,
-                    idAgente: aplId,
-                    name: nombre,
-                    group: grupo,
-                    sampleType: tipoMuestra,
-                    tipoMuestra: tipoMuestra,
-                    matrix: tipoMuestra,
-                    diagnosticMethods: String(rec.DIAGNOSTICO || tipoMuestra).trim(),
-                    targetOrgans: String(rec.ORGANOS_BLANCO || localMatch.targetOrgans || 'Sistémico').trim(),
-                    symptomsDescription: String(rec.SIGNOS_CLINICOS || rec.SINTOMAS || localMatch.symptomsDescription || '').trim(),
-                    labDescription: String(rec.HALLAZGOS_LABORATORIO || rec.LABORATORIO || localMatch.labDescription || '').trim(),
-                    estado: String(rec.ESTADO || 'activo').toLowerCase(),
-                    source: 'Kea Tools AGENTE_FICHA',
-                  };
-                });
-                cachedAgentsMemory = mapped;
-                lastAgentsFetchTimestamp = Date.now();
-                return mapped;
-              }
-            } else if (resFicha.status === 401 || resFicha.status === 403) {
-              agenteFichaCooldownUntil = Date.now() + 10 * 60 * 1000;
-              console.warn(`[qpcrApi] AGENTE_FICHA devolvió HTTP ${resFicha.status}; usando catálogo local durante 10 min.`);
-            } else if (resFicha.status === 429) {
-              keaRateLimitUntil = Date.now() + 60 * 1000;
-            }
-          } catch (err) {
-            console.warn('[qpcrApi] No se pudo consultar AGENTE_FICHA directamente:', err.message);
-          }
-        }
-
-        // (La tabla ZZ_PLAT_AGENTE ya no existe en Kea; la relación perfil-agente la entrega el backend desde PERFIL_AGENTE)
-
-        // Cachear catálogo local para evitar ráfagas de reintentos
-        cachedAgentsMemory = LOCAL_AGENTS;
-        lastAgentsFetchTimestamp = Date.now();
-        return LOCAL_AGENTS;
-      } finally {
-        inflightAgentsPromise = null;
-      }
-    })();
-
-    return inflightAgentsPromise;
+    // Sin backend se usa el catálogo local de agentes (no se consulta la base de datos directamente)
+    return LOCAL_AGENTS;
   },
 };
 

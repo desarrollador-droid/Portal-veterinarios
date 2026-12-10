@@ -63,6 +63,73 @@ export const verifyAdminCredentials = (email, password) => {
   return emailOk && passOk;
 };
 
+/* ---------------- Verificación en dos pasos (código por SMS) ---------------- */
+
+const OTP_TTL_MS = 5 * 60 * 1000;
+const OTP_MAX_ATTEMPTS = 5;
+const OTP_RESEND_COOLDOWN_MS = 30 * 1000;
+const otpChallenges = new Map(); // challengeId -> { email, codeHash, expiresAt, attempts, sentAt }
+
+const hashCode = (challengeId, code) => crypto
+  .createHmac('sha256', getSecret())
+  .update(`${challengeId}:${code}`)
+  .digest('base64url');
+
+const purgeExpiredChallenges = () => {
+  const now = Date.now();
+  for (const [id, ch] of otpChallenges) if (ch.expiresAt < now) otpChallenges.delete(id);
+};
+
+/** Crea un reto con un código de 6 dígitos; devuelve el id del reto y el código a enviar */
+export const createOtpChallenge = (email) => {
+  purgeExpiredChallenges();
+  const challengeId = crypto.randomBytes(18).toString('base64url');
+  const code = String(crypto.randomInt(0, 1000000)).padStart(6, '0');
+  otpChallenges.set(challengeId, {
+    email: String(email).trim().toLowerCase(),
+    codeHash: hashCode(challengeId, code),
+    expiresAt: Date.now() + OTP_TTL_MS,
+    attempts: 0,
+    sentAt: Date.now(),
+  });
+  return { challengeId, code, expiresAt: Date.now() + OTP_TTL_MS };
+};
+
+/** Genera un código nuevo para un reto vigente (reenvío), respetando el tiempo de espera */
+export const refreshOtpChallenge = (challengeId) => {
+  const ch = otpChallenges.get(String(challengeId || ''));
+  if (!ch || ch.expiresAt < Date.now()) return { error: 'expired' };
+  const wait = ch.sentAt + OTP_RESEND_COOLDOWN_MS - Date.now();
+  if (wait > 0) return { error: 'cooldown', waitSeconds: Math.ceil(wait / 1000) };
+  const code = String(crypto.randomInt(0, 1000000)).padStart(6, '0');
+  ch.codeHash = hashCode(challengeId, code);
+  ch.expiresAt = Date.now() + OTP_TTL_MS;
+  ch.attempts = 0;
+  ch.sentAt = Date.now();
+  return { code, expiresAt: ch.expiresAt };
+};
+
+/** Verifica el código; devuelve { ok, email } o { ok:false, reason } */
+export const verifyOtpChallenge = (challengeId, code) => {
+  const id = String(challengeId || '');
+  const ch = otpChallenges.get(id);
+  if (!ch || ch.expiresAt < Date.now()) {
+    otpChallenges.delete(id);
+    return { ok: false, reason: 'expired' };
+  }
+  ch.attempts += 1;
+  const clean = String(code || '').replace(/\D/g, '');
+  if (clean.length === 6 && safeEqual(hashCode(id, clean), ch.codeHash)) {
+    otpChallenges.delete(id);
+    return { ok: true, email: ch.email };
+  }
+  if (ch.attempts >= OTP_MAX_ATTEMPTS) {
+    otpChallenges.delete(id);
+    return { ok: false, reason: 'too_many' };
+  }
+  return { ok: false, reason: 'invalid', remaining: OTP_MAX_ATTEMPTS - ch.attempts };
+};
+
 /**
  * Emite un token firmado (HMAC-SHA256) para la sesión de administrador
  */

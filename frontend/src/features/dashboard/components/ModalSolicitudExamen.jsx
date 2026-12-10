@@ -919,16 +919,6 @@ export default function ModalSolicitudExamen({
   // Paso 4: Filtro interactivo por síndrome clínico
   const [step4SyndromeFilter, setStep4SyndromeFilter] = useState('all');
 
-  // Estado para desplegar/recoger la explicación: "¿A qué se deben los síntomas del paciente?" (Recogido por defecto)
-  const [expandedAttributionProfiles, setExpandedAttributionProfiles] = useState({});
-
-  const handleToggleAttribution = (profileKey) => {
-    setExpandedAttributionProfiles((prev) => ({
-      ...prev,
-      [profileKey]: !prev[profileKey],
-    }));
-  };
-
   // Estado para desplegar/recoger el menú: "Argumentación clínica explicada al propietario"
   const [expandedClinicalArg, setExpandedClinicalArg] = useState({});
 
@@ -2407,7 +2397,6 @@ export default function ModalSolicitudExamen({
     setSampleCollectionDate('');
     setSampleCollectionTime('');
     setConfirmedSamples(false);
-    setExpandedAttributionProfiles({});
   };
 
   // ============================================================================
@@ -5644,8 +5633,7 @@ export default function ModalSolicitudExamen({
                       </span>
                     </h4>
                     <p className="text-xs text-slate-700 leading-relaxed">
-                      Al continuar al <strong>Paso 4 (Perfiles qPCR)</strong>, podrás desplegar la sección 
-                      <strong className="text-[#6F2BCC]"> «¿A qué se deben los síntomas del paciente?»</strong> dentro de cada perfil recomendado para ver en detalle la causa clínica de cada síntoma seleccionado según cada agente infeccioso.
+                      Al continuar al <strong>Paso 4 (Perfiles qPCR)</strong>, los perfiles recomendados se ordenarán según los síntomas seleccionados.
                     </p>
                   </div>
                 </div>
@@ -5832,93 +5820,12 @@ export default function ModalSolicitudExamen({
                         );
                       })()}
 
-                      {/* ATRIBUCIÓN CAUSAL: ¿A qué se deben estos síntomas en el paciente? (DESPLEGABLE INTERACTIVO - RECOGIDO POR DEFECTO) */}
-                      {(() => {
-                        const isAttributionExpanded = Boolean(expandedAttributionProfiles[profile.id]);
-
-                        return profile.symptomAttribution && profile.symptomAttribution.length > 0 ? (
-                          <div className="my-3 border-2 border-amber-300/80 rounded-2xl overflow-hidden shadow-xs transition-all">
-                            {/* Botón Cabecera Desplegable con Flechita */}
-                            <button
-                              type="button"
-                              onClick={() => handleToggleAttribution(profile.id)}
-                              className={`w-full p-3.5 flex items-center justify-between text-left transition-colors cursor-pointer select-none ${
-                                isAttributionExpanded
-                                  ? 'bg-amber-100/90 border-b border-amber-300'
-                                  : 'bg-gradient-to-r from-amber-50/90 via-white to-sky-50/40 hover:bg-amber-100/60'
-                              }`}
-                            >
-                              <div className="flex items-center gap-2 flex-wrap">
-                                <span className="text-base">🔬</span>
-                                <span className="text-xs font-black text-slate-900 tracking-tight">
-                                  ¿A qué se deben los síntomas del paciente?
-                                </span>
-                                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-amber-200 text-amber-950 border border-amber-300">
-                                  {profile.symptomAttribution.length} síntoma{profile.symptomAttribution.length === 1 ? '' : 's'}
-                                </span>
-                              </div>
-
-                              <div className="flex items-center gap-1.5 text-slate-600 font-bold text-xs shrink-0">
-                                <span className="text-[11px] text-slate-600 font-bold hidden sm:inline">
-                                  {isAttributionExpanded ? 'Recoger' : 'Desplegar'}
-                                </span>
-                                <span
-                                  className={`transform transition-transform duration-200 text-xs text-[#6F2BCC] font-black ${
-                                    isAttributionExpanded ? 'rotate-180' : 'rotate-0'
-                                  }`}
-                                >
-                                  ▼
-                                </span>
-                              </div>
-                            </button>
-
-                            {/* Contenido Desplegable (abierto por defecto) */}
-                            {isAttributionExpanded && (
-                              <div className="p-3.5 bg-gradient-to-br from-amber-50/60 via-white to-sky-50/30 space-y-2.5 animate-in fade-in duration-150">
-                                <div className="grid grid-cols-1 gap-2 pt-0.5">
-                                  {profile.symptomAttribution.map((attr, attrIdx) => (
-                                    <div key={attrIdx} className="bg-white rounded-xl p-3 border border-amber-200 shadow-2xs text-xs space-y-1.5">
-                                      <div className="flex items-center gap-2 font-bold text-slate-900">
-                                        <span className="w-2.5 h-2.5 rounded-full bg-amber-500 shrink-0" />
-                                        <span className="text-xs font-black text-[#6F2BCC]">{attr.symptom}</span>
-                                        <span className="text-[11px] text-slate-400 font-normal">explicado por:</span>
-                                      </div>
-                                      {attr.evidence?.length > 0 && (
-                                        <p className="pl-4 text-[10px] text-slate-500 leading-snug">
-                                          Detectado en: {attr.evidence.join(' · ')}
-                                        </p>
-                                      )}
-
-                                      <div className="space-y-1.5 pl-4">
-                                        {attr.explainingAgents.map((agItem, agIdx) => (
-                                          <div key={agIdx} className="text-[11px] text-slate-700 leading-snug">
-                                            <span className="font-bold italic text-slate-900">{agItem.agentName}: </span>
-                                            <span className="text-slate-600">{agItem.explanation}</span>
-                                          </div>
-                                        ))}
-                                      </div>
-                                    </div>
-                                  ))}
-                                </div>
-
-                                {profile.clinicalRationale && (
-                                  <div className="pt-1 flex items-center gap-1.5 text-[11px] text-emerald-800 font-medium">
-                                    <span>💡</span>
-                                    <span>{profile.clinicalRationale}</span>
-                                  </div>
-                                )}
-                              </div>
-                            )}
-                          </div>
-                        ) : (
-                          profile.clinicalRationale && (
-                            <div className="mb-2 text-[11px] text-emerald-800 bg-emerald-50/80 border border-emerald-200/80 rounded-xl px-3 py-1.5 flex items-center gap-1.5">
-                              <span>💡</span>
-                              <span>{profile.clinicalRationale}</span>
-                            </div>
-                          )
-                        );
-                      })()}
+                      {profile.clinicalRationale && (
+                        <div className="mb-2 text-[11px] text-emerald-800 bg-emerald-50/80 border border-emerald-200/80 rounded-xl px-3 py-1.5 flex items-center gap-1.5">
+                          <span>💡</span>
+                          <span>{profile.clinicalRationale}</span>
+                        </div>
+                      )}
 
                       {/* Alerta de Factor de Riesgo Epidemiológico */}
                       {profile.epidemiologicalAlert && (
@@ -6273,66 +6180,6 @@ export default function ModalSolicitudExamen({
                           ))}
                         </div>
                       </div>
-
-                      {/* Atribución causal en el resumen de orden del Paso 5 (DESPLEGABLE INTERACTIVO - RECOGIDO POR DEFECTO) */}
-                      {profile.symptomAttribution && profile.symptomAttribution.length > 0 && (() => {
-                        const isStep5AttributionOpen = Boolean(expandedAttributionProfiles[`step5-${profile.id}`]);
-
-                        return (
-                          <div className="pt-2.5 border-t border-slate-100">
-                            <button
-                              type="button"
-                              onClick={() => handleToggleAttribution(`step5-${profile.id}`)}
-                              className="w-full flex items-center justify-between text-left p-3 bg-amber-50/80 hover:bg-amber-100/80 border border-amber-200/90 rounded-2xl transition-colors cursor-pointer select-none"
-                            >
-                              <div className="flex items-center gap-2 flex-wrap text-amber-950 font-bold text-xs">
-                                <span className="text-base">🔬</span>
-                                <span className="font-extrabold">¿A qué se deben los síntomas del paciente?</span>
-                                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-amber-200 text-amber-950 border border-amber-300">
-                                  {profile.symptomAttribution.length} síntoma{profile.symptomAttribution.length === 1 ? '' : 's'}
-                                </span>
-                              </div>
-                              <div className="flex items-center gap-1.5 text-xs font-bold text-amber-950">
-                                <span className="text-[11px] text-slate-500 hidden sm:inline">
-                                  {isStep5AttributionOpen ? 'Recoger' : 'Desplegar'}
-                                </span>
-                                <span className={`transform transition-transform duration-200 text-xs text-[#6F2BCC] font-black ${isStep5AttributionOpen ? 'rotate-180' : 'rotate-0'}`}>
-                                  ▼
-                                </span>
-                              </div>
-                            </button>
-
-                            {isStep5AttributionOpen && (
-                              <div className="mt-2.5 p-3.5 bg-gradient-to-br from-amber-50/60 via-white to-sky-50/30 border border-amber-200/70 rounded-2xl space-y-2.5 text-xs animate-in fade-in duration-150">
-                                <div className="grid grid-cols-1 gap-2">
-                                  {profile.symptomAttribution.map((attr, aIdx) => (
-                                    <div key={aIdx} className="bg-white rounded-xl p-3 border border-amber-200 shadow-2xs space-y-1.5">
-                                      <div className="flex items-center gap-2 font-bold text-slate-900">
-                                        <span className="w-2.5 h-2.5 rounded-full bg-amber-500 shrink-0" />
-                                        <span className="text-xs font-black text-[#6F2BCC]">{attr.symptom}</span>
-                                        <span className="text-[11px] text-slate-400 font-normal">explicado por:</span>
-                                      </div>
-                                      {attr.evidence?.length > 0 && (
-                                        <p className="pl-4 text-[10px] text-slate-500 leading-snug">
-                                          Detectado en: {attr.evidence.join(' · ')}
-                                        </p>
-                                      )}
-                                      <div className="space-y-1.5 pl-4">
-                                        {attr.explainingAgents.map((agItem, agIdx) => (
-                                          <div key={agIdx} className="text-[11px] text-slate-700 leading-snug">
-                                            <span className="font-bold italic text-slate-900">{agItem.agentName}: </span>
-                                            <span className="text-slate-600">{agItem.explanation}</span>
-                                          </div>
-                                        ))}
-                                      </div>
-                                    </div>
-                                  ))}
-                                </div>
-                              </div>
-                            )}
-                          </div>
-                        );
-                      })()}
 
                       {/* REQUERIMIENTO DEL USUARIO: Menú desplegable "Argumentación clínica" */}
                       {(() => {

@@ -7,8 +7,6 @@
  * 2. 'independiente': Médico Independiente con tarjeta profesional, consultorio o domiciliario.
  */
 
-import clinicsCache from './clinics_cache.json' with { type: 'json' };
-
 export const AVAILABLE_PERMISSIONS = [
   { id: 'crearPacientes', label: 'Crear Pacientes', desc: 'Registrar y admitir nuevos pacientes en el sistema' },
   { id: 'solicitarExamenes', label: 'Solicitar Exámenes', desc: 'Solicitar pruebas qPCR y del catálogo clínico' },
@@ -708,6 +706,6 @@ const FALLBACK_DEMO_CLINICS = [
   },
 ];
 
-export const INITIAL_CLINICS = Array.isArray(clinicsCache) && clinicsCache.length > 0
-  ? clinicsCache
-  : FALLBACK_DEMO_CLINICS;
+// Las veterinarias reales se consultan siempre al backend (GET /api/clinics);
+// estos datos de demostración solo se usan si aún no hay nada guardado localmente.
+export const INITIAL_CLINICS = FALLBACK_DEMO_CLINICS;

@@ -2,6 +2,10 @@ import React, { useState, useEffect } from 'react';
 import { clinicApi, vetBelongsToClinic, AVAILABLE_PERMISSIONS, ROLE_PRESETS } from '../services/clinicApi.js';
 import { showAestheticConfirm, showAestheticAlert } from './ModalEstetico.jsx';
 
+/** Asociado que se registró por su cuenta y todavía no tiene permisos asignados */
+// Solo los asociados recién registrados (marca [PENDIENTE]); los antiguos nunca quedan pendientes
+const isVetPending = (v) => v?.accesoPendiente === true;
+
 export default function VistaPermisosEquipo({ onNotify }) {
   const [clinics, setClinics] = useState([]);
   const [activeClinic, setActiveClinic] = useState(null);
@@ -83,9 +87,13 @@ export default function VistaPermisosEquipo({ onNotify }) {
 
   // --- ACCIONES DE PERMISOS ---
   const handleOpenPermissionsModal = (vet) => {
+    const pending = isVetPending(vet);
+    const hasPerms = vet.permisos && Object.values(vet.permisos).some(Boolean);
     setModalPermissionsVet({
       ...vet,
-      permisos: { ...(vet.permisos || ROLE_PRESETS[vet.rol]?.permisos || {}) },
+      // Para un asociado pendiente se propone la plantilla de su rol como punto de partida
+      permisos: { ...((pending || !hasPerms) ? (ROLE_PRESETS[vet.rol]?.permisos || {}) : vet.permisos) },
+      aprobar: pending,
     });
   };
 
@@ -118,10 +126,17 @@ export default function VistaPermisosEquipo({ onNotify }) {
         {
           permisos: modalPermissionsVet.permisos,
           rol: modalPermissionsVet.rol,
+          aprobar: Boolean(modalPermissionsVet.aprobar),
         }
       );
       setActiveClinic(res.clinic);
-      notify(`Permisos actualizados para ${modalPermissionsVet.nombre}`);
+      if (modalPermissionsVet.aprobar) {
+        notify(res.keaSync && !res.keaSync.ok
+          ? `Acceso habilitado para ${modalPermissionsVet.nombre}, pero no se pudo actualizar en la base central; si vuelve a aparecer pendiente, repite la aprobación.`
+          : `Acceso habilitado para ${modalPermissionsVet.nombre}. Ya puede usar el portal con los permisos asignados.`);
+      } else {
+        notify(`Permisos actualizados para ${modalPermissionsVet.nombre}`);
+      }
       setModalPermissionsVet(null);
     } catch (err) {
       showAestheticAlert({ title: 'Error al Guardar Permisos', message: err.message || 'Error al guardar permisos', type: 'danger' });
@@ -342,7 +357,7 @@ export default function VistaPermisosEquipo({ onNotify }) {
     }
     // Status
     if (statusFilter !== 'all') {
-      if (statusFilter === 'pendiente_aprobacion' && v.estado !== 'pendiente_aprobacion') return false;
+      if (statusFilter === 'pendiente_aprobacion' && !isVetPending(v)) return false;
       if (statusFilter === 'bloqueado' && !v.bloqueadoPorAdmin && v.estado !== 'bloqueado') return false;
       if (statusFilter === 'activo' && (v.bloqueadoPorAdmin || v.estado !== 'activo')) return false;
       if (statusFilter === 'inactivo' && (v.bloqueadoPorAdmin || v.estado !== 'inactivo')) return false;
@@ -356,8 +371,8 @@ export default function VistaPermisosEquipo({ onNotify }) {
 
   // Métricas
   const totalVets = rawVets.length;
-  const activeVets = rawVets.filter((v) => v.estado === 'activo' && !v.bloqueadoPorAdmin).length;
-  const pendingVets = rawVets.filter((v) => v.estado === 'pendiente_aprobacion').length;
+  const activeVets = rawVets.filter((v) => v.estado === 'activo' && !v.bloqueadoPorAdmin && !isVetPending(v)).length;
+  const pendingVets = rawVets.filter(isVetPending).length;
   const rotativeVets = rawVets.filter((v) => v.tipoAsignacion === 'rotativa' || v.tipoAsignacion === 'todas_las_sedes').length;
   const blockedVets = rawVets.filter((v) => v.bloqueadoPorAdmin || v.estado === 'bloqueado').length;
 
@@ -632,9 +647,9 @@ export default function VistaPermisosEquipo({ onNotify }) {
                           <span className="px-2.5 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-black flex items-center gap-1 animate-pulse">
                             🔒 ACCESO BLOQUEADO POR ADMIN
                           </span>
-                        ) : vet.estado === 'pendiente_aprobacion' ? (
+                        ) : isVetPending(vet) ? (
                           <span className="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300 text-[10px] font-black flex items-center gap-1 border border-amber-300 dark:border-amber-700 animate-pulse">
-                            🟡 PENDIENTE DE APROBACIÓN
+                            🟡 PENDIENTE: SIN PERMISOS ASIGNADOS
                           </span>
                         ) : vet.estado === 'activo' ? (
                           <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300 text-[10px] font-bold">
@@ -817,20 +832,12 @@ export default function VistaPermisosEquipo({ onNotify }) {
                         )}
 
                         {/* Acción para Veterinario Pendiente de Aprobación */}
-                        {vet.estado === 'pendiente_aprobacion' ? (
+                        {isVetPending(vet) ? (
                           <button
-                            onClick={async () => {
-                              try {
-                                await clinicApi.updateVeterinarian(activeClinicId, vet.id, { estado: 'activo' });
-                                notify(`¡Cuenta del Dr(a). ${vet.nombre} aprobada y activada con éxito!`);
-                                loadData();
-                              } catch (err) {
-                                showAestheticAlert({ title: 'Error Aprobando Médico', message: err.message || 'Error al aprobar', type: 'danger' });
-                              }
-                            }}
+                            onClick={() => handleOpenPermissionsModal(vet)}
                             className="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition-colors shadow-sm flex items-center gap-1.5 cursor-pointer animate-pulse"
                           >
-                            <span>✅</span> Aprobar & Activar Cuenta
+                            <span>✅</span> Asignar permisos y dar acceso
                           </button>
                         ) : (
                           /* Alternador Activo / Inactivo */
@@ -871,11 +878,16 @@ export default function VistaPermisosEquipo({ onNotify }) {
                   Matriz de Permisos Médicos
                 </span>
                 <h3 className="text-xl font-black text-slate-900 dark:text-white mt-1">
-                  Permisos de {modalPermissionsVet.nombre}
+                  {modalPermissionsVet.aprobar ? 'Dar acceso a' : 'Permisos de'} {modalPermissionsVet.nombre}
                 </h3>
                 <p className="text-xs text-slate-500 mt-0.5">
                   TP: {modalPermissionsVet.tarjetaProfesional} · Especialidad: {modalPermissionsVet.especialidad}
                 </p>
+                {modalPermissionsVet.aprobar && (
+                  <p className="mt-2 text-xs text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 rounded-lg px-2.5 py-1.5">
+                    Se registró como asociado y hoy solo ve un mensaje de bienvenida. Al guardar, podrá usar los módulos que marques aquí.
+                  </p>
+                )}
               </div>
               <button
                 onClick={() => setModalPermissionsVet(null)}
@@ -965,7 +977,7 @@ export default function VistaPermisosEquipo({ onNotify }) {
                 onClick={handleSavePermissions}
                 className="px-5 py-2.5 rounded-xl bg-[#6F2BCC] hover:bg-[#5b20a8] text-white font-black text-xs shadow-md shadow-[#6F2BCC]/30 cursor-pointer"
               >
-                Guardar y Aplicar Permisos
+                {modalPermissionsVet.aprobar ? 'Guardar permisos y dar acceso' : 'Guardar y Aplicar Permisos'}
               </button>
             </div>
           </div>

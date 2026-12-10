@@ -6,7 +6,11 @@ import {
   clearFailedAttempts,
   verifyAdminCredentials,
   issueAdminToken,
+  createOtpChallenge,
+  refreshOtpChallenge,
+  verifyOtpChallenge,
 } from '../middlewares/adminAuth.js';
+import { adminOtpService } from '../services/adminOtpService.js';
 
 const handle = (fn, status = 500) => async (req, res) => {
   try {
@@ -24,7 +28,7 @@ const handle = (fn, status = 500) => async (req, res) => {
 };
 
 export const adminController = {
-  login(req, res) {
+  async login(req, res) {
     const ip = req.ip || req.socket?.remoteAddress || 'unknown';
     if (!isAdminConfigured()) {
       return res.status(503).json({
@@ -44,8 +48,61 @@ export const adminController = {
       return res.status(401).json({ success: false, message: 'Credenciales de administrador inválidas.' });
     }
     clearFailedAttempts(ip);
+
+    // Paso 2: código por SMS y por correo al administrador
+    if (adminOtpService.isEnabled()) {
+      const { challengeId, code, expiresAt } = createOtpChallenge(email);
+      try {
+        const channels = await adminOtpService.deliver(code);
+        return res.json({ success: true, data: { requires2fa: true, challengeId, channels, expiresAt } });
+      } catch (err) {
+        return res.status(502).json({ success: false, message: err.message });
+      }
+    }
+
     const { token, expiresAt } = issueAdminToken(email);
     return res.json({ success: true, data: { token, expiresAt, email: String(email).trim().toLowerCase() } });
+  },
+
+  verifyLoginCode(req, res) {
+    const ip = req.ip || req.socket?.remoteAddress || 'unknown';
+    if (isIpLocked(ip)) {
+      return res.status(429).json({
+        success: false,
+        message: 'Demasiados intentos fallidos. Espera 15 minutos antes de intentar de nuevo.',
+      });
+    }
+    const { challengeId, code } = req.body || {};
+    const result = verifyOtpChallenge(challengeId, code);
+    if (!result.ok) {
+      registerFailedAttempt(ip);
+      const message = result.reason === 'expired'
+        ? 'El código venció. Inicia sesión de nuevo para recibir otro.'
+        : result.reason === 'too_many'
+          ? 'Demasiados códigos incorrectos. Inicia sesión de nuevo.'
+          : `Código incorrecto. Te quedan ${result.remaining} intento${result.remaining === 1 ? '' : 's'}.`;
+      return res.status(401).json({ success: false, message, reason: result.reason });
+    }
+    clearFailedAttempts(ip);
+    const { token, expiresAt } = issueAdminToken(result.email);
+    return res.json({ success: true, data: { token, expiresAt, email: result.email } });
+  },
+
+  async resendLoginCode(req, res) {
+    const { challengeId } = req.body || {};
+    const result = refreshOtpChallenge(challengeId);
+    if (result.error === 'expired') {
+      return res.status(401).json({ success: false, message: 'La verificación venció. Inicia sesión de nuevo.', reason: 'expired' });
+    }
+    if (result.error === 'cooldown') {
+      return res.status(429).json({ success: false, message: `Espera ${result.waitSeconds} s para pedir otro código.` });
+    }
+    try {
+      const channels = await adminOtpService.deliver(result.code);
+      return res.json({ success: true, data: { expiresAt: result.expiresAt, channels } });
+    } catch (err) {
+      return res.status(502).json({ success: false, message: err.message });
+    }
   },
 
   me: handle(async (req) => ({ email: req.admin.sub, role: 'admin', exp: req.admin.exp })),
@@ -55,6 +112,8 @@ export const adminController = {
   overview: handle(async () => adminService.getOverview()),
 
   analytics: handle(async (req) => adminService.getSolicitudesAnalytics(req.query)),
+
+  getResultados: handle(async (req) => adminService.getResultados(req.query)),
 
   getClinics: handle(async (req) => adminService.getClinics(req.query)),
 

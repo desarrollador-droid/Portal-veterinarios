@@ -88,7 +88,7 @@ function buildOrderStepsFromStatus(existingSteps, currentStep, solRec, isCancell
     if (idx === 0) {
       stepDate = st.date && st.date !== 'Pendiente' ? st.date : createdDate;
     } else if (idx === 1 && completed) {
-      stepDate = receivedDate || (st.date && st.date !== 'Pendiente' ? st.date : 'Confirmado en Kea');
+      stepDate = receivedDate || (st.date && st.date !== 'Pendiente' ? st.date : 'Confirmado');
     } else if (completed) {
       stepDate = st.date && st.date !== 'Pendiente' ? st.date : 'Completado';
     } else {
