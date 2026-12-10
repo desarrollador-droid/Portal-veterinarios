@@ -112,15 +112,12 @@ const resolveListaPrecioForProfile = (profileRecord, priceRecords = []) => {
   return candidates[0];
 };
 
-export const KEA_AGENTES_URL = 'https://osd.kea.tools/api/v1/databases/ZZ_PLAT_AGENTE/records?limit=100';
-export const KEA_AGENTES_TOKEN = 'eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJhdWQiOiIzIiwianRpIjoiZDk1MWI0MTI4NDY0MGJiYTlkMzgzZjRjNjdkZjZlMzFiMzJmYzc3NDFhNjE5NzRkNzBmMTY0MjgyMmEwMmYxZTdmNTI1NjY0MjE0MTRhMjMiLCJpYXQiOjE3OTU2MTk2OTAuMDY2MTM0LCJuYmYiOjE3OTU2MTk2OTAuMDY2MTM4LCJleHAiOjE4MjcxNTU2OTAuMDU5NTQ3LCJzdWIiOiI0Iiwic2NvcGVzIjpbImtlYS5kYXRhYmFzZSJdfQ.gC9i_WrY47kCT9qrdy38ZrVi_WDUKipmNv9zLNKna2N0dNyed_iRzMi23vIacyo8nI_Dm88Bh2iBzbRde70_1OXyyeBDQWYR2VxVLv23_iQopiwVFXl-8E0_wJlLZcRCHdmzPBDyFkKSIKyUqQgDv_IZMOW6rB_zB6jgAV3q2fg9JngbCDvGWtdloF7YQlCw1S2LI2TLLRhV4ZTVXNP78fGnBFGLu0vA7bvA8-V0I2tXXylZxD4YfJWYkmT7_b_hWFFENrWIvijZnh4ZQsyDTnBTsULZgVZnbT1jpaDjV1FXRalAuFpxnTfRdQYHe-MTEahqFlfNopH7X7b09fs3zBQLOghOPPgvMqDpOc9OwYOIWzRBAVuW8KthyOkNVyaaMq7qfQjB_cSOVBKy4bI7enEIbGflzAVMgtAdTM9lOlnW6Yxzv9lgUBy_LuUdtBhP42Yxbtzo0rfwfWRgLMpQ-l9o5keY0zNsGW-hiLwy4mWc1Wi-5uEts7Q8ExowyKBizHqqRvJtA_DzNCQCkdWri4sYrwwadCcNsLFzjUckf8O-UwCtXyloYbXr7jhYAFbxazh4mM_cCtSuy6dKV2iP8BhzUj-nWnO0PuB-3J-oUaBtQ4AcQvIhMJ1q-NbjNYrc1o1NMbIPqmNCOSu9uY4I1HrMfR5t8-Ev2pbJekuZuZ8';
 
 let cachedAgentsMemory = null;
 let lastAgentsFetchTimestamp = 0;
 let cachedProfilesMemory = null;
 let lastProfilesFetchTimestamp = 0;
 let agenteFichaCooldownUntil = 0;
-let zzPlatAgenteDisabled = false;
 let keaRateLimitUntil = 0;
 let inflightAgentsPromise = null;
 
@@ -501,6 +498,7 @@ import {
   QPCR_PROFILES_MASTER as LOCAL_PROFILES,
   QPCR_GENERAL_OBSERVATION as LOCAL_OBSERVATION,
 } from '../data/qpcrKnowledgeBase.js';
+import { deriveClinicalEvidence, categoriesOf } from './clinicalEvidence.js';
 
 /**
  * Raíces semánticas clínicas y explicaciones fisiopatológicas para atribución de síntomas
@@ -589,6 +587,27 @@ export const CLINICAL_SYMPTOM_ROOTS = {
   dermatologico: {
     roots: ['derm', 'alopec', 'prurit', 'ulcer', 'costra', 'piel', 'eritem', 'nodul', 'papula'],
     defaultExplanation: 'Lesiones dermatológicas y vasculitis cutánea causadas por necrosis isquémica o trombos capilares.'
+  },
+  // Hallazgos citológicos específicos (frotis / observaciones del hemograma)
+  morulas: {
+    roots: ['morula'],
+    searchDiagnostics: true,
+    defaultExplanation: 'Mórulas en leucocitos o plaquetas observadas en frotis: inclusiones bacterianas intracitoplasmáticas compatibles con Rickettsiales.'
+  },
+  microfilarias: {
+    roots: ['microfilar'],
+    searchDiagnostics: true,
+    defaultExplanation: 'Microfilarias circulantes observadas en sangre periférica, compatibles con filariasis activa.'
+  },
+  piroplasmas: {
+    roots: ['piroplasm'],
+    searchDiagnostics: true,
+    defaultExplanation: 'Piroplasmas intraeritrocitarios observados en frotis, compatibles con hemoparasitosis por protozoarios.'
+  },
+  hemoparasitos: {
+    roots: ['hemoparasit', 'hemotropic'],
+    searchDiagnostics: true,
+    defaultExplanation: 'Hemoparásitos observados o sospechados en sangre periférica.'
   }
 };
 
@@ -710,6 +729,10 @@ export function matchSymptomToAgent(symptomToken, agent) {
     agent.labDescription || '',
     agent.targetOrgans || '',
     ...(agent.keywords || []),
+    // Hallazgos de frotis (mórulas, microfilarias, piroplasmas): también se buscan en los métodos diagnósticos
+    ...(matchedCatObj?.searchDiagnostics
+      ? [String(agent.diagnosticMethods || ''), ...relatedInfs.map((r) => String(r.diagnosticMethods || ''))]
+      : []),
     ...relatedInfs.map(
       (r) => `${r.symptomsDescription || ''} ${r.labDescription || ''} ${(r.keywords || []).join(' ')}`
     ),
@@ -942,6 +965,8 @@ export const qpcrApi = {
     isAsymptomatic = false,
     riskFactors = {},
     cuadroHematico = null,
+    vitalSigns = null,
+    clinicalNotes = [],
     patient = null,
   }) {
     if (API_BASE_URL) {
@@ -954,6 +979,8 @@ export const qpcrApi = {
           isAsymptomatic,
           riskFactors,
           cuadroHematico,
+          vitalSigns,
+          clinicalNotes,
           patient,
         }, { timeout: 3500 });
 
@@ -966,27 +993,54 @@ export const qpcrApi = {
     }
 
     // Fallback local garantizado con algoritmo de atribución idéntico
-    const cuadroHem = (cuadroHematico && cuadroHematico.hasCuadroHematico)
-      ? cuadroHematico
-      : (patient?.cuadroHematico || cuadroHematico || {});
-    const autoFindingsFromCuadro = [];
-    if (cuadroHem.hematocrito && parseFloat(cuadroHem.hematocrito) < (norm(species).includes('felin') ? 25 : 37)) {
-      autoFindingsFromCuadro.push('Anemia');
-    }
-    if (cuadroHem.plaquetas && parseInt(cuadroHem.plaquetas, 10) < 180000) {
-      autoFindingsFromCuadro.push('Trombocitopenia');
-    }
-    if (cuadroHem.leucocitos && parseInt(cuadroHem.leucocitos, 10) > 17000) {
-      autoFindingsFromCuadro.push('Leucocitosis');
-    }
-    if (cuadroHem.leucocitos && parseInt(cuadroHem.leucocitos, 10) < 6000) {
-      autoFindingsFromCuadro.push('Leucopenia');
-    }
-    if (cuadroHem.observaciones) {
-      autoFindingsFromCuadro.push(cuadroHem.observaciones);
+    // Cuadro hemático: lo escrito en esta solicitud prevalece campo a campo sobre lo guardado en el paciente
+    const storedCuadro = patient?.cuadroHematico || patient?.medicalAdmission?.cuadroHematico || {};
+    const cuadroHem = { ...storedCuadro };
+    Object.entries(cuadroHematico || {}).forEach(([key, value]) => {
+      if (value !== null && value !== undefined && String(value).trim() !== '') cuadroHem[key] = value;
+    });
+
+    // Constantes vitales: las de esta solicitud prevalecen sobre las guardadas en el paciente
+    const storedVitals = patient?.vitalSigns || patient?.medicalAdmission?.vitalSigns || {};
+    const effectiveVitals = { ...storedVitals };
+    Object.entries(vitalSigns || {}).forEach(([key, value]) => {
+      if (value !== null && value !== undefined && String(value).trim() !== '') effectiveVitals[key] = value;
+    });
+
+    // Texto libre de la evaluación clínica (examen físico, historia clínica, notas)
+    const clinicalTexts = [
+      ...(Array.isArray(clinicalNotes) ? clinicalNotes : [clinicalNotes]),
+      { source: 'Examen físico', text: patient?.medicalAdmission?.physicalFindings || patient?.physicalFindings || '' },
+    ];
+    const hasRequestHistoryNotes = clinicalTexts.some((t) => t && typeof t === 'object' && t.source === 'Historia clínica' && String(t.text || '').trim());
+    if (!hasRequestHistoryNotes) {
+      clinicalTexts.push({ source: 'Historia clínica', text: patient?.medicalAdmission?.historiaClinica?.notes || '' });
     }
 
-    const uniqueRawTokens = extractCleanSymptomTokens([findings, symptoms, autoFindingsFromCuadro]);
+    const clinicalEvidence = deriveClinicalEvidence({
+      species,
+      vitalSigns: effectiveVitals,
+      cuadroHematico: cuadroHem,
+      clinicalTexts,
+    });
+
+    // Hallazgos elegidos por el médico + hallazgos derivados de constantes, hemograma y texto libre.
+    // Un hallazgo derivado no se suma si su categoría ya fue registrada (evita contar dos veces lo mismo).
+    const selectedTokens = extractCleanSymptomTokens([findings, symptoms]);
+    const selectedCategories = categoriesOf(selectedTokens);
+    const selectedNorms = new Set(selectedTokens.map(norm));
+    const derivedTokens = clinicalEvidence.tokens.filter((label) => {
+      const cat = clinicalEvidence.evidence.find((e) => e.finding === label)?.category;
+      return !selectedNorms.has(norm(label)) && !(cat && selectedCategories.has(cat));
+    });
+    const uniqueRawTokens = [...selectedTokens, ...derivedTokens];
+    const evidenceByFinding = new Map();
+    clinicalEvidence.evidence.forEach((e) => {
+      if (!e.scored) return;
+      const list = evidenceByFinding.get(e.finding) || [];
+      list.push(`${e.source}: ${e.detail}`);
+      evidenceByFinding.set(e.finding, list);
+    });
     const syndsNorm = (syndromes || []).map(norm);
     const specNorm = norm(species);
 
@@ -1047,6 +1101,7 @@ export const qpcrApi = {
       ...uniqueRawTokens,
       effectiveRiskFactors.otherRiskFactors || '',
       patient?.notes || '',
+      clinicalEvidence.contextText,
     ].join(' '));
     const hasResistanceMention =
       clinicalContextText.includes('tetraciclina') ||
@@ -1115,6 +1170,7 @@ export const qpcrApi = {
           if (explainingAgents.length > 0) {
             symptomAttribution.push({
               symptom: symptomToken,
+              evidence: evidenceByFinding.get(symptomToken) || [],
               explainingAgents,
             });
           }
@@ -1295,6 +1351,7 @@ export const qpcrApi = {
           agentRelevanceDensity,
           clinicalRationale,
           epidemiologicalAlert,
+          clinicalEvidence: clinicalEvidence.evidence,
           argumentacionClinica: getClinicalArgumentation(p),
         };
       });
@@ -1407,48 +1464,7 @@ export const qpcrApi = {
           }
         }
 
-        // 2. Fallback a la tabla ZZ_PLAT_AGENTE anterior (solo si aún existe y no dio 404)
-        if (!zzPlatAgenteDisabled && Date.now() >= keaRateLimitUntil) {
-          try {
-            const res = await fetch(KEA_AGENTES_URL, {
-              headers: {
-                'Authorization': `Bearer ${KEA_AGENTES_TOKEN}`,
-                'Accept': 'application/json',
-              },
-            });
-            if (res.ok) {
-              const d = await res.json();
-              const records = Array.isArray(d) ? d : (d.data || d.records || []);
-              if (Array.isArray(records) && records.length > 0) {
-                const mapped = records.map((rec) => {
-                  const rawId = String(rec.ID_AGENTE || rec.id || '').trim();
-                  const aplId = rawId.startsWith('APL-') ? rawId : `APL-${String(rec.id || 1).padStart(3, '0')}`;
-                  const localMatch = LOCAL_AGENTS.find((a) => a.id === aplId || a.idAgente === aplId) || {};
-                  return {
-                    ...localMatch,
-                    id: aplId,
-                    idAgente: aplId,
-                    name: String(rec.NOMBRE || localMatch.name || '').trim(),
-                    sampleType: String(rec.TIPO_MUESTRA || localMatch.sampleType || 'Sangre EDTA').trim(),
-                    tipoMuestra: String(rec.TIPO_MUESTRA || localMatch.tipoMuestra || 'Sangre EDTA').trim(),
-                    matrix: String(rec.TIPO_MUESTRA || localMatch.matrix || 'Sangre EDTA').trim(),
-                    diagnosticMethods: String(rec.TIPO_MUESTRA || localMatch.diagnosticMethods || 'Sangre EDTA').trim(),
-                    estado: String(rec.ESTADO || 'activo').toLowerCase(),
-                  };
-                });
-                cachedAgentsMemory = mapped;
-                lastAgentsFetchTimestamp = Date.now();
-                return mapped;
-              }
-            } else if (res.status === 404) {
-              zzPlatAgenteDisabled = true;
-            } else if (res.status === 429) {
-              keaRateLimitUntil = Date.now() + 60 * 1000;
-            }
-          } catch (err) {
-            console.warn('[qpcrApi] No se pudo consultar ZZ_PLAT_AGENTE directamente, usando catálogo local:', err.message);
-          }
-        }
+        // (La tabla ZZ_PLAT_AGENTE ya no existe en Kea; la relación perfil-agente la entrega el backend desde PERFIL_AGENTE)
 
         // Cachear catálogo local para evitar ráfagas de reintentos
         cachedAgentsMemory = LOCAL_AGENTS;

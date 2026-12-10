@@ -6,6 +6,7 @@
 
 import { INFECTIOUS_AGENTS_DB, OFFICIAL_KEA_AGENTS_DB, QPCR_PROFILES_MASTER, QPCR_GENERAL_OBSERVATION } from '../models/qpcrKnowledgeBase.js';
 import { keaService } from './keaService.js';
+import { deriveClinicalEvidence, categoriesOf } from './clinicalEvidence.js';
 
 let cachedSynchronizedProfiles = null;
 let lastSyncTimestamp = 0;
@@ -20,6 +21,49 @@ function normalizeText(text) {
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .trim();
+}
+
+/** Clave de nombre de agente para cruzar catálogo local y fichas de Kea ("Anaplasma spp" ≈ "Anaplasma spp."). */
+function agentNameKey(name) {
+  return normalizeText(name).replace(/\(.*?\)/g, ' ').replace(/[.]/g, '').replace(/\s+/g, ' ').trim();
+}
+
+/** Ficha de Kea del mismo agente (por nombre), preferiendo la de la especie del paciente. */
+function pickKeaFicha(agentName, keaAgents, speciesNorm) {
+  const key = agentNameKey(agentName);
+  if (!key || !Array.isArray(keaAgents)) return null;
+  const candidates = keaAgents.filter((a) => agentNameKey(a.name) === key);
+  if (candidates.length === 0) return null;
+  const speciesRoot = (speciesNorm || '').slice(0, 5);
+  return candidates.find((a) => (a.species || []).some((s) => speciesRoot && normalizeText(s).includes(speciesRoot))) || candidates[0];
+}
+
+/**
+ * Agente del catálogo local con el mismo nombre (tolerante: "Distemper canino" ≈ "Virus de Distemper canino",
+ * "Filarias diferenciadas (D. immitis...)" ≈ "Dirofilaria immitis, D. striata...").
+ */
+const LOCAL_AGENT_ALIASES = {
+  'filarias diferenciadas': 'dirofilaria',
+  'sida felina': 'inmunodeficiencia felina',
+  'leucemia felina': 'leucemia felina',
+  'hongos': 'hongos',
+  'coronavirus enterico causante de pif': 'coronavirus felino',
+  'genes de resistencia a tetraciclinas': 'tetraciclin',
+};
+function findLocalAgentByName(agentName, localAgents) {
+  const key = agentNameKey(agentName);
+  if (!key) return null;
+  const pool = Array.isArray(localAgents) ? localAgents : [];
+  const exact = pool.find((a) => agentNameKey(a.name) === key);
+  if (exact) return exact;
+  const contained = pool.find((a) => {
+    const k = agentNameKey(a.name);
+    return k && k.length >= 6 && key.length >= 6 && (k.includes(key) || key.includes(k));
+  });
+  if (contained) return contained;
+  const alias = Object.entries(LOCAL_AGENT_ALIASES).find(([from]) => key.startsWith(from))?.[1];
+  if (alias) return pool.find((a) => normalizeText(`${a.name} ${a.id || ''}`).includes(alias)) || null;
+  return null;
 }
 
 function matchSyndromeTokens(sNorm, psNorm) {
@@ -141,6 +185,27 @@ export const CLINICAL_SYMPTOM_ROOTS = {
   dermatologico: {
     roots: ['derm', 'alopec', 'prurit', 'ulcer', 'costra', 'piel', 'eritem', 'nodul', 'papula'],
     defaultExplanation: 'Lesiones dermatológicas y vasculitis cutánea causadas por necrosis isquémica o trombos capilares.'
+  },
+  // Hallazgos citológicos específicos (frotis / observaciones del hemograma)
+  morulas: {
+    roots: ['morula'],
+    searchDiagnostics: true,
+    defaultExplanation: 'Mórulas en leucocitos o plaquetas observadas en frotis: inclusiones bacterianas intracitoplasmáticas compatibles con Rickettsiales.'
+  },
+  microfilarias: {
+    roots: ['microfilar'],
+    searchDiagnostics: true,
+    defaultExplanation: 'Microfilarias circulantes observadas en sangre periférica, compatibles con filariasis activa.'
+  },
+  piroplasmas: {
+    roots: ['piroplasm'],
+    searchDiagnostics: true,
+    defaultExplanation: 'Piroplasmas intraeritrocitarios observados en frotis, compatibles con hemoparasitosis por protozoarios.'
+  },
+  hemoparasitos: {
+    roots: ['hemoparasit', 'hemotropic'],
+    searchDiagnostics: true,
+    defaultExplanation: 'Hemoparásitos observados o sospechados en sangre periférica.'
   }
 };
 
@@ -262,6 +327,10 @@ export function matchSymptomToAgent(symptomToken, agent) {
     agent.labDescription || '',
     agent.targetOrgans || '',
     ...(agent.keywords || []),
+    // Hallazgos de frotis (mórulas, microfilarias, piroplasmas): también se buscan en los métodos diagnósticos
+    ...(matchedCatObj?.searchDiagnostics
+      ? [String(agent.diagnosticMethods || ''), ...relatedInfs.map((r) => String(r.diagnosticMethods || ''))]
+      : []),
     ...relatedInfs.map(
       (r) => `${r.symptomsDescription || ''} ${r.labDescription || ''} ${(r.keywords || []).join(' ')}`
     ),
@@ -748,29 +817,58 @@ export const qpcrService = {
     isAsymptomatic = false,
     riskFactors = {},
     cuadroHematico = null,
+    vitalSigns = null,
+    clinicalNotes = [],
     patient = null,
   }) {
-    const cuadroHem = (cuadroHematico && cuadroHematico.hasCuadroHematico)
-      ? cuadroHematico
-      : (patient?.cuadroHematico || cuadroHematico || {});
-    const autoFindingsFromCuadro = [];
-    if (cuadroHem.hematocrito && parseFloat(cuadroHem.hematocrito) < (normalizeText(species).includes('felin') ? 25 : 37)) {
-      autoFindingsFromCuadro.push('Anemia');
-    }
-    if (cuadroHem.plaquetas && parseInt(cuadroHem.plaquetas, 10) < 180000) {
-      autoFindingsFromCuadro.push('Trombocitopenia');
-    }
-    if (cuadroHem.leucocitos && parseInt(cuadroHem.leucocitos, 10) > 17000) {
-      autoFindingsFromCuadro.push('Leucocitosis');
-    }
-    if (cuadroHem.leucocitos && parseInt(cuadroHem.leucocitos, 10) < 6000) {
-      autoFindingsFromCuadro.push('Leucopenia');
-    }
-    if (cuadroHem.observaciones) {
-      autoFindingsFromCuadro.push(cuadroHem.observaciones);
+    // Cuadro hemático: lo escrito en esta solicitud prevalece campo a campo sobre lo guardado en el paciente
+    const storedCuadro = patient?.cuadroHematico || patient?.medicalAdmission?.cuadroHematico || {};
+    const cuadroHem = { ...storedCuadro };
+    Object.entries(cuadroHematico || {}).forEach(([key, value]) => {
+      if (value !== null && value !== undefined && String(value).trim() !== '') cuadroHem[key] = value;
+    });
+
+    // Constantes vitales: las de esta solicitud prevalecen sobre las guardadas en el paciente
+    const storedVitals = patient?.vitalSigns || patient?.medicalAdmission?.vitalSigns || {};
+    const effectiveVitals = { ...storedVitals };
+    Object.entries(vitalSigns || {}).forEach(([key, value]) => {
+      if (value !== null && value !== undefined && String(value).trim() !== '') effectiveVitals[key] = value;
+    });
+
+    // Texto libre de la evaluación clínica (examen físico, historia clínica, notas)
+    const clinicalTexts = [
+      ...(Array.isArray(clinicalNotes) ? clinicalNotes : [clinicalNotes]),
+      { source: 'Examen físico', text: patient?.medicalAdmission?.physicalFindings || patient?.physicalFindings || '' },
+    ];
+    const hasRequestHistoryNotes = clinicalTexts.some((t) => t && typeof t === 'object' && t.source === 'Historia clínica' && String(t.text || '').trim());
+    if (!hasRequestHistoryNotes) {
+      clinicalTexts.push({ source: 'Historia clínica', text: patient?.medicalAdmission?.historiaClinica?.notes || '' });
     }
 
-    const uniqueRawTokens = extractCleanSymptomTokens([findings, symptoms, autoFindingsFromCuadro]);
+    const clinicalEvidence = deriveClinicalEvidence({
+      species,
+      vitalSigns: effectiveVitals,
+      cuadroHematico: cuadroHem,
+      clinicalTexts,
+    });
+
+    // Hallazgos elegidos por el médico + hallazgos derivados de constantes, hemograma y texto libre.
+    // Un hallazgo derivado no se suma si su categoría ya fue registrada (evita contar dos veces lo mismo).
+    const selectedTokens = extractCleanSymptomTokens([findings, symptoms]);
+    const selectedCategories = categoriesOf(selectedTokens);
+    const selectedNorms = new Set(selectedTokens.map(normalizeText));
+    const derivedTokens = clinicalEvidence.tokens.filter((label) => {
+      const cat = clinicalEvidence.evidence.find((e) => e.finding === label)?.category;
+      return !selectedNorms.has(normalizeText(label)) && !(cat && selectedCategories.has(cat));
+    });
+    const uniqueRawTokens = [...selectedTokens, ...derivedTokens];
+    const evidenceByFinding = new Map();
+    clinicalEvidence.evidence.forEach((e) => {
+      if (!e.scored) return;
+      const list = evidenceByFinding.get(e.finding) || [];
+      list.push(`${e.source}: ${e.detail}`);
+      evidenceByFinding.set(e.finding, list);
+    });
     const selectedSyndromesNorm = (syndromes || []).map(normalizeText);
     const speciesNorm = normalizeText(species);
 
@@ -835,6 +933,7 @@ export const qpcrService = {
       ...uniqueRawTokens,
       effectiveRiskFactors.otherRiskFactors || '',
       patient?.notes || '',
+      clinicalEvidence.contextText,
     ].join(' '));
     const hasResistanceMention =
       clinicalContextText.includes('tetraciclina') ||
@@ -877,12 +976,49 @@ export const qpcrService = {
       );
 
       // 3. RESOLUCIÓN DE AGENTES ESPECÍFICOS DE ESTE PERFIL
+      // Los agentIds del perfil pertenecen al catálogo oficial local (APL-001 = Anaplasma, ...).
+      // Las fichas de Kea (AGENTE_FICHA) reutilizan códigos APL-xxx con OTRA numeración, por lo que
+      // se resuelve primero en el catálogo local y luego se enriquece con la ficha de Kea del mismo agente (por nombre).
       const allAgentsPool = [...(masterAgents || []), ...(OFFICIAL_KEA_AGENTS_DB || []), ...(INFECTIOUS_AGENTS_DB || [])];
+      const localAgentsPool = [...(OFFICIAL_KEA_AGENTS_DB || []), ...(INFECTIOUS_AGENTS_DB || [])];
       let resolvedAgents = [];
-      if (profile.agentIds && profile.agentIds.length > 0) {
-        resolvedAgents = profile.agentIds.map((agentId) => {
-          return allAgentsPool.find((a) => a.id === agentId || a.code === agentId);
+      if (Array.isArray(profile.keaAgentNames) && profile.keaAgentNames.length > 0) {
+        // Fuente oficial: tabla PERFIL_AGENTE de Kea (nombres de agente por perfil)
+        const seenNames = new Set();
+        resolvedAgents = profile.keaAgentNames.map((agName) => {
+          const key = agentNameKey(agName);
+          if (!key || seenNames.has(key)) return null;
+          seenNames.add(key);
+          const kea = pickKeaFicha(agName, masterAgents, speciesNorm);
+          if (kea) return { ...kea, name: agName };
+          const local = findLocalAgentByName(agName, localAgentsPool);
+          if (local) return { ...local, name: agName };
+          return {
+            id: `pa-${key.replace(/[^a-z0-9]+/g, '-')}`,
+            name: agName,
+            group: 'Infeccioso',
+            targetOrgans: '',
+            transmission: '',
+            symptomsDescription: '',
+            labDescription: '',
+            keywords: [normalizeText(agName)],
+            vectors: [],
+            sinFicha: true,
+          };
         }).filter(Boolean);
+      } else if (profile.agentIds && profile.agentIds.length > 0) {
+        const seenAgentIds = new Set();
+        resolvedAgents = profile.agentIds.map((agentId) => {
+          const localAgent = localAgentsPool.find((a) => a.id === agentId || a.code === agentId);
+          if (localAgent) return pickKeaFicha(localAgent.name, masterAgents, speciesNorm) || localAgent;
+          return (masterAgents || []).find((a) => a.id === agentId || a.code === agentId);
+        }).filter((a) => {
+          if (!a) return false;
+          const key = agentNameKey(a.name) || a.id;
+          if (seenAgentIds.has(key)) return false;
+          seenAgentIds.add(key);
+          return true;
+        });
       }
 
       if (resolvedAgents.length === 0 && Array.isArray(profile.agents) && profile.agents.length > 0) {
@@ -940,6 +1076,7 @@ export const qpcrService = {
         if (explainingAgents.length > 0) {
           symptomAttribution.push({
             symptom: symptomToken,
+            evidence: evidenceByFinding.get(symptomToken) || [],
             explainingAgents,
           });
         }
@@ -1140,6 +1277,7 @@ export const qpcrService = {
         matchedAgents: Array.from(matchedAgentNames),
         clinicalRationale,
         epidemiologicalAlert,
+        clinicalEvidence: clinicalEvidence.evidence,
         argumentacionClinica: getClinicalArgumentation(profile),
       };
     }).filter(Boolean);

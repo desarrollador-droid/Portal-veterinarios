@@ -958,7 +958,7 @@ export default function VistaCatalogoQpcr({ onNavigateToRequestExam }) {
 
                 <div className="pt-3 border-t border-slate-100 dark:border-[#2f2257] flex items-center justify-between text-[11px]">
                   <span className="text-slate-400 dark:text-slate-500 text-[10px]">
-                    Kea DB · ZZ_PLAT_AGENTE
+                    Kea DB · AGENTE_FICHA
                   </span>
                   <span className="text-[10px] text-purple-700 dark:text-[#a78bfa] font-mono font-bold">
                     Código: {agent.id}

@@ -1378,6 +1378,16 @@ export default function ModalSolicitudExamen({
             plaquetas: cuadroHematicoPlaquetas,
             observaciones: cuadroHematicoObservaciones,
           },
+          vitalSigns: {
+            temperature: vitalSignsTemp,
+            heartRate: vitalSignsHeartRate,
+            respiratoryRate: vitalSignsResp,
+            mucosa: vitalSignsMucosa,
+            capillaryRefillTime: vitalSignsCapillaryRefillTime,
+          },
+          clinicalNotes: [
+            { source: 'Historia clínica', text: historiaClinicaNotes },
+          ],
           patient: activePatient,
         });
         if (active && Array.isArray(results) && results.length > 0) {
@@ -1390,9 +1400,11 @@ export default function ModalSolicitudExamen({
       }
     };
 
-    fetchFilteredProfiles();
+    // Pequeña espera para no recalcular en cada tecla de los campos de texto
+    const debounceId = setTimeout(fetchFilteredProfiles, 350);
     return () => {
       active = false;
+      clearTimeout(debounceId);
     };
   }, [
     selectedSyndromes,
@@ -1402,9 +1414,18 @@ export default function ModalSolicitudExamen({
     isAsymptomatic,
     riskFactors,
     otherRiskFactorsList,
+    hasCuadroHematico,
     cuadroHematicoHematocrito,
+    cuadroHematicoHemoglobina,
     cuadroHematicoPlaquetas,
     cuadroHematicoLeucocitos,
+    cuadroHematicoObservaciones,
+    vitalSignsTemp,
+    vitalSignsHeartRate,
+    vitalSignsResp,
+    vitalSignsMucosa,
+    vitalSignsCapillaryRefillTime,
+    historiaClinicaNotes,
   ]);
 
   // Perfiles recomendados con cálculo de coincidencia (%) enriquecidos por backend
@@ -5500,6 +5521,33 @@ export default function ModalSolicitudExamen({
                 </div>
               </div>
 
+              {/* HALLAZGOS QUE EL MOTOR LEYÓ DE CONSTANTES, HEMOGRAMA Y TEXTO LIBRE */}
+              {(() => {
+                const evidenceList = backendProfiles?.[0]?.clinicalEvidence || [];
+                if (evidenceList.length === 0) return null;
+                return (
+                  <div className="p-4 bg-white border border-slate-200/90 rounded-2xl space-y-2 shadow-2xs">
+                    <h4 className="text-xs font-extrabold text-[#2B017C] uppercase tracking-wider">
+                      Hallazgos detectados para el filtro de perfiles
+                    </h4>
+                    <p className="text-[11px] text-slate-500">
+                      Leídos de las constantes vitales, el cuadro hemático y los comentarios escritos. Los marcados como informativos se registran pero no cambian el porcentaje.
+                    </p>
+                    <ul className="space-y-1">
+                      {evidenceList.map((ev, idx) => (
+                        <li key={idx} className="flex flex-wrap items-baseline gap-x-2 text-[11px] text-slate-700">
+                          <span className="font-bold text-slate-900">{ev.finding}</span>
+                          <span className="text-slate-500">{ev.source}: {ev.detail}</span>
+                          {!ev.scored && (
+                            <span className="px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-500 text-[10px] font-semibold">Informativo</span>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                );
+              })()}
+
               {/* AVISO INFORMATIVO: Dónde ver las explicaciones fisiopatológicas por síntoma */}
               {selectedFindings.length > 0 && (
                 <div className="p-4 bg-gradient-to-r from-purple-50 via-amber-50/40 to-sky-50/50 border border-purple-200/80 rounded-2xl flex items-start gap-3 shadow-2xs">
@@ -5751,6 +5799,11 @@ export default function ModalSolicitudExamen({
                                         <span className="text-xs font-black text-[#6F2BCC]">{attr.symptom}</span>
                                         <span className="text-[11px] text-slate-400 font-normal">explicado por:</span>
                                       </div>
+                                      {attr.evidence?.length > 0 && (
+                                        <p className="pl-4 text-[10px] text-slate-500 leading-snug">
+                                          Detectado en: {attr.evidence.join(' · ')}
+                                        </p>
+                                      )}
 
                                       <div className="space-y-1.5 pl-4">
                                         {attr.explainingAgents.map((agItem, agIdx) => (
@@ -6175,6 +6228,11 @@ export default function ModalSolicitudExamen({
                                         <span className="text-xs font-black text-[#6F2BCC]">{attr.symptom}</span>
                                         <span className="text-[11px] text-slate-400 font-normal">explicado por:</span>
                                       </div>
+                                      {attr.evidence?.length > 0 && (
+                                        <p className="pl-4 text-[10px] text-slate-500 leading-snug">
+                                          Detectado en: {attr.evidence.join(' · ')}
+                                        </p>
+                                      )}
                                       <div className="space-y-1.5 pl-4">
                                         {attr.explainingAgents.map((agItem, agIdx) => (
                                           <div key={agIdx} className="text-[11px] text-slate-700 leading-snug">

@@ -23,8 +23,9 @@ const DEFAULT_KEA_PERFILES_TOKEN = process.env.KEA_PERFILES_TOKEN || 'eyJ0eXAiOi
 const DEFAULT_KEA_LISTA_PRECIOS_URL = process.env.KEA_LISTA_PRECIOS_URL || 'https://osd.kea.tools/api/v1/databases/LISTA_PRECIOS';
 const DEFAULT_KEA_LISTA_PRECIOS_TOKEN = process.env.KEA_LISTA_PRECIOS_TOKEN || 'eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJhdWQiOiIzIiwianRpIjoiMmQ5M2U5N2Q3MDQ3ODdiNTY2M2ZjMTE4ZjJhZDNlZTVhNWQzZDYzMzQzYjZhODczZTY4NzI5YzY5YjJmMGU2NTdmYjA3Zjg0NmZiMWY3NTUiLCJpYXQiOjE3OTYxNTM2MTAuMjk4NjU3LCJuYmYiOjE3OTYxNTM2MTAuMjk4NjYsImV4cCI6MTgyNzY4OTYxMC4yOTA3NDQsInN1YiI6IjQiLCJzY29wZXMiOlsia2VhLmRhdGFiYXNlIl19.IkeLlkacrHLDeXLuNw2SIs2QIWVlu-cHfpsa_9bGSaBVyDTHSfHhWagyBC7SI4yiVpqfBNC6JVjZ53Eka0Z2C8qsDVI2nWY3WVVeniN0g2h4N56sMMPdBkOzOd_3nhAFVVhTCCoyCCK4JEAoO8aMP76OhIthT6CXqwLbbvKCe0RxnKanyg4H6VAPWwmy0ruGwDybZg1nvipPchmdGaqLrp3_m_kZ3PlGhRobrY0g4PvD8R3Xy8FZqA50nDFwrGNl8C7sqDbMMFCWytLqQsvXoYtQKYfwV_oYtpFjl3CknBbZ75KDkdkGvh1zpIOmfXDu72DlvxuxgpPZBOEpkL0ih4mfNeiLwLd8CKeekWtq0cvX61nZ3df1qZHALXCZCh7nxlQAFhsiO747KW14nQhrqANCs0R4TED8y1pY-XTldAhTUMkOOKDCKtM0pZV6uWt4KZS3YG75YgeeQ_ofdtmti8RNM743CCg4fgT_BRsjM9X6pHRCkwOCMfRLDUI1CtN_d1QQHflYsqcC8jrYrgvVHjkPCmea-Uqw3L22GqPNK3w6oTIKM6C3WE6qjuI1YF2mQI5xmrz2FmNofFRK3AfKX9qvqGcFg8xaKNqPQ2JS_GgbOp1oi2PXkcONMcXq5GiQVZhDKWhFyxjC3jjLUIbgFMOSXZh8r1mnBY7VL38VRis';
 
-const DEFAULT_KEA_AGENTES_URL = process.env.KEA_AGENTES_URL || 'https://osd.kea.tools/api/v1/databases/ZZ_PLAT_AGENTE';
-const DEFAULT_KEA_AGENTES_TOKEN = process.env.KEA_AGENTES_TOKEN || 'eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJhdWQiOiIzIiwianRpIjoiZDk1MWI0MTI4NDY0MGJiYTlkMzgzZjRjNjdkZjZlMzFiMzJmYzc3NDFhNjE5NzRkNzBmMTY0MjgyMmEwMmYxZTdmNTI1NjY0MjE0MTRhMjMiLCJpYXQiOjE3OTU2MTk2OTAuMDY2MTM0LCJuYmYiOjE3OTU2MTk2OTAuMDY2MTM4LCJleHAiOjE4MjcxNTU2OTAuMDU5NTQ3LCJzdWIiOiI0Iiwic2NvcGVzIjpbImtlYS5kYXRhYmFzZSJdfQ.gC9i_WrY47kCT9qrdy38ZrVi_WDUKipmNv9zLNKna2N0dNyed_iRzMi23vIacyo8nI_Dm88Bh2iBzbRde70_1OXyyeBDQWYR2VxVLv23_iQopiwVFXl-8E0_wJlLZcRCHdmzPBDyFkKSIKyUqQgDv_IZMOW6rB_zB6jgAV3q2fg9JngbCDvGWtdloF7YQlCw1S2LI2TLLRhV4ZTVXNP78fGnBFGLu0vA7bvA8-V0I2tXXylZxD4YfJWYkmT7_b_hWFFENrWIvijZnh4ZQsyDTnBTsULZgVZnbT1jpaDjV1FXRalAuFpxnTfRdQYHe-MTEahqFlfNopH7X7b09fs3zBQLOghOPPgvMqDpOc9OwYOIWzRBAVuW8KthyOkNVyaaMq7qfQjB_cSOVBKy4bI7enEIbGflzAVMgtAdTM9lOlnW6Yxzv9lgUBy_LuUdtBhP42Yxbtzo0rfwfWRgLMpQ-l9o5keY0zNsGW-hiLwy4mWc1Wi-5uEts7Q8ExowyKBizHqqRvJtA_DzNCQCkdWri4sYrwwadCcNsLFzjUckf8O-UwCtXyloYbXr7jhYAFbxazh4mM_cCtSuy6dKV2iP8BhzUj-nWnO0PuB-3J-oUaBtQ4AcQvIhMJ1q-NbjNYrc1o1NMbIPqmNCOSu9uY4I1HrMfR5t8-Ev2pbJekuZuZ8';
+// La tabla ZZ_PLAT_AGENTE ya no existe en Kea: la relación perfil-agente viene de PERFIL_AGENTE.
+// Su token se lee solo de KEA_PERFIL_AGENTE_TOKEN (.env); no se escribe en el código.
+const DEFAULT_KEA_PERFIL_AGENTE_URL = 'https://osd.kea.tools/api/v1/databases/PERFIL_AGENTE';
 
 const DEFAULT_KEA_SOLICITUDES_URL = process.env.KEA_SOLICITUDES_URL || 'https://osd.kea.tools/api/v1/databases/SOLICITUD_MUESTRA';
 const DEFAULT_KEA_SOLICITUDES_TOKEN = process.env.KEA_SOLICITUDES_TOKEN || 'eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJhdWQiOiIzIiwianRpIjoiMzczZWY5ZWM4MDljYzUzYjViNDQxNGUzNjFkNWZmOWY0ODc4NjE4NDVhMDg5MzYyZjk5ZGNjYjdjZmNkZmNkZmQ2ZWIxNGI4MzI4OWFjYjkiLCJpYXQiOjE3OTYwNjkxNTcuNTMzNzgsIm5iZiI6MTc5NjA2OTE1Ny41MzM3ODUsImV4cCI6MTgyNzYwNTE1Ny41MjYxMjMsInN1YiI6IjQiLCJzY29wZXMiOlsia2VhLmRhdGFiYXNlIl19.fV7owuo2sgSaVTMwlrkVYlUUzRmxPZkgONOVIl40p4gAWlzKQ6sXVICGyV1262UHRoW7k9ZMTgzowfhQlC3ZKF0z00p9fIE93262lXXUpe7UNh2VjxXJgp0LCTedfo-QN0KAitJvjZ_C2Q24UASn6AY3Z9TIX6lsM9Di_aVzwNc9ietPkBgWbGix244dY1kFMZXOMoaRDnijAGxgVo2O4ftbrdzo1ipUrRd_sy4pt_uCJB0NbqtCJeUpukERo6rCQ18LYbtdK77vKKswvz7hGn8KL4jUEYuSPldpzeEnOfTtXFHNaWUTf-S3BsISvqnnHK7PYtYPkT1CoKY3qXHiEEyCXfGbGHfwNyuCWxEByqmObuUTNz_wUuSYvuue4sCYMqVOYJ8KKvycoaYTZaDzDQ0Yib6SbmOHHaeIDj-MSgF7Njbgx_E7ahkKYN17pB8hH66BDCzuPOQZ2dxS7ymsXjdjE-UoLfdNYJQDlUJJwstr4iB84gx0BVDQ1sUXxnk-ze8ZzRSM75CXEczFe2IJk7WGx9Pgj7YoOu5DHkRs7d3-Ex-XW_h0mpt-CGyeajAK0SWHDbxuBT-v2baPfpGoADaXpoQDrnm3GxX4uDRmsC8ROjwMNsE6WYzEqkROiltn4-dVEjuura4n-W-4j-k0LJd2-HvSDSdGfsD8OFZFf0s';
@@ -50,7 +51,8 @@ const DEFAULT_ESTADO_MUESTRA_CATALOG = [
 let cachedEstadoMuestraCatalog = null;
 let lastEstadoMuestraSyncTs = 0;
 let agenteFichaAuthInvalidUntil = 0;
-let zzPlatAgenteNotFound = false;
+let perfilAgenteCache = null;
+let perfilAgenteCacheAt = 0;
 let keaRateLimitUntil = 0;
 
 const DEFAULT_KEA_PROPIETARIOS_URL = process.env.KEA_PROPIETARIOS_URL || 'https://osd.kea.tools/api/v1/databases/PROPIETARIO';
@@ -2346,7 +2348,7 @@ export const keaService = {
     const token = process.env.KEA_PERFILES_TOKEN || DEFAULT_KEA_PERFILES_TOKEN;
 
     try {
-      const [response, priceRecords] = await Promise.all([
+      const [response, priceRecords, perfilAgentes] = await Promise.all([
         fetch(url, {
           method: 'GET',
           headers: {
@@ -2355,6 +2357,7 @@ export const keaService = {
           },
         }),
         this.fetchListaPreciosFromKea(),
+        this.fetchPerfilAgentesFromKea(),
       ]);
 
       if (!response.ok) {
@@ -2390,7 +2393,20 @@ export const keaService = {
         })
         .filter(Boolean);
 
-      console.log(`[Kea DB PERFIL] Sincronizados exitosamente ${mapped.length} perfiles de plataforma desde Kea Tools.`);
+      // Agentes oficiales de cada perfil según PERFIL_AGENTE (prevalecen sobre el catálogo local)
+      let withKeaAgents = 0;
+      mapped.forEach((profile) => {
+        const list = perfilAgentes?.[String(profile.idPerfil || '').trim().toUpperCase()];
+        if (!Array.isArray(list) || list.length === 0) return;
+        profile.agents = list.map((a) => a.name);
+        profile.keaAgentNames = profile.agents;
+        profile.nAgentes = list.length;
+        profile.agentesIncluidosTexto = `${list.length} agentes infecciosos`;
+        profile.agentSource = 'PERFIL_AGENTE';
+        withKeaAgents += 1;
+      });
+
+      console.log(`[Kea DB PERFIL] Sincronizados exitosamente ${mapped.length} perfiles de plataforma desde Kea Tools (${withKeaAgents} con agentes de PERFIL_AGENTE).`);
       return mapped;
     } catch (err) {
       console.warn('[Kea DB PERFIL] Fallo de conexión:', err.message);
@@ -2460,61 +2476,77 @@ export const keaService = {
   },
 
   /**
-   * Consulta los agentes infecciosos directamente de Kea Tools (priorizando AGENTE_FICHA y con fallback a ZZ_PLAT_AGENTE)
+   * Consulta las fichas de agentes infecciosos en Kea Tools (AGENTE_FICHA).
+   * La antigua tabla ZZ_PLAT_AGENTE ya no existe: si AGENTE_FICHA falla se usa el catálogo local.
    */
   async fetchAgentsFromKea() {
-    // 1. Priorizar la base de datos AGENTE_FICHA indicada por el usuario
     try {
       const fichaAgents = await this.fetchAgentesFichaFromKea();
       if (Array.isArray(fichaAgents) && fichaAgents.length > 0) {
         return fichaAgents;
       }
     } catch (err) {
-      console.warn('[Kea DB] Error al consultar AGENTE_FICHA, intentando fallback:', err.message);
+      console.warn('[Kea DB] Error al consultar AGENTE_FICHA, usando catálogo local:', err.message);
     }
+    return null;
+  },
 
-    // 2. Fallback a la tabla ZZ_PLAT_AGENTE anterior (si aún existe y no dio 404)
-    if (zzPlatAgenteNotFound || Date.now() < keaRateLimitUntil) {
-      return null;
+  /**
+   * Relación oficial Perfil ↔ Agente (tabla PERFIL_AGENTE de Kea Tools).
+   * Devuelve un mapa { 'PPL-001': [{ name, idAgenteBd, ubicacion }], ... } o null si no está disponible.
+   * Se pagina (la tabla supera los 100 registros) y se guarda en memoria 60 s.
+   */
+  async fetchPerfilAgentesFromKea(forceRefresh = false) {
+    const now = Date.now();
+    if (!forceRefresh && perfilAgenteCache && now - perfilAgenteCacheAt < 60 * 1000) {
+      return perfilAgenteCache;
     }
-
-    const url = `${(process.env.KEA_AGENTES_URL || DEFAULT_KEA_AGENTES_URL).replace(/\/$/, '')}/records?limit=100`;
-    const token = process.env.KEA_AGENTES_TOKEN || DEFAULT_KEA_AGENTES_TOKEN;
+    const baseUrl = (process.env.KEA_PERFIL_AGENTE_URL || DEFAULT_KEA_PERFIL_AGENTE_URL).replace(/\/$/, '');
+    const token = process.env.KEA_PERFIL_AGENTE_TOKEN;
+    if (!token) {
+      console.warn('[Kea DB PERFIL_AGENTE] No se ha configurado KEA_PERFIL_AGENTE_TOKEN; se usan los agentes del catálogo local.');
+      return perfilAgenteCache;
+    }
+    if (now < keaRateLimitUntil) return perfilAgenteCache;
 
     try {
-      const response = await fetch(url, {
-        method: 'GET',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Accept': 'application/json',
-        },
+      const records = [];
+      for (let offset = 0; offset < 5000; offset += 100) {
+        const response = await fetch(`${baseUrl}/records?limit=100&offset=${offset}`, {
+          method: 'GET',
+          headers: { 'Authorization': `Bearer ${token}`, 'Accept': 'application/json' },
+        });
+        if (!response.ok) {
+          if (response.status === 429) keaRateLimitUntil = Date.now() + 60 * 1000;
+          console.warn(`[Kea DB PERFIL_AGENTE] Error HTTP ${response.status}; se usan los agentes del catálogo local.`);
+          return perfilAgenteCache;
+        }
+        const data = await response.json();
+        const page = Array.isArray(data) ? data : (data.data || data.records || []);
+        records.push(...page);
+        const total = Number(data?.meta?.total);
+        if (page.length < 100 || (Number.isFinite(total) && records.length >= total)) break;
+      }
+
+      const map = {};
+      records.forEach((rec) => {
+        const idPerfil = String(rec.ID_PERFIL || '').trim().toUpperCase();
+        const name = String(rec.AGENTE || '').trim();
+        if (!idPerfil || !name) return;
+        if (String(rec.ESTADO || 'activo').toLowerCase().trim() === 'inactivo') return;
+        const list = map[idPerfil] || (map[idPerfil] = []);
+        if (!list.some((a) => a.name.toLowerCase() === name.toLowerCase())) {
+          list.push({ name, idAgenteBd: rec.ID_AGENTE_BD ?? null, ubicacion: rec.UBICACION || '' });
+        }
       });
 
-      if (!response.ok) {
-        if (response.status === 404) {
-          zzPlatAgenteNotFound = true;
-          console.warn('[Kea DB ZZ_PLAT_AGENTE] Base de datos no encontrada (HTTP 404); desactivando reintentos y usando catálogo local.');
-        } else if (response.status === 429) {
-          keaRateLimitUntil = Date.now() + 60 * 1000;
-        }
-        return null;
-      }
-
-      const data = await response.json();
-      const records = Array.isArray(data) ? data : (data.data || data.records || []);
-
-      if (!Array.isArray(records) || records.length === 0) {
-        return null;
-      }
-
-      const mapped = records
-        .map((rec) => mapKeaRecordToAgent(rec, QPCR_PROFILES_MASTER))
-        .filter(Boolean);
-
-      console.log(`[Kea DB ZZ_PLAT_AGENTE] Sincronizados exitosamente ${mapped.length} agentes oficiales desde Kea Tools.`);
-      return mapped;
+      perfilAgenteCache = map;
+      perfilAgenteCacheAt = now;
+      console.log(`[Kea DB PERFIL_AGENTE] ${records.length} relaciones perfil-agente sincronizadas (${Object.keys(map).length} perfiles).`);
+      return map;
     } catch (err) {
-      return null;
+      console.warn('[Kea DB PERFIL_AGENTE] Fallo de conexión:', err.message);
+      return perfilAgenteCache;
     }
   },
 
