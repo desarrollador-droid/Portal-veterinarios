@@ -23,42 +23,6 @@ const firstNumber = (v, allowDecimal = true) => {
   return m ? m[0] : '';
 };
 
-const normalizeSpecies = (v) => {
-  const n = norm(v);
-  if (!n) return '';
-  if (n.includes('canin') || n.includes('perr')) return 'Canino';
-  if (n.includes('felin') || n.includes('gat')) return 'Felino';
-  return 'Otro';
-};
-
-const normalizeSex = (v) => {
-  const n = norm(v);
-  if (n.startsWith('hembr') || n.startsWith('f')) return 'Hembra';
-  if (n.startsWith('mach') || n.startsWith('m')) return 'Macho';
-  return '';
-};
-
-const normalizeDocType = (v) => {
-  const n = norm(v).replace(/[^a-z]/g, '');
-  if (!n) return '';
-  if (n === 'cc' || n.includes('ciudadania')) return 'C.C.';
-  if (n === 'ce' || n.includes('extranjeria')) return 'C.E.';
-  if (n.includes('pasaporte')) return 'Pasaporte';
-  if (n === 'nit') return 'NIT';
-  if (n === 'ti' || n.includes('tarjetadeidentidad')) return 'T.I.';
-  return '';
-};
-
-const normalizeGeneralCondition = (v) => {
-  const n = norm(v);
-  if (!n) return '';
-  if (n.includes('critic')) return 'Crítico';
-  if (n.includes('reservad')) return 'Reservado';
-  if (n.includes('decaid') || n.includes('leve')) return 'Leve / Decaído';
-  if (n.includes('estable') || n.includes('bueno') || n.includes('alerta')) return 'Estable';
-  return '';
-};
-
 const normalizeClinicalStatus = (v) => {
   const n = norm(v);
   if (!n) return '';
@@ -72,60 +36,134 @@ const normalizeClinicalStatus = (v) => {
 
 const joinParts = (parts) => parts.filter(hasText).map((p) => p.trim()).join('. ');
 
-const splitName = (nombre, apellidos) => {
-  if (hasText(apellidos)) return { first: (nombre || '').trim(), last: apellidos.trim() };
-  const parts = String(nombre || '').trim().split(/\s+/).filter(Boolean);
-  if (parts.length <= 1) return { first: parts[0] || '', last: '' };
-  if (parts.length === 2) return { first: parts[0], last: parts[1] };
-  return { first: parts.slice(0, parts.length - 2).join(' '), last: parts.slice(-2).join(' ') };
-};
-
 const push = (list, section, field, label, value, display) => {
   if (value === '' || value === null || value === undefined) return;
   list.push({ section, field, label, value, display: display ?? String(value) });
 };
 
+const normalizeMucosa = (v) => {
+  const n = norm(v);
+  if (!n) return '';
+  if (n.includes('palid')) return 'Pálidas (Anemia)';
+  if (n.includes('icteric') || n.includes('amarill')) return 'Ictéricas (Hepatobiliar)';
+  if (n.includes('cianot') || n.includes('azul')) return 'Cianóticas (Hipoxia)';
+  if (n.includes('congest') || n.includes('hiperem')) return 'Congestivas';
+  if (n.includes('rosad') || n.includes('normal')) return 'Rosadas (Normales)';
+  return '';
+};
+
+/** Conteos celulares: "18.500" -> "18500", "90 mil" -> "90000", "2,5 millones" -> "2500000" */
+const countNumber = (v) => {
+  if (!hasText(v)) return '';
+  const s = String(v).toLowerCase();
+  const m = s.match(/\d{1,3}(?:[.,]\d{3})+(?!\d)|\d+(?:[.,]\d+)?/);
+  if (!m) return '';
+  const raw = m[0];
+  let n = /^\d{1,3}(?:[.,]\d{3})+$/.test(raw) ? Number(raw.replace(/[.,]/g, '')) : Number(raw.replace(',', '.'));
+  if (/mill[oó]n/.test(s)) n *= 1e6;
+  else if (/\bmil\b/.test(s)) n *= 1e3;
+  return Number.isFinite(n) ? String(Math.round(n * 100) / 100) : '';
+};
+
+const normalizeHabitat = (v) => {
+  const n = norm(v);
+  if (!n) return '';
+  if (n.includes('mixt') || (n.includes('dentro') && n.includes('fuera'))) return 'Mixto';
+  if (n.includes('interior') || n.includes('dentro') || n.includes('casa')) return 'Interiores';
+  if (n.includes('exterior') || n.includes('fuera') || n.includes('afuera') || n.includes('calle')) return 'Exterior';
+  return '';
+};
+
+const normalizeArea = (v) => {
+  const n = norm(v);
+  if (!n) return '';
+  if (n.includes('rural') || n.includes('campo') || n.includes('campestre') || n.includes('vereda')) return 'Rural';
+  if (n.includes('urban') || n.includes('ciudad')) return 'Urbana';
+  return '';
+};
+
+const normalizeHousingType = (v) => {
+  const n = norm(v);
+  if (!n) return '';
+  if (n.includes('apartament') || n.includes('apto')) return 'Apartamento';
+  if (n.includes('finca') || n.includes('parcela') || n.includes('hacienda')) return 'Finca / Parcela / Hacienda';
+  if (n.includes('albergue') || n.includes('refugio') || n.includes('fundacion')) return 'Albergue / Refugio';
+  if (n.includes('casa') && (n.includes('sin patio') || n.includes('cerrada'))) return 'Casa cerrada (sin patio)';
+  if (n.includes('casa') || n.includes('jardin') || n.includes('patio')) return 'Casa con jardín / patio';
+  return 'Otro';
+};
+
+const normalizeCohabitingSpecies = (v) => {
+  const n = norm(v);
+  if (n.includes('perr') || n.includes('canin')) return 'Caninos';
+  if (n.includes('gat') || n.includes('felin')) return 'Felinos';
+  if (n.includes('ave') || n.includes('pajar') || n.includes('loro') || n.includes('gallin')) return 'Aves';
+  if (n.includes('roedor') || n.includes('raton') || n.includes('rata') || n.includes('hamster') || n.includes('conej')) return 'Roedores';
+  if (n.includes('caball') || n.includes('equin') || n.includes('vaca') || n.includes('cerd') || n.includes('granja') || n.includes('bovin')) return 'Equinos / Granja';
+  return String(v || '').trim();
+};
+
+const yesNo = (b) => (b ? 'Sí' : 'No');
+
+const unique = (list) => Array.from(new Set(list.map((s) => s.trim()).filter(Boolean)));
+
 /**
- * Formulario "Registrar Paciente" (tutor + información básica de la mascota)
+ * Solicitud qPCR, pasos 2 y 3: factores de riesgo, signos clínicos, constantes vitales,
+ * hemograma y comentarios. Las listas (hallazgos, especies, otros factores) se agregan, no reemplazan.
+ * Los campos de factores de riesgo usan el prefijo "rf." (clave dentro de riskFactors).
  */
-export function mapVoiceToRegistroPaciente(data) {
+export function mapVoiceToSolicitudQpcr(data) {
   const changes = [];
   if (!data) return changes;
-  const { tutor = {}, paciente = {}, anamnesis = {}, examen = {} } = data;
+  const { anamnesis = {}, examen = {}, laboratorio = {}, diagnostico = {}, riesgo = {} } = data;
 
-  const { first, last } = splitName(tutor.nombre, tutor.apellidos);
-  push(changes, 'Tutor', 'ownerFirstName', 'Nombres del tutor', first);
-  push(changes, 'Tutor', 'ownerLastName', 'Apellidos del tutor', last);
-  push(changes, 'Tutor', 'ownerDocumentType', 'Tipo de documento', normalizeDocType(tutor.tipo_documento));
-  push(changes, 'Tutor', 'ownerDocumentNumber', 'Número de documento', String(tutor.documento || '').replace(/[^0-9A-Za-z]/g, ''));
-  push(changes, 'Tutor', 'ownerPhone', 'Teléfono', String(tutor.telefono || '').replace(/[^0-9+]/g, ''));
-  push(changes, 'Tutor', 'ownerEmail', 'Correo', hasText(tutor.correo) ? tutor.correo.trim().toLowerCase().replace(/\s+/g, '') : '');
-  push(changes, 'Tutor', 'ownerAddress', 'Dirección', hasText(tutor.direccion) ? tutor.direccion.trim() : '');
+  push(changes, 'Factores de riesgo', 'rf.habitat', 'Hábitat principal', normalizeHabitat(riesgo.habitat));
+  push(changes, 'Factores de riesgo', 'rf.housingArea', 'Área de residencia', normalizeArea(riesgo.area_residencia));
+  const housingType = normalizeHousingType(riesgo.tipo_vivienda);
+  push(changes, 'Factores de riesgo', 'rf.housingType', 'Tipo de vivienda', housingType);
+  if (housingType === 'Otro' && hasText(riesgo.tipo_vivienda)) {
+    push(changes, 'Factores de riesgo', 'rf.otherHousingType', 'Otro tipo de vivienda', riesgo.tipo_vivienda.trim());
+  }
+  const species = unique((Array.isArray(riesgo.especies_convivientes) ? riesgo.especies_convivientes : [])
+    .filter(hasText).map(normalizeCohabitingSpecies));
+  const livesWith = species.length > 0 ? true : riesgo.convive_con_animales;
+  if (typeof livesWith === 'boolean') push(changes, 'Factores de riesgo', 'rf.livesWithOtherAnimals', 'Convive con otros animales', livesWith, yesNo(livesWith));
+  if (species.length) push(changes, 'Factores de riesgo', 'rf.cohabitingSpecies', 'Especies con las que convive (se agregan)', species, species.join(', '));
+  const travel = hasText(riesgo.destino_viaje) ? true : riesgo.viaje_reciente;
+  if (typeof travel === 'boolean') push(changes, 'Factores de riesgo', 'rf.recentTravel', 'Viaje reciente', travel, yesNo(travel));
+  push(changes, 'Factores de riesgo', 'rf.recentTravelDetails', 'Destino del viaje', hasText(riesgo.destino_viaje) ? riesgo.destino_viaje.trim() : '');
+  if (typeof riesgo.exposicion_garrapatas_pulgas === 'boolean') push(changes, 'Factores de riesgo', 'rf.parasiteExposure', 'Exposición a garrapatas o pulgas', riesgo.exposicion_garrapatas_pulgas, yesNo(riesgo.exposicion_garrapatas_pulgas));
+  if (typeof riesgo.acceso_rural_bosque === 'boolean') push(changes, 'Factores de riesgo', 'rf.ruralAccess', 'Acceso a zonas boscosas o rurales', riesgo.acceso_rural_bosque, yesNo(riesgo.acceso_rural_bosque));
+  if (typeof riesgo.agua_estancada_rios === 'boolean') push(changes, 'Factores de riesgo', 'rf.outdoorWater', 'Contacto con aguas estancadas o ríos', riesgo.agua_estancada_rios, yesNo(riesgo.agua_estancada_rios));
+  const otros = unique(Array.isArray(riesgo.otros_factores) ? riesgo.otros_factores.filter(hasText) : []);
+  if (otros.length) push(changes, 'Factores de riesgo', 'otherRiskFactors', 'Otros factores (se agregan)', otros, otros.join(', '));
 
-  push(changes, 'Paciente', 'name', 'Nombre del paciente', hasText(paciente.nombre) ? paciente.nombre.trim() : '');
-  const species = normalizeSpecies(paciente.especie);
-  push(changes, 'Paciente', 'species', 'Especie', species);
-  if (species === 'Otro' && hasText(paciente.especie)) {
-    push(changes, 'Paciente', 'otherSpecies', 'Otra especie', paciente.especie.trim());
-  }
-  push(changes, 'Paciente', 'breed', 'Raza', hasText(paciente.raza) ? paciente.raza.trim() : '');
-  push(changes, 'Paciente', 'sex', 'Sexo', normalizeSex(paciente.sexo));
-  push(changes, 'Paciente', 'weight', 'Peso (kg)', firstNumber(paciente.peso), hasText(paciente.peso) ? `${firstNumber(paciente.peso)} kg` : '');
-  if (typeof paciente.esterilizado === 'boolean') {
-    push(changes, 'Paciente', 'isSterilized', 'Esterilizado', paciente.esterilizado, paciente.esterilizado ? 'Sí' : 'No');
-  }
-  if (hasText(anamnesis.alergias)) {
-    push(changes, 'Paciente', 'hasAllergies', 'Alergias conocidas', true, 'Sí');
-    push(changes, 'Paciente', 'allergies', '¿Cuáles alergias?', anamnesis.alergias.trim());
-  }
-  push(changes, 'Paciente', 'generalCondition', 'Estado general', normalizeGeneralCondition(examen.estado_general));
+  const signos = unique(Array.isArray(anamnesis.sintomas) ? anamnesis.sintomas.filter(hasText) : []);
+  if (signos.length) push(changes, 'Signos clínicos', 'findings', 'Hallazgos a agregar', signos, signos.join(', '));
 
-  const background = joinParts([
+  push(changes, 'Constantes vitales', 'vitalSignsTemp', 'Temperatura', firstNumber(examen.temperatura), hasText(examen.temperatura) ? `${firstNumber(examen.temperatura)} °C` : '');
+  push(changes, 'Constantes vitales', 'vitalSignsHeartRate', 'Frecuencia cardíaca', firstNumber(examen.frecuencia_cardiaca, false), hasText(examen.frecuencia_cardiaca) ? `${firstNumber(examen.frecuencia_cardiaca, false)} bpm` : '');
+  push(changes, 'Constantes vitales', 'vitalSignsResp', 'Frecuencia respiratoria', firstNumber(examen.frecuencia_respiratoria, false), hasText(examen.frecuencia_respiratoria) ? `${firstNumber(examen.frecuencia_respiratoria, false)} rpm` : '');
+  push(changes, 'Constantes vitales', 'vitalSignsCapillaryRefillTime', 'TLLC', firstNumber(examen.tllc), hasText(examen.tllc) ? `${firstNumber(examen.tllc)} s` : '');
+  push(changes, 'Constantes vitales', 'vitalSignsMucosa', 'Mucosas', normalizeMucosa(examen.mucosas));
+
+  push(changes, 'Hemograma', 'cuadroHematicoHematocrito', 'Hematocrito (%)', firstNumber(laboratorio.hematocrito));
+  push(changes, 'Hemograma', 'cuadroHematicoHemoglobina', 'Hemoglobina', firstNumber(laboratorio.hemoglobina));
+  push(changes, 'Hemograma', 'cuadroHematicoLeucocitos', 'Leucocitos', countNumber(laboratorio.leucocitos));
+  push(changes, 'Hemograma', 'cuadroHematicoPlaquetas', 'Plaquetas', countNumber(laboratorio.plaquetas));
+  push(changes, 'Hemograma', 'cuadroHematicoObservaciones', 'Observaciones del hemograma', hasText(laboratorio.observaciones) ? laboratorio.observaciones.trim() : '');
+
+  const notes = joinParts([
+    hasText(anamnesis.motivo_consulta) ? `Motivo: ${anamnesis.motivo_consulta}` : '',
+    hasText(anamnesis.duracion) ? `Evolución: ${anamnesis.duracion}` : '',
     anamnesis.antecedentes,
-    hasText(anamnesis.medicamentos) ? `Medicación: ${anamnesis.medicamentos}` : '',
-    hasText(anamnesis.alimentacion) ? `Alimentación: ${anamnesis.alimentacion}` : '',
+    hasText(anamnesis.medicamentos) ? `Tratamientos: ${anamnesis.medicamentos}` : '',
+    hasText(examen.hallazgos) ? `Examen físico: ${examen.hallazgos}` : '',
+    hasText(examen.hidratacion) ? `Hidratación: ${examen.hidratacion}` : '',
+    anamnesis.observaciones,
+    Array.isArray(diagnostico.diferenciales) && diagnostico.diferenciales.length ? `Diferenciales: ${diagnostico.diferenciales.join(', ')}` : '',
   ]);
-  push(changes, 'Anamnesis', 'medicalBackground', 'Antecedentes médicos', background);
+  push(changes, 'Historia clínica', 'historiaClinicaNotes', 'Comentarios y antecedentes (se agregan)', notes);
 
   return changes;
 }

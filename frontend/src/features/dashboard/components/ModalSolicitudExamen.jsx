@@ -9,6 +9,8 @@ import {
   getClinicalArgumentation,
 } from '../services/qpcrApi.js';
 import { fileApi, readFileAsDataUrl, toStoredFileRef, MAX_FILE_BYTES } from '../services/fileApi.js';
+import AsistenteVozVeterinario from './AsistenteVozVeterinario.jsx';
+import { mapVoiceToSolicitudQpcr } from '../utils/voiceMappers.js';
 import {
   CLINICAL_CATEGORIES,
   CLINICAL_EXAMS,
@@ -534,6 +536,111 @@ export const getSampleIconAndColor = (sampleName = '') => {
     return { icon: '🥩', badge: 'Tejido Biopsia en Formol', color: 'bg-orange-100 text-orange-900 border-orange-200' };
   }
   return { icon: '📦', badge: 'Muestra Biológica Específica', color: 'bg-slate-100 text-slate-800 border-slate-200' };
+};
+
+// ============================================================================
+// Signos dictados por voz → opción del listado prediseñado u "otros signos"
+// ============================================================================
+const PREDEFINED_FINDINGS = Array.from(new Set(SYNDROMES_LIST.flatMap((s) => s.symptoms || [])));
+
+/** Minúsculas, sin tildes ni signos, y cada palabra en singular simple ("vómitos" → "vomito") */
+const findingKey = (text) => String(text || '')
+  .toLowerCase()
+  .normalize('NFD')
+  .replace(/[̀-ͯ]/g, '')
+  .replace(/[^a-z0-9ñ\s]/g, ' ')
+  .split(/\s+/)
+  .filter(Boolean)
+  .map((w) => (w.length > 4 && w.endsWith('es') && !w.endsWith('ies') ? w.slice(0, -2) : (w.length > 3 && w.endsWith('s') ? w.slice(0, -1) : w)))
+  .join(' ');
+
+const PREDEFINED_FINDINGS_BY_KEY = new Map(PREDEFINED_FINDINGS.map((f) => [findingKey(f), f]));
+
+// Formas habituales de decir una opción del listado (solo apuntan a opciones que existen)
+const FINDING_SYNONYMS = {
+  'mucosas palidas': 'Palidez de mucosas',
+  'mucosa palida': 'Palidez de mucosas',
+  'palidez': 'Palidez de mucosas',
+  'sangrado nasal': 'Epistaxis',
+  'sangrado por la nariz': 'Epistaxis',
+  'ganglios inflamados': 'Linfadenopatía',
+  'ganglios aumentados': 'Linfadenopatía',
+  'ganglios linfaticos aumentados': 'Linfadenopatía',
+  'decaido': 'Decaimiento',
+  'decaida': 'Decaimiento',
+  'cojea': 'Cojera',
+  'no come': 'Anorexia',
+  'falta de apetito': 'Anorexia',
+  'inapetencia': 'Anorexia',
+  'hiporexia': 'Anorexia',
+  'vomita': 'Vómito',
+  'convulsiona': 'Convulsiones',
+  'orina con sangre': 'Hematuria',
+  'sangre en la orina': 'Hematuria',
+  'toma mucha agua y orina mucho': 'Poliuria / Polidipsia',
+  'poliuria': 'Poliuria / Polidipsia',
+  'polidipsia': 'Poliuria / Polidipsia',
+  'adelgazamiento': 'Pérdida de peso',
+  'baja de peso': 'Pérdida de peso',
+  'picazon': 'Prurito',
+  'rasquina': 'Prurito',
+  'caida de pelo': 'Alopecia',
+  'perdida de pelo': 'Alopecia',
+  'costras': 'Pápulas / Costras',
+  'papulas': 'Pápulas / Costras',
+  'moretones': 'Equimosis',
+  'ojos amarillos': 'Ictericia',
+  'dificultad respiratoria': 'Disnea',
+  'dificultad para respirar': 'Disnea',
+  'ascitis': 'Edema periférico / Ascitis',
+  'uremia': 'Azotemia / Uremia',
+  'azotemia': 'Azotemia / Uremia',
+  'plaquetas bajas': 'Trombocitopenia',
+};
+Object.entries(FINDING_SYNONYMS).forEach(([said, option]) => {
+  const key = findingKey(said);
+  if (PREDEFINED_FINDINGS.includes(option) && !PREDEFINED_FINDINGS_BY_KEY.has(key)) PREDEFINED_FINDINGS_BY_KEY.set(key, option);
+});
+
+/** Devuelve el nombre de la opción del listado si el signo dictado corresponde a una, o null */
+const matchPredefinedFinding = (dictated) => {
+  const key = findingKey(dictated);
+  if (!key) return null;
+  if (PREDEFINED_FINDINGS_BY_KEY.has(key)) return PREDEFINED_FINDINGS_BY_KEY.get(key);
+  // Variantes cortas que contienen la opción completa: "fiebre alta" → "Fiebre"
+  const words = key.split(' ');
+  let best = null;
+  let bestLen = 0;
+  PREDEFINED_FINDINGS_BY_KEY.forEach((name, k) => {
+    const kWords = k.split(' ');
+    if (words.length <= kWords.length + 1 && ` ${key} `.includes(` ${k} `) && k.length > bestLen) {
+      best = name;
+      bestLen = k.length;
+    }
+  });
+  return best;
+};
+
+/** Separa el cambio "findings" del dictado en opciones del listado y otros signos identificados */
+const splitDictatedFindings = (changes) => {
+  const idx = changes.findIndex((c) => c.field === 'findings');
+  if (idx === -1) return changes;
+  const listed = [];
+  const others = [];
+  changes[idx].value.forEach((f) => {
+    const match = matchPredefinedFinding(f);
+    if (match) listed.push(match);
+    else others.push(f.trim().charAt(0).toUpperCase() + f.trim().slice(1));
+  });
+  const out = changes.filter((_, i) => i !== idx);
+  const uniq = (l) => Array.from(new Set(l));
+  if (listed.length) {
+    out.unshift({ section: 'Signos clínicos', field: 'findings', label: 'Del listado (se marcan)', value: uniq(listed), display: uniq(listed).join(', ') });
+  }
+  if (others.length) {
+    out.splice(listed.length ? 1 : 0, 0, { section: 'Signos clínicos', field: 'otherFindings', label: 'Otros signos identificados (se agregan)', value: uniq(others), display: uniq(others).join(', ') });
+  }
+  return out;
 };
 
 export default function ModalSolicitudExamen({
@@ -1964,6 +2071,61 @@ export default function ModalSolicitudExamen({
       setSelectedFindings((prev) => [...prev, clean]);
     }
     setManualFindingInput('');
+  };
+
+  /** Cambios aprobados del dictado por voz (paso 2: factores de riesgo; paso 3: evaluación clínica) */
+  const handleApplyVoiceChanges = (changes) => {
+    Object.entries(changes).forEach(([field, value]) => {
+      if (!field.startsWith('rf.')) return;
+      const key = field.slice(3);
+      if (key === 'cohabitingSpecies') {
+        setRiskFactors((prev) => ({ ...prev, cohabitingSpecies: Array.from(new Set([...prev.cohabitingSpecies, ...value])) }));
+      } else {
+        handleRiskChange(key, value);
+      }
+    });
+    if (Array.isArray(changes.otherRiskFactors) && changes.otherRiskFactors.length > 0) {
+      setOtherRiskFactorsList((prev) => Array.from(new Set([...prev, ...changes.otherRiskFactors])));
+    }
+
+    // Signos del listado prediseñado: se marcan como opción
+    const listed = Array.isArray(changes.findings) ? changes.findings : [];
+    // Signos que no están en el listado: van a "otros signos identificados" (como el agregado manual)
+    const others = Array.isArray(changes.otherFindings) ? changes.otherFindings : [];
+    if (listed.length || others.length) {
+      if (others.length) setCustomFindings((prev) => Array.from(new Set([...prev, ...others])));
+      setSelectedFindings((prev) => Array.from(new Set([...prev, ...listed, ...others])));
+      setIsAsymptomatic(false);
+    }
+    if (changes.vitalSignsTemp !== undefined) setVitalSignsTemp(changes.vitalSignsTemp);
+    if (changes.vitalSignsHeartRate !== undefined) setVitalSignsHeartRate(changes.vitalSignsHeartRate);
+    if (changes.vitalSignsResp !== undefined) setVitalSignsResp(changes.vitalSignsResp);
+    if (changes.vitalSignsCapillaryRefillTime !== undefined) setVitalSignsCapillaryRefillTime(changes.vitalSignsCapillaryRefillTime);
+    if (changes.vitalSignsMucosa !== undefined) setVitalSignsMucosa(changes.vitalSignsMucosa);
+
+    const labSetters = {
+      cuadroHematicoHematocrito: setCuadroHematicoHematocrito,
+      cuadroHematicoHemoglobina: setCuadroHematicoHemoglobina,
+      cuadroHematicoLeucocitos: setCuadroHematicoLeucocitos,
+      cuadroHematicoPlaquetas: setCuadroHematicoPlaquetas,
+      cuadroHematicoObservaciones: setCuadroHematicoObservaciones,
+    };
+    let dictatedLab = false;
+    Object.entries(labSetters).forEach(([field, setter]) => {
+      if (changes[field] !== undefined) {
+        setter(changes[field]);
+        dictatedLab = true;
+      }
+    });
+    // Valores de hemograma dictados implican que sí hay evaluación clínica previa
+    if (dictatedLab) {
+      setHasPreviousClinicalExam('si');
+      clearValidationError('step3-previous-exam-card');
+    }
+
+    if (changes.historiaClinicaNotes) {
+      setHistoriaClinicaNotes((prev) => (prev.trim() ? `${prev.trim()}\n${changes.historiaClinicaNotes}` : changes.historiaClinicaNotes));
+    }
   };
 
   const handleToggleProfile = (profileId) => {
@@ -4357,6 +4519,41 @@ export default function ModalSolicitudExamen({
           {/* Requerimiento: Desde riesgos en adelante es la solicitud porque    */}
           {/* estos factores modulan el perfil qPCR a solicitar                  */}
           {/* ================================================================== */}
+          {/* Dictado por voz desde factores de riesgo (paso 2) hasta evaluación clínica (paso 3).
+              Una sola instancia: lo dictado en el paso 2 que corresponde al 3 queda listo al avanzar. */}
+          {!isOrderSuccess && !isControlReviewOpen && requestCategory === 'qpcr' && (currentStep === 2 || currentStep === 3) && (
+            <div className="mb-5">
+              <AsistenteVozVeterinario
+                contextSection={currentStep === 2 ? 'riesgo' : 'examen'}
+                contextLabel={currentStep === 2 ? 'Factores de riesgo' : 'Evaluación clínica'}
+                mapChanges={(data) => splitDictatedFindings(mapVoiceToSolicitudQpcr(data))}
+                currentValues={{
+                  'rf.habitat': riskFactors.habitat,
+                  'rf.housingArea': riskFactors.housingArea,
+                  'rf.housingType': riskFactors.housingType,
+                  'rf.otherHousingType': riskFactors.otherHousingType,
+                  'rf.livesWithOtherAnimals': riskFactors.livesWithOtherAnimals,
+                  'rf.recentTravel': riskFactors.recentTravel,
+                  'rf.recentTravelDetails': riskFactors.recentTravelDetails,
+                  'rf.parasiteExposure': riskFactors.parasiteExposure,
+                  'rf.ruralAccess': riskFactors.ruralAccess,
+                  'rf.outdoorWater': riskFactors.outdoorWater,
+                  vitalSignsTemp,
+                  vitalSignsHeartRate,
+                  vitalSignsResp,
+                  vitalSignsCapillaryRefillTime,
+                  vitalSignsMucosa,
+                  cuadroHematicoHematocrito,
+                  cuadroHematicoHemoglobina,
+                  cuadroHematicoLeucocitos,
+                  cuadroHematicoPlaquetas,
+                  cuadroHematicoObservaciones,
+                }}
+                onApply={handleApplyVoiceChanges}
+              />
+            </div>
+          )}
+
           {!isOrderSuccess && !isControlReviewOpen && requestCategory === 'qpcr' && currentStep === 2 && (
             <div className="space-y-6 animate-in fade-in duration-150">
               
@@ -4929,7 +5126,11 @@ export default function ModalSolicitudExamen({
                     HALLAZGOS FRECUENTES ASOCIADOS
                   </h4>
                   <div className="flex flex-wrap gap-2">
-                    {availableFindingsFromSyndromes.map((finding) => {
+                    {[
+                      ...availableFindingsFromSyndromes,
+                      // Opciones del listado marcadas (p. ej. por dictado) cuyo síndrome no está seleccionado
+                      ...selectedFindings.filter((f) => PREDEFINED_FINDINGS.includes(f) && !availableFindingsFromSyndromes.includes(f)),
+                    ].map((finding) => {
                       const isSelected = selectedFindings.includes(finding);
                       return (
                         <button
@@ -4947,25 +5148,42 @@ export default function ModalSolicitudExamen({
                       );
                     })}
 
-                    {customFindings.map((finding) => {
-                      const isSelected = selectedFindings.includes(finding);
-                      return (
-                        <button
-                          key={finding}
-                          type="button"
-                          onClick={() => handleToggleFinding(finding)}
-                          className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer flex items-center gap-1 ${
-                            isSelected
-                              ? 'bg-sky-600 text-white shadow-2xs'
-                              : 'bg-sky-50 border border-sky-300 text-sky-800'
-                          }`}
-                        >
-                          <span>✦</span> {finding}
-                        </button>
-                      );
-                    })}
                   </div>
                 </div>
+
+                {/* Signos que no están en el listado prediseñado (agregados a mano o por dictado) */}
+                {(() => {
+                  const otherFindings = customFindings.filter(
+                    (f) => !availableFindingsFromSyndromes.includes(f) && !PREDEFINED_FINDINGS.includes(f)
+                  );
+                  if (otherFindings.length === 0) return null;
+                  return (
+                    <div className="pt-3 border-t border-slate-100">
+                      <h4 className="text-[11px] font-extrabold text-slate-500 uppercase tracking-wider mb-2.5">
+                        OTROS SIGNOS IDENTIFICADOS
+                      </h4>
+                      <div className="flex flex-wrap gap-2">
+                        {otherFindings.map((finding) => {
+                          const isSelected = selectedFindings.includes(finding);
+                          return (
+                            <button
+                              key={finding}
+                              type="button"
+                              onClick={() => handleToggleFinding(finding)}
+                              className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer flex items-center gap-1 ${
+                                isSelected
+                                  ? 'bg-sky-600 text-white shadow-2xs'
+                                  : 'bg-sky-50 border border-sky-300 text-sky-800'
+                              }`}
+                            >
+                              <span>✦</span> {finding}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })()}
 
                 <div className="pt-3 border-t border-slate-100">
                   <label className="block text-[11px] font-extrabold text-slate-500 uppercase tracking-wider mb-1.5">

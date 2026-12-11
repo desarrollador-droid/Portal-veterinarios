@@ -10,6 +10,7 @@ const MAX_TRANSCRIPT_CHARS = 12000;
 
 const nullableString = { type: ['string', 'null'] };
 const stringArray = { type: 'array', items: { type: 'string' } };
+const nullableBoolean = { type: ['boolean', 'null'] };
 
 const section = (props) => ({
   type: 'object',
@@ -58,10 +59,31 @@ export const CONSULTATION_SCHEMA = section({
     frecuencia_cardiaca: nullableString,
     frecuencia_respiratoria: nullableString,
     mucosas: nullableString,
+    tllc: nullableString,
     hidratacion: nullableString,
     condicion_corporal: nullableString,
     estado_general: nullableString,
     hallazgos: nullableString,
+  }),
+  riesgo: section({
+    habitat: nullableString,
+    area_residencia: nullableString,
+    tipo_vivienda: nullableString,
+    convive_con_animales: nullableBoolean,
+    especies_convivientes: stringArray,
+    viaje_reciente: nullableBoolean,
+    destino_viaje: nullableString,
+    exposicion_garrapatas_pulgas: nullableBoolean,
+    acceso_rural_bosque: nullableBoolean,
+    agua_estancada_rios: nullableBoolean,
+    otros_factores: stringArray,
+  }),
+  laboratorio: section({
+    hematocrito: nullableString,
+    hemoglobina: nullableString,
+    leucocitos: nullableString,
+    plaquetas: nullableString,
+    observaciones: nullableString,
   }),
   diagnostico: section({
     diferenciales: stringArray,
@@ -75,13 +97,15 @@ const SECTION_LABELS = {
   paciente: 'Paciente',
   anamnesis: 'Anamnesis',
   examen: 'Examen clínico',
+  riesgo: 'Factores de riesgo',
+  laboratorio: 'Hemograma / laboratorio',
   diagnostico: 'Diagnóstico',
 };
 
 const buildInstructions = (currentSection) => `
 Eres un asistente especializado en documentación de consultas veterinarias en Colombia.
-Organiza la información dictada por el médico veterinario en las cinco secciones del
-formulario: tutor, paciente, anamnesis, examen y diagnostico.
+Organiza la información dictada por el médico veterinario en las secciones del
+formulario: tutor, paciente, anamnesis, examen, riesgo, laboratorio y diagnostico.
 
 Reglas:
 1. Extrae solamente datos mencionados explícitamente en el dictado.
@@ -95,6 +119,13 @@ Reglas:
 8. Si un dato no puede clasificarse con seguridad, no lo fuerces en otra sección.
 9. Especie: usa "Canino", "Felino" u otra especie en español. Sexo: "Macho" o "Hembra".
 10. Separa nombre y apellidos del tutor cuando sea posible.
+11. "tllc" es el tiempo de llenado capilar en segundos. "laboratorio" recoge solo valores de hemograma
+    que el veterinario dicte (hematocrito %, hemoglobina g/dL, leucocitos, plaquetas).
+12. En "sintomas" lista cada signo clínico por separado y en pocas palabras (ej. "fiebre", "vómito", "tos").
+13. "riesgo" son factores epidemiológicos: hábitat (interiores, exterior o mixto), área (urbana o rural),
+    tipo de vivienda, convivencia con otros animales y sus especies, viajes recientes y destino,
+    exposición a garrapatas o pulgas, acceso a zonas rurales o boscosas y contacto con agua estancada o ríos.
+    Los booleanos solo son true/false si el veterinario lo dice; si no lo menciona, null.
 
 Sección visible cuando el veterinario empezó a dictar: ${SECTION_LABELS[currentSection] || currentSection || 'No especificada'}.
 Esta sección es una pista, no una restricción: extrae también datos de las demás secciones.
