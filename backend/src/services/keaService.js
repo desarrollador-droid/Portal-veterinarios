@@ -1695,10 +1695,14 @@ export const keaService = {
     }
 
     const patientCode = patientData.id || `PAC-${Date.now().toString().slice(-4)}`;
-    const fullName = `${patientData.name || ''} ${patientData.lastName || ''}`.trim() || 'Paciente sin nombre';
+    // El paciente hereda el apellido del tutor cuando no trae uno propio
+    const patientLastName = patientData.lastName || patientData.ownerLastName || patientData.owner?.lastName || '';
+    const fullName = `${patientData.name || ''} ${patientLastName}`.trim() || 'Paciente sin nombre';
     const species = patientData.species || 'Canino';
     const breed = patientData.breed || 'Mestizo';
-    const parsedWeight = parseFloat(String(patientData.weight || '5').replace(/[^0-9.]/g, '')) || 5;
+    // Peso solo si se conoce: PESO_KG es opcional en Kea y un valor inventado terminaría mostrándose como real
+    const parsedWeight = parseFloat(String(patientData.weight || '').replace(',', '.').replace(/[^0-9.]/g, ''));
+    const hasWeight = Number.isFinite(parsedWeight) && parsedWeight > 0;
     const rawNit = String(patientData.clinicNit || patientData.nit || patientData.veterinaria || patientData.codigoSedeNit || '').replace(/[^0-9]/g, '');
     const nit = rawNit || '900000001';
     const ownerName = patientData.ownerName || `${patientData.ownerFirstName || patientData.owner?.firstName || ''} ${patientData.ownerLastName || patientData.owner?.lastName || ''}`.trim() || patientData.owner?.name || 'Tutor no registrado';
@@ -1748,7 +1752,7 @@ export const keaService = {
         RAZA: breed || 'Mestizo',
         SEXO: (patientData.sex || 'macho').toLowerCase().startsWith('h') ? 'hembra' : 'macho',
         EDAD: parseInt(patientData.age) || 1,
-        PESO_KG: parsedWeight,
+        ...(hasWeight ? { PESO_KG: parsedWeight } : {}),
         FECHA_NACIMIENTO: birthDateStr,
         PROPIETARIO: currentOwner,
         VETERINARIA: currentNit,
@@ -1833,7 +1837,8 @@ export const keaService = {
 
     const payload = {};
     if (updateData.weight !== undefined) {
-      payload.PESO_KG = parseFloat(String(updateData.weight).replace(/[^0-9.]/g, '')) || 5;
+      const w = parseFloat(String(updateData.weight).replace(',', '.').replace(/[^0-9.]/g, ''));
+      if (Number.isFinite(w) && w > 0) payload.PESO_KG = w;
     }
     if (updateData.status !== undefined) {
       payload.ESTADO = updateData.status.toLowerCase();

@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -133,6 +134,32 @@ export const clinicService = {
    */
   getById(id) {
     return clinics.find((c) => c.id === id) || null;
+  },
+
+  /**
+   * Código aleatorio del QR de pre-registro de tutores de una veterinaria.
+   * Se crea la primera vez; con regenerate el anterior deja de funcionar.
+   */
+  getIntakeCode(clinicId, { regenerate = false } = {}) {
+    const clinic = this.getById(clinicId);
+    if (!clinic) throw new Error('Veterinaria no encontrada');
+    if (!clinic.intakeCode || regenerate) {
+      let code;
+      do {
+        code = crypto.randomBytes(9).toString('base64url');
+      } while (clinics.some((c) => c.intakeCode === code));
+      clinic.intakeCode = code;
+      clinic.intakeCodeUpdatedAt = new Date().toISOString();
+      saveClinicsToDisk();
+    }
+    return { code: clinic.intakeCode, updatedAt: clinic.intakeCodeUpdatedAt || null };
+  },
+
+  /** Veterinaria dueña de un código de pre-registro (o null si no existe o fue regenerado) */
+  findByIntakeCode(code) {
+    const clean = String(code || '').trim();
+    if (!/^[A-Za-z0-9_-]{8,40}$/.test(clean)) return null;
+    return clinics.find((c) => c.intakeCode === clean) || null;
   },
 
   /**

@@ -959,12 +959,13 @@ export const patientService = {
       keaRecordId: keaPatient?.keaRecordId || null,
       name: data.name,
       lastName: patientLastName,
+      fullName: `${data.name || ''} ${patientLastName}`.trim(),
       avatar: resolvedSpecies.toLowerCase().includes('felin') ? '🐱' : resolvedSpecies.toLowerCase().includes('canin') ? '🐶' : '🐾',
       species: resolvedSpecies,
       breed: data.breed || 'Mestizo',
       sex: data.sex || 'Hembra',
       birthDate: birthDate,
-      weight: data.weight || '4.0 kg',
+      weight: data.weight || 'Sin registrar',
       clinicId: data.clinicId || (data.clinicNit ? `kea-vet-${cleanNumber(data.clinicNit)}` : null),
       clinicNit: cleanNumber(data.clinicNit || data.nit || data.codigoSedeNit),
       nit: cleanNumber(data.clinicNit || data.nit || data.codigoSedeNit),
@@ -1037,7 +1038,7 @@ export const patientService = {
       attendingVet: data.attendingVet || (keaPatient?.attendingVet && keaPatient.attendingVet !== 'Dr. Asignado' ? keaPatient.attendingVet : 'Dr. Alejandro Morales'),
       notes: data.notes || '',
       healthMetrics: {
-        weightHistory: [{ date: new Date().toLocaleDateString('es-ES'), weight: data.weight || '4.0 kg' }],
+        weightHistory: data.weight ? [{ date: new Date().toLocaleDateString('es-ES'), weight: data.weight }] : [],
         vitalSigns: {
           heartRate: data.vitalSigns?.heartRate || data.vitalSignsHeartRate || 'No registrada',
           temperature: data.vitalSigns?.temperature || data.vitalSignsTemp || 'No registrada',
@@ -1071,6 +1072,53 @@ export const patientService = {
       ...newPatient,
       age: calculateAgeFromBirthDate(newPatient.birthDate),
     };
+  },
+
+  /**
+   * Pre-registro hecho por el tutor desde el QR de la veterinaria (sin sesión).
+   * En Kea el paciente queda "activo" (Kea solo admite activo/inactivo); en el portal queda
+   * "pendiente por atención" hasta que el médico lo atienda. Ese estado local se conserva
+   * en la sincronización porque Kea no lo modifica.
+   */
+  async createFromIntake(clinic, data) {
+    const nit = cleanNumber(clinic.nit || clinic.cedula);
+    const docNumber = String(data.ownerDocumentNumber || '').trim();
+
+    // Reenvío del mismo formulario: no duplicar al paciente pendiente
+    const duplicate = patientsStore.find((p) =>
+      p.status === 'pendiente por atención' &&
+      p.intake?.source === 'qr' &&
+      (p.clinicId === clinic.id || (nit && cleanNumber(p.clinicNit) === nit)) &&
+      String(p.owner?.documentNumber || '').trim() === docNumber &&
+      String(p.name || '').trim().toLowerCase() === String(data.name || '').trim().toLowerCase()
+    );
+    if (duplicate) return { patient: duplicate, duplicate: true };
+
+    const sede = Array.isArray(clinic.sedes) && clinic.sedes[0] ? clinic.sedes[0] : null;
+    const created = await this.createPatient({
+      ...data,
+      lastName: data.ownerLastName, // la mascota lleva el apellido del tutor
+      ownerName: `${data.ownerFirstName} ${data.ownerLastName}`.trim(),
+      ownerDocument: `${data.ownerDocumentType} ${docNumber}`.trim(),
+      clinicId: clinic.id,
+      clinicNit: nit,
+      sedeId: sede?.id || undefined,
+      sedeNombre: sede?.nombreSede || undefined,
+      codigoSedeNit: sede?.codigoSedeNit || (nit ? `#nit-${nit}` : undefined),
+      attendingVet: 'Por asignar',
+      status: 'activo', // Valor que Kea acepta
+      medicalBackground: 'Pre-registro del tutor: pendiente de valoración clínica.',
+    });
+
+    const stored = patientsStore.find((p) => p.id === created.id);
+    if (stored) {
+      stored.status = 'pendiente por atención';
+      stored.lastKeaStatus = 'activo';
+      stored.intake = { source: 'qr', submittedAt: new Date().toISOString(), consentAt: data.consentAt };
+      stored.consultations = [];
+      savePatientsToDisk();
+    }
+    return { patient: stored || created, duplicate: false };
   },
 
   async deletePatient(id) {
@@ -1185,7 +1233,7 @@ export const patientService = {
             healthMetrics: {
               ...keaPat.healthMetrics,
               ...(current.healthMetrics || {}),
-              weightHistory: current.healthMetrics?.weightHistory || [{ date: keaPat.lastVisit || 'Hoy', weight: keaPat.weight || '5 kg' }],
+              weightHistory: current.healthMetrics?.weightHistory || (keaPat.weight && keaPat.weight !== 'Sin registrar' ? [{ date: keaPat.lastVisit || 'Hoy', weight: keaPat.weight }] : []),
               vitalSignsHistory: current.healthMetrics?.vitalSignsHistory || [],
               vitalSigns: current.healthMetrics?.vitalSigns || {
                 heartRate: 'No registrada',

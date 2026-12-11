@@ -8,6 +8,7 @@ import adminRoutes from './routes/adminRoutes.js';
 import voiceRoutes from './routes/voiceRoutes.js';
 import authRoutes from './routes/authRoutes.js';
 import fileRoutes from './routes/fileRoutes.js';
+import intakeRoutes from './routes/intakeRoutes.js';
 import { clinicService } from './services/clinicService.js';
 import { patientService } from './services/patientService.js';
 
@@ -16,8 +17,27 @@ dotenv.config();
 const app = express();
 const PORT = process.env.PORT || 5000;
 
+// Detrás de un proxy (Render, Railway, etc.) la IP real del cliente llega en X-Forwarded-For.
+// Solo se confía en ese encabezado si se indica, para que el límite de envíos no se pueda evadir.
+if (process.env.TRUST_PROXY) {
+  app.set('trust proxy', /^\d+$/.test(process.env.TRUST_PROXY) ? Number(process.env.TRUST_PROXY) : process.env.TRUST_PROXY);
+}
+
+// Orígenes permitidos: el portal en desarrollo (este computador o un celular en la misma red local,
+// p. ej. al abrir el QR de pre-registro) y los dominios de producción listados en CORS_ORIGINS.
+const extraOrigins = String(process.env.CORS_ORIGINS || '')
+  .split(',')
+  .map((o) => o.trim().replace(/\/$/, ''))
+  .filter(Boolean);
+const DEV_ORIGIN = /^http:\/\/(localhost|127\.0\.0\.1|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+)(:\d+)?$/;
 app.use(cors({
-  origin: ['http://localhost:5173', 'http://127.0.0.1:5173'],
+  origin(origin, callback) {
+    // Sin encabezado Origin: peticiones del mismo servidor, curl, etc.
+    if (!origin || extraOrigins.includes(origin) || (process.env.NODE_ENV !== 'production' && DEV_ORIGIN.test(origin))) {
+      return callback(null, true);
+    }
+    return callback(null, false);
+  },
   credentials: true,
 }));
 app.use(express.json({ limit: '50mb' }));
@@ -48,6 +68,9 @@ app.use('/api/auth', authRoutes);
 
 // Archivos clínicos (hemogramas, historias clínicas, documentos) almacenados en Cloudinary de forma privada
 app.use('/api/files', fileRoutes);
+
+// Pre-registro público de tutores desde el QR de cada veterinaria (sin sesión)
+app.use('/api/public/intake', intakeRoutes);
 
 app.listen(PORT, () => {
   console.log(`🚀 VetLab Backend corriendo en http://localhost:${PORT}`);

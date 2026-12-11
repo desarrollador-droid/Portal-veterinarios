@@ -12,6 +12,10 @@ router.post('/', clinicController.create);
 router.put('/:id', clinicController.update);
 router.delete('/:id', clinicController.delete);
 
+// Código del QR de pre-registro de tutores (consultar / regenerar)
+router.get('/:id/intake-code', clinicController.getIntakeCode);
+router.post('/:id/intake-code/regenerate', clinicController.regenerateIntakeCode);
+
 // Rutas de Sedes
 router.post('/:id/sedes', clinicController.addSede);
 router.put('/:id/sedes/:sedeId', clinicController.updateSede);

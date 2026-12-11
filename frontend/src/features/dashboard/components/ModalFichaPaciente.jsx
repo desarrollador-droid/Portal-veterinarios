@@ -446,6 +446,34 @@ export default function ModalFichaPaciente({
           {/* 5. Datos Generales & Tutor (Anamnesis completa + Factores)     */}
           {/* 6. Historial de Cambios                                        */}
           {/* ============================================================== */}
+
+          {/* Paciente pre-registrado por el tutor con el QR: pendiente de la primera atención */}
+          {String(patient.status || '').toLowerCase() === 'pendiente por atención' && (
+            <div className="mb-4 p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="text-xs text-amber-900 dark:text-amber-200">
+                <div className="font-extrabold text-sm">
+                  {patient.intake?.source === 'qr' ? '📲 Pre-registrado por el tutor' : 'Pendiente por atención'}
+                </div>
+                <p className="mt-0.5 leading-relaxed">
+                  {patient.intake?.source === 'qr'
+                    ? `El tutor registró estos datos${patient.intake.submittedAt ? ` el ${new Date(patient.intake.submittedAt).toLocaleDateString('es-CO')}` : ''}. Verifícalos con él en la cita y marca al paciente como atendido.`
+                    : 'Este paciente está pendiente de su primera atención.'}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={async () => {
+                  try {
+                    await onUpdatePatient(patient.id, { status: 'activo' });
+                  } catch (_) {}
+                }}
+                className="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold cursor-pointer shrink-0"
+              >
+                ✓ Marcar como atendido
+              </button>
+            </div>
+          )}
+
           <div className="bg-white dark:bg-[#1b143c] rounded-2xl border border-slate-200/90 dark:border-[#2b2052] shadow-xs overflow-hidden">
             {/* Pestañas de Navegación Modular (Sin scrollbar nativo desagradable) */}
             <div className="flex border-b border-slate-200 dark:border-[#2b2052] bg-slate-50/70 dark:bg-[#171035] text-xs font-bold px-3 sm:px-4 gap-1 sm:gap-1.5 overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">

@@ -6,6 +6,7 @@ import TarjetasEstadisticas from '../components/TarjetasEstadisticas.jsx';
 import TablaPacientes from '../components/TablaPacientes.jsx';
 import ModalFichaPaciente from '../components/ModalFichaPaciente.jsx';
 import ModalRegistroPaciente from '../components/ModalRegistroPaciente.jsx';
+import ModalQrPreRegistro from '../components/ModalQrPreRegistro.jsx';
 import ModalSolicitudExamen from '../components/ModalSolicitudExamen.jsx';
 import ModuloNuevoExamen from '../components/ModuloNuevoExamen.jsx';
 import VistaSeguimientoOrdenes from '../components/VistaSeguimientoOrdenes.jsx';
@@ -44,6 +45,7 @@ export default function PortalVeterinarios({ currentUser = null, onLogout = null
 
   const [selectedPatient, setSelectedPatient] = useState(null);
   const [showNewPatientWizard, setShowNewPatientWizard] = useState(false);
+  const [showIntakeQr, setShowIntakeQr] = useState(false);
   const [showGeneralExamModal, setShowGeneralExamModal] = useState(false);
   const [toastMessage, setToastMessage] = useState('');
 
@@ -423,6 +425,15 @@ export default function PortalVeterinarios({ currentUser = null, onLogout = null
                 </div>
 
                 <div className="flex items-center gap-3 flex-wrap">
+                  {/* Botón: QR para que el tutor se pre-registre sin iniciar sesión */}
+                  <button
+                    onClick={() => setShowIntakeQr(true)}
+                    title="QR y enlace para que el tutor registre sus datos y los de su mascota antes de la cita"
+                    className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border-2 border-slate-300 text-slate-700 hover:bg-slate-100 font-bold text-sm transition-all shadow-2xs cursor-pointer"
+                  >
+                    <span className="text-base">📲</span> QR de pre-registro
+                  </button>
+
                   {/* Botón: + Registrar nuevo paciente (Wizard) */}
                   <button
                     onClick={() => setShowNewPatientWizard(true)}
@@ -564,6 +575,11 @@ export default function PortalVeterinarios({ currentUser = null, onLogout = null
           onClose={() => setShowNewPatientWizard(false)}
           onCreated={handleCreatePatient}
         />
+      )}
+
+      {/* QR / enlace de pre-registro de tutores */}
+      {showIntakeQr && (
+        <ModalQrPreRegistro activeClinic={activeClinic} onClose={() => setShowIntakeQr(false)} />
       )}
 
       {/* Modal Fallback Directo si se requiere abrir como modal */}

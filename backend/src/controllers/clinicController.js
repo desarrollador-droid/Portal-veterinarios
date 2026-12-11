@@ -1,10 +1,27 @@
 import { clinicService } from '../services/clinicService.js';
 
 export const clinicController = {
+  getIntakeCode(req, res) {
+    try {
+      res.json({ success: true, data: clinicService.getIntakeCode(req.params.id) });
+    } catch (error) {
+      res.status(404).json({ success: false, message: error.message });
+    }
+  },
+
+  regenerateIntakeCode(req, res) {
+    try {
+      res.json({ success: true, data: clinicService.getIntakeCode(req.params.id, { regenerate: true }) });
+    } catch (error) {
+      res.status(404).json({ success: false, message: error.message });
+    }
+  },
+
   getAll(req, res) {
     try {
       const { search, type, status } = req.query;
-      const data = clinicService.getAll({ search, type, status });
+      // El código del QR de pre-registro no se incluye en el listado general
+      const data = clinicService.getAll({ search, type, status }).map(({ intakeCode, ...c }) => c);
       res.json({
         success: true,
         count: data.length,

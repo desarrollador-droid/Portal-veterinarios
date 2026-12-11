@@ -11,6 +11,12 @@ export default function TablaPacientes({
 }) {
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
+  // Solo pacientes "Pendiente por atención" (p. ej. pre-registrados por el tutor con el QR)
+  const [onlyPending, setOnlyPending] = useState(false);
+
+  const isPending = (p) => String(p.status || '').toLowerCase() === 'pendiente por atención';
+  const pendingCount = patients.filter(isPending).length;
+  const visiblePatients = onlyPending ? patients.filter(isPending) : patients;
 
   // Reiniciar a página 1 cuando cambian los filtros o el tamaño de página
   useEffect(() => {
@@ -22,15 +28,21 @@ export default function TablaPacientes({
     filters?.sampleStatus,
     filters?.sedeId,
     pageSize,
+    onlyPending,
   ]);
 
-  const totalPatients = patients?.length || 0;
+  // Si ya no quedan pendientes, volver a mostrar todos
+  useEffect(() => {
+    if (onlyPending && pendingCount === 0) setOnlyPending(false);
+  }, [onlyPending, pendingCount]);
+
+  const totalPatients = visiblePatients.length;
   const totalPages = Math.max(1, Math.ceil(totalPatients / pageSize));
   const validPage = Math.min(Math.max(1, currentPage), totalPages);
 
   const startIndex = totalPatients === 0 ? 0 : (validPage - 1) * pageSize;
   const endIndex = Math.min(startIndex + pageSize, totalPatients);
-  const paginatedPatients = patients.slice(startIndex, endIndex);
+  const paginatedPatients = visiblePatients.slice(startIndex, endIndex);
 
   // Generador de números de página
   const getPageNumbers = () => {
@@ -159,6 +171,22 @@ export default function TablaPacientes({
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
             Haz clic en cualquier paciente de la tabla para abrir y revisar su ficha clínica completa.
           </p>
+          {pendingCount > 0 && (
+            <button
+              type="button"
+              onClick={() => setOnlyPending((v) => !v)}
+              className={`mt-2.5 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold border transition-all cursor-pointer ${
+                onlyPending
+                  ? 'bg-amber-500 border-amber-500 text-white'
+                  : 'bg-amber-50 border-amber-200 text-amber-800 hover:bg-amber-100'
+              }`}
+            >
+              <span className="w-1.5 h-1.5 rounded-full bg-current"></span>
+              {onlyPending
+                ? `Mostrando ${pendingCount} pendiente${pendingCount === 1 ? '' : 's'} por atención · ver todos`
+                : `${pendingCount} pendiente${pendingCount === 1 ? '' : 's'} por atención`}
+            </button>
+          )}
         </div>
 
         <div className="relative w-full sm:w-80">
@@ -209,6 +237,11 @@ export default function TablaPacientes({
                           <span className="text-slate-900 dark:text-white font-bold block group-hover:text-[#6F2BCC] dark:group-hover:text-[#01FADA] transition-colors">
                             {patient.name} {patient.lastName || ''}
                           </span>
+                          {patient.intake?.source === 'qr' && isPending(patient) && (
+                            <span title="Registrado por el tutor con el QR de pre-registro" className="px-1.5 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-bold">
+                              📲 Pre-registro
+                            </span>
+                          )}
                         </div>
                         <div className="flex items-center gap-1.5 mt-0.5">
                           <span className="text-[11px] font-mono text-slate-400 dark:text-slate-400">

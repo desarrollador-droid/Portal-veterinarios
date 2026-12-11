@@ -173,6 +173,8 @@ export default function VistaEvolucionTemporal({
     const history = currentPatient.healthMetrics?.weightHistory || [];
     if (history.length === 0) {
       const wVal = parseFloat((currentPatient.weight || '0').replace(' kg', '')) || 0;
+      // Sin peso registrado no se dibuja un punto en 0 kg
+      if (!wVal) return [];
       return [{ date: currentPatient.lastVisit || 'Hoy', weightKg: wVal, raw: currentPatient.weight, note: 'Registro actual' }];
     }
     return history.map((item) => {

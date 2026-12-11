@@ -1,0 +1,51 @@
+// Opciones compartidas por el registro de pacientes del portal y el pre-registro público del tutor
+
+export const DOCUMENT_TYPES = ['C.C.', 'C.E.', 'Pasaporte', 'NIT', 'T.I.'];
+
+export const DOG_BREEDS = [
+  'Criollo / Mestizo',
+  'Labrador Retriever',
+  'Golden Retriever',
+  'Bulldog Francés',
+  'Poodle (Caniche)',
+  'Pastor Alemán',
+  'Beagle',
+  'Chihuahua',
+  'Schnauzer',
+  'Yorkshire Terrier',
+  'Pitbull Terrier',
+  'Shih Tzu',
+  'Pug (Carlino)',
+  'Rottweiler',
+  'Boxer',
+  'Pomerania',
+  'Husky Siberiano',
+  'Border Collie',
+  'Dálmata',
+  'Doberman',
+  'Cocker Spaniel',
+  'Dachshund (Teckel)',
+  'Gran Danés',
+  'Bichón Maltés',
+  'San Bernardo',
+  'Sin raza definida',
+];
+
+export const CAT_BREEDS = [
+  'Criollo / Mestizo',
+  'Siamés',
+  'Persa',
+  'Bengalí',
+  'Maine Coon',
+  'Angora Turco',
+  'Ragdoll',
+  'Sphynx (Esfinge)',
+  'British Shorthair',
+  'Azul Ruso',
+  'Abisinio',
+  'Birmano',
+  'Bombay',
+  'Scottish Fold',
+  'Común Europeo',
+  'Sin raza definida',
+];

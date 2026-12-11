@@ -22,57 +22,10 @@ export const calculateAgeFromBirthDate = (birthDateString) => {
   return `${months} ${months === 1 ? 'mes' : 'meses'}`;
 };
 
-export const DOCUMENT_TYPES = ['C.C.', 'C.E.', 'Pasaporte', 'NIT', 'T.I.'];
+export { DOCUMENT_TYPES, DOG_BREEDS, CAT_BREEDS } from '../data/patientFormOptions.js';
+import { DOCUMENT_TYPES, DOG_BREEDS, CAT_BREEDS } from '../data/patientFormOptions.js';
 
 export const COLOMBIA_DEPARTMENTS = colombiaGeoApi.getDepartmentsSync().map((d) => d.name);
-
-export const DOG_BREEDS = [
-  'Criollo / Mestizo',
-  'Labrador Retriever',
-  'Golden Retriever',
-  'Bulldog Francés',
-  'Poodle (Caniche)',
-  'Pastor Alemán',
-  'Beagle',
-  'Chihuahua',
-  'Schnauzer',
-  'Yorkshire Terrier',
-  'Pitbull Terrier',
-  'Shih Tzu',
-  'Pug (Carlino)',
-  'Rottweiler',
-  'Boxer',
-  'Pomerania',
-  'Husky Siberiano',
-  'Border Collie',
-  'Dálmata',
-  'Doberman',
-  'Cocker Spaniel',
-  'Dachshund (Teckel)',
-  'Gran Danés',
-  'Bichón Maltés',
-  'San Bernardo',
-  'Sin raza definida',
-];
-
-export const CAT_BREEDS = [
-  'Criollo / Mestizo',
-  'Siamés',
-  'Persa',
-  'Bengalí',
-  'Maine Coon',
-  'Angora Turco',
-  'Ragdoll',
-  'Sphynx (Esfinge)',
-  'British Shorthair',
-  'Azul Ruso',
-  'Abisinio',
-  'Birmano',
-  'Bombay',
-  'Scottish Fold',
-  'Común Europeo',
-  'Sin raza definida',
-];
 
 export default function ModalRegistroPaciente({
   onClose,
@@ -375,8 +328,20 @@ export default function ModalRegistroPaciente({
       triggerAlert('Por favor ingrese el número de documento de identificación del tutor.', 'ownerDocumentNumber');
       return false;
     }
+    if (formData.ownerDocumentType === 'C.C.' && !/^\d{10}$/.test(formData.ownerDocumentNumber.trim())) {
+      triggerAlert('La cédula de ciudadanía del tutor debe tener 10 números.', 'ownerDocumentNumber');
+      return false;
+    }
     if (!formData.ownerPhone.trim()) {
       triggerAlert('Por favor ingrese el número de teléfono celular principal del tutor.', 'ownerPhone');
+      return false;
+    }
+    if (!/^\d{10}$/.test(formData.ownerPhone.trim())) {
+      triggerAlert('El teléfono celular principal del tutor debe tener 10 números.', 'ownerPhone');
+      return false;
+    }
+    if (formData.ownerEmergencyPhone.trim() && !/^\d{10}$/.test(formData.ownerEmergencyPhone.trim())) {
+      triggerAlert('El teléfono de emergencia debe tener 10 números.', 'ownerEmergencyPhone');
       return false;
     }
     if (!formData.ownerDepartment || !formData.ownerDepartment.trim()) {
@@ -823,6 +788,8 @@ export default function ModalRegistroPaciente({
                     name="ownerDocumentNumber"
                     value={formData.ownerDocumentNumber}
                     onChange={handleNumericChange('ownerDocumentNumber', false)}
+                    inputMode="numeric"
+                    maxLength={formData.ownerDocumentType === 'C.C.' ? 10 : 20}
                     placeholder="Ej. 1020345678"
                     className={`w-full px-3.5 py-2.5 border rounded-xl text-xs focus:ring-2 focus:ring-[#6F2BCC] focus:outline-none ${
                       formAlert?.fieldName === 'ownerDocumentNumber'
@@ -843,6 +810,8 @@ export default function ModalRegistroPaciente({
                     name="ownerPhone"
                     value={formData.ownerPhone}
                     onChange={handleNumericChange('ownerPhone', false)}
+                    inputMode="numeric"
+                    maxLength={10}
                     placeholder="Ej. 3101234567"
                     className={`w-full px-3.5 py-2.5 border rounded-xl text-xs focus:ring-2 focus:ring-[#6F2BCC] focus:outline-none ${
                       formAlert?.fieldName === 'ownerPhone'
@@ -861,8 +830,14 @@ export default function ModalRegistroPaciente({
                     name="ownerEmergencyPhone"
                     value={formData.ownerEmergencyPhone}
                     onChange={handleNumericChange('ownerEmergencyPhone', false)}
+                    inputMode="numeric"
+                    maxLength={10}
                     placeholder="Ej. 3149998877"
-                    className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-[#6F2BCC] focus:outline-none"
+                    className={`w-full px-3.5 py-2.5 border rounded-xl text-xs focus:ring-2 focus:ring-[#6F2BCC] focus:outline-none ${
+                      formAlert?.fieldName === 'ownerEmergencyPhone'
+                        ? 'border-rose-500 ring-2 ring-rose-300 bg-rose-50/30'
+                        : 'border-slate-200'
+                    }`}
                   />
                 </div>
               </div>

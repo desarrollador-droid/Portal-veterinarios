@@ -766,7 +766,7 @@ export const patientApi = {
       }
       const newId = patientData.id || ('PAC-' + String(maxNum + 1).padStart(3, '0'));
       const ownerName = patientData.ownerName || (String(patientData.ownerFirstName || '') + ' ' + String(patientData.ownerLastName || '')).trim() || 'Tutor no registrado';
-      const parsedWeight = patientData.weight ? (parseFloat(String(patientData.weight).replace(/[^0-9.]/g, '')) || 5) : 5;
+      const parsedWeight = patientData.weight ? parseFloat(String(patientData.weight).replace(/[^0-9.]/g, '')) : NaN;
 
       const newPatient = {
         id: newId,
@@ -781,7 +781,7 @@ export const patientApi = {
         sex: patientData.sex,
         birthDate: patientData.birthDate,
         age: patientData.age || '1 año',
-        weight: patientData.weight ? (String(patientData.weight) + ' kg') : (String(parsedWeight) + ' kg'),
+        weight: parsedWeight > 0 ? `${parsedWeight} kg` : 'Sin registrar',
         sedeId: patientData.sedeId || 'sede-principal-80',
         sedeNombre: patientData.sedeNombre || 'Sede Principal - Calle 80',
         codigoSedeNit: patientData.codigoSedeNit || '#nit-900000001',
@@ -822,7 +822,7 @@ export const patientApi = {
         attendingVet: patientData.attendingVet || 'Dr. Alejandro Morales',
         notes: patientData.physicalFindings ? ('Admisión: ' + patientData.physicalFindings) : '',
         healthMetrics: {
-          weightHistory: [{ date: new Date().toLocaleDateString('es-CO'), weight: String(parsedWeight) + ' kg' }],
+          weightHistory: parsedWeight > 0 ? [{ date: new Date().toLocaleDateString('es-CO'), weight: `${parsedWeight} kg` }] : [],
           vitalSigns: {
             heartRate: patientData.vitalSignsHeartRate || patientData.vitalSigns?.heartRate || 'No registrada',
             temperature: patientData.vitalSignsTemp || patientData.vitalSigns?.temperature || 'No registrada',
