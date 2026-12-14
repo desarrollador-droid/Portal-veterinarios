@@ -10,6 +10,7 @@ import {
 } from '../services/qpcrApi.js';
 import { fileApi, readFileAsDataUrl, toStoredFileRef, MAX_FILE_BYTES } from '../services/fileApi.js';
 import AsistenteVozVeterinario from './AsistenteVozVeterinario.jsx';
+import { toPercentage, matchLevel } from '../utils/profileRanking.js';
 import { mapVoiceToSolicitudQpcr } from '../utils/voiceMappers.js';
 import {
   CLINICAL_CATEGORIES,
@@ -1704,15 +1705,14 @@ export default function ModalSolicitudExamen({
 
     pool.sort((a, b) => b.preciseScore - a.preciseScore || b.matchedCount - a.matchedCount);
 
-    let lastPct = 100;
-    return pool.map((p, idx) => {
-      let pct = Math.min(98, Math.max(25, Math.round(p.preciseScore)));
-      if (idx > 0 && pct >= lastPct) pct = Math.max(15, lastPct - 1);
-      lastPct = pct;
+    // Porcentaje = puntaje real, sin desempate forzado (igual que el cálculo principal)
+    return pool.map((p) => {
+      const pct = toPercentage(p.preciseScore);
       const { preciseScore: _ps, matchedCount: _mc, ...rest } = p;
       return {
         ...rest,
         matchPercentage: pct,
+        matchLevel: matchLevel(pct),
       };
     });
   }, [backendProfiles, activePatient, selectedSyndromes, isAsymptomatic]);
@@ -6179,14 +6179,37 @@ export default function ModalSolicitudExamen({
                           </span>
                         </div>
 
-                        <div className="flex items-center gap-2">
-                          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                            {typeof profile.matchPercentage === 'number'
-                              ? `${profile.matchPercentage}%`
-                              : String(profile.matchPercentage).endsWith('%')
-                              ? profile.matchPercentage
-                              : `${profile.matchPercentage}%`} coincidencia
-                          </span>
+                        <div className="flex flex-col sm:items-end gap-1">
+                          <div className="flex items-center gap-1.5">
+                            {profile.matchLevel && (
+                              <span
+                                className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wide border ${
+                                  profile.matchLevel === 'Alta'
+                                    ? 'bg-emerald-600 text-white border-emerald-600'
+                                    : profile.matchLevel === 'Media'
+                                    ? 'bg-amber-50 text-amber-800 border-amber-300'
+                                    : 'bg-slate-100 text-slate-600 border-slate-300'
+                                }`}
+                              >
+                                {profile.matchLevel}
+                              </span>
+                            )}
+                            <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                              {typeof profile.matchPercentage === 'number'
+                                ? `${profile.matchPercentage}%`
+                                : String(profile.matchPercentage).endsWith('%')
+                                ? profile.matchPercentage
+                                : `${profile.matchPercentage}%`} coincidencia
+                            </span>
+                          </div>
+                          {profile.signsTotal > 0 && (
+                            <span className="text-[10px] font-semibold text-slate-500">
+                              Explica {profile.signsExplained} de {profile.signsTotal} signo{profile.signsTotal === 1 ? '' : 's'}
+                              {profile.specificSignsTotal > 0
+                                ? ` (${profile.specificSignsExplained} de ${profile.specificSignsTotal} específico${profile.specificSignsTotal === 1 ? '' : 's'})`
+                                : ''}
+                            </span>
+                          )}
                         </div>
                       </div>
 

@@ -442,6 +442,7 @@ import {
   QPCR_GENERAL_OBSERVATION as LOCAL_OBSERVATION,
 } from '../data/qpcrKnowledgeBase.js';
 import { deriveClinicalEvidence, categoriesOf } from './clinicalEvidence.js';
+import { syndromeFit, scoreSymptomatic, toPercentage, matchLevel } from '../utils/profileRanking.js';
 
 /**
  * Raíces semánticas clínicas y explicaciones fisiopatológicas para atribución de síntomas
@@ -953,9 +954,6 @@ export const qpcrApi = {
       .map((p) => {
         const pSynds = (p.syndromes || []).map(norm);
         const matchedSyndromes = syndsNorm.filter((s) => pSynds.some((ps) => matchSyndromeTokens(s, ps)));
-        const exactSyndromeMatches = syndsNorm.filter((s) =>
-          pSynds.some((ps) => ps === s || ps.includes(s) || s.includes(ps))
-        );
 
         const resolvedAgents = (p.agentIds || [])
           .map((id) => LOCAL_AGENTS.find((a) => a.id === id))
@@ -964,6 +962,7 @@ export const qpcrApi = {
         const symptomAttribution = [];
         const coveredSymptomsCount = new Set();
         const matchedAgentNames = new Set();
+        const agentTokenMap = new Map(); // agente -> signos que explica (para el enfoque del panel)
         let totalExplainingHits = 0;
 
         uniqueRawTokens.forEach((symptomToken) => {
@@ -973,6 +972,8 @@ export const qpcrApi = {
           resolvedAgents.forEach((agent) => {
             const explanation = matchSymptomToAgent(symptomToken, agent);
             if (explanation) {
+              if (!agentTokenMap.has(agent.name)) agentTokenMap.set(agent.name, new Set());
+              agentTokenMap.get(agent.name).add(normToken);
               explainingAgents.push({
                 agentId: agent.id,
                 agentName: agent.name,
@@ -997,8 +998,6 @@ export const qpcrApi = {
         });
 
         const totalAgentsCount = Math.max(1, resolvedAgents.length || (p.agents || []).length);
-        const syndromeRecall = syndsNorm.length > 0 ? matchedSyndromes.length / syndsNorm.length : 0;
-        const syndromePrecision = pSynds.length > 0 ? matchedSyndromes.length / pSynds.length : 0;
         const symptomCoverageRatio = uniqueRawTokens.length > 0 ? coveredSymptomsCount.size / uniqueRawTokens.length : 0;
         const agentRelevanceDensity = matchedAgentNames.size / totalAgentsCount;
 
@@ -1020,31 +1019,18 @@ export const qpcrApi = {
           else preciseScore = 58;
           preciseScore += Math.min(6, totalAgentsCount * 0.42);
         } else {
-          if (syndsNorm.length > 0) {
-            preciseScore += syndromeRecall * 20;
-            preciseScore += syndromePrecision * 8;
-            preciseScore += exactSyndromeMatches.length * 1.5;
-          } else {
-            preciseScore += 10;
-          }
-
-          if (uniqueRawTokens.length > 0) {
-            preciseScore += symptomCoverageRatio * 30;
-            preciseScore += Math.min(11, agentRelevanceDensity * 11);
-          } else if (matchedSyndromes.length > 0) {
-            preciseScore += isBroadProfile ? 15 : 11;
-          }
-
-          preciseScore += Math.min(5, matchedAgentNames.size * 0.9);
-          preciseScore += Math.min(3, totalExplainingHits * 0.35);
-
-          if (syndsNorm.length > 0 && matchedSyndromes.length === 0) {
-            preciseScore -= 22;
-          }
-          if (uniqueRawTokens.length > 0 && coveredSymptomsCount.size === 0) {
-            preciseScore -= 18;
-          }
+          // Paciente con signos: el puntaje base se calcula después comparando todos los perfiles
+          // (profileRanking.js). Aquí solo se acumulan las bonificaciones.
+          preciseScore = 0;
         }
+        const isRoutineProfile = pTypeNorm.includes('rutina') || pTitleNorm.includes('360');
+        const rankingInput = {
+          coveredTokens: Array.from(coveredSymptomsCount),
+          agents: resolvedAgents.length > 0 ? resolvedAgents.map((a) => a.name) : (p.agents || []),
+          agentTokens: Array.from(agentTokenMap.entries()).map(([name, set]) => [name, Array.from(set)]),
+          totalAgents: totalAgentsCount,
+          syndromeFit: syndromeFit(syndsNorm, pSynds, isRoutineProfile, matchSyndromeTokens),
+        };
 
         let epidemiologicalAlert = null;
         if (resolvedAgents.some((a) => a.group === 'LEPTOSPIRA') && hasWaterOrRuralRisk) {
@@ -1163,6 +1149,7 @@ export const qpcrApi = {
           price: p.basePrice,
           agents: agentNames,
           preciseScore,
+          rankingInput,
           isStrictlyRelevant,
           matchedSyndromes,
           symptomAttribution,
@@ -1175,6 +1162,22 @@ export const qpcrApi = {
           argumentacionClinica: getClinicalArgumentation(p),
         };
       });
+
+    // Puntaje base comparando los perfiles compatibles entre sí (especificidad de cada signo)
+    if (!isAsymptomatic) {
+      const tokensNorm = Array.from(new Set(uniqueRawTokens.map(norm)));
+      const scores = scoreSymptomatic(evaluated.map((item) => item.rankingInput), tokensNorm);
+      evaluated.forEach((item, idx) => {
+        const s = scores[idx];
+        item.preciseScore += s.base; // bonificaciones + base
+        Object.assign(item, {
+          signsExplained: s.signsExplained,
+          signsTotal: s.signsTotal,
+          specificSignsExplained: s.specificSignsExplained,
+          specificSignsTotal: s.specificSignsTotal,
+        });
+      });
+    }
 
     const strictList = evaluated.filter((item) => item.isStrictlyRelevant);
     const filteredList = strictList.length > 0
@@ -1190,19 +1193,15 @@ export const qpcrApi = {
       return b.totalExplainingHits - a.totalExplainingHits;
     });
 
-    // Garantizar porcentajes estrictamente diferenciados (sin empates visibles)
-    let lastPct = 100;
-    return finalPool.map((item, idx) => {
-      let pct = Math.min(98, Math.max(25, Math.round(item.preciseScore)));
-      if (idx > 0 && pct >= lastPct) {
-        pct = Math.max(15, lastPct - 1);
-      }
-      lastPct = pct;
-      const { preciseScore: _ps, isStrictlyRelevant: _isr, totalExplainingHits: _teh, agentRelevanceDensity: _ard, ...rest } = item;
+    // Porcentaje = puntaje real (sin tope artificial ni desempate forzado) + nivel de coincidencia
+    return finalPool.map((item) => {
+      const pct = toPercentage(item.preciseScore);
+      const { preciseScore: _ps, isStrictlyRelevant: _isr, totalExplainingHits: _teh, agentRelevanceDensity: _ard, rankingInput: _ri, ...rest } = item;
       return {
         ...rest,
         matchPercentage: `${pct}%`,
         rawScore: pct,
+        matchLevel: matchLevel(pct),
       };
     });
   },

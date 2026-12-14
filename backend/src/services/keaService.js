@@ -2401,12 +2401,26 @@ export const keaService = {
                String(rec.ID_PERFIL || '').toUpperCase().startsWith('PPL-');
       });
 
+      // Un registro repetido en PERFIL (mismo ID_PERFIL) mostraba el perfil dos veces en las
+      // recomendaciones, con porcentajes casi iguales: se conserva solo el primero.
+      const seenProfiles = new Set();
+      let duplicates = 0;
       const mapped = activePlatformRecords
         .map((rec) => {
           const matchedPrice = resolveListaPrecioForProfile(rec, priceRecords);
           return mapKeaRecordToQpcrProfile(rec, QPCR_PROFILES_MASTER, matchedPrice);
         })
-        .filter(Boolean);
+        .filter(Boolean)
+        .filter((profile) => {
+          const key = String(profile.idPerfil || profile.id || '').trim().toUpperCase();
+          if (!key) return true;
+          if (seenProfiles.has(key)) { duplicates += 1; return false; }
+          seenProfiles.add(key);
+          return true;
+        });
+      if (duplicates > 0) {
+        console.warn(`[Kea DB PERFIL] Se ignoraron ${duplicates} registros repetidos (mismo ID_PERFIL). Conviene depurarlos en Kea.`);
+      }
 
       // Agentes oficiales de cada perfil según PERFIL_AGENTE (prevalecen sobre el catálogo local)
       let withKeaAgents = 0;

@@ -7,6 +7,7 @@
 import { INFECTIOUS_AGENTS_DB, OFFICIAL_KEA_AGENTS_DB, QPCR_PROFILES_MASTER, QPCR_GENERAL_OBSERVATION } from '../models/qpcrKnowledgeBase.js';
 import { keaService } from './keaService.js';
 import { deriveClinicalEvidence, categoriesOf } from './clinicalEvidence.js';
+import { syndromeFit, scoreSymptomatic, toPercentage, matchLevel } from './profileRanking.js';
 
 let cachedSynchronizedProfiles = null;
 let lastSyncTimestamp = 0;
@@ -971,9 +972,6 @@ export const qpcrService = {
       const matchedSyndromes = selectedSyndromesNorm.filter((s) =>
         profileSyndromesNorm.some((ps) => matchSyndromeTokens(s, ps))
       );
-      const exactSyndromeMatches = selectedSyndromesNorm.filter((s) =>
-        profileSyndromesNorm.some((ps) => ps === s || ps.includes(s) || s.includes(ps))
-      );
 
       // 3. RESOLUCIÓN DE AGENTES ESPECÍFICOS DE ESTE PERFIL
       // Los agentIds del perfil pertenecen al catálogo oficial local (APL-001 = Anaplasma, ...).
@@ -1050,6 +1048,7 @@ export const qpcrService = {
       const symptomAttribution = [];
       const matchedAgentNames = new Set();
       const coveredSymptomsCount = new Set();
+      const agentTokenMap = new Map(); // agente -> signos que explica (para el enfoque del panel)
       let totalExplainingHits = 0;
 
       uniqueRawTokens.forEach((symptomToken) => {
@@ -1059,6 +1058,8 @@ export const qpcrService = {
         resolvedAgents.forEach((agent) => {
           const explanation = matchSymptomToAgent(symptomToken, agent);
           if (explanation) {
+            if (!agentTokenMap.has(agent.name)) agentTokenMap.set(agent.name, new Set());
+            agentTokenMap.get(agent.name).add(normToken);
             explainingAgents.push({
               agentId: agent.id,
               agentName: agent.name,
@@ -1084,8 +1085,6 @@ export const qpcrService = {
 
       // 5. CÁLCULO ESTRICTO Y CONTINUO DE COINCIDENCIA (%)
       const totalAgentsCount = Math.max(1, resolvedAgents.length || agentNames.length);
-      const syndromeRecall = selectedSyndromesNorm.length > 0 ? matchedSyndromes.length / selectedSyndromesNorm.length : 0;
-      const syndromePrecision = profileSyndromesNorm.length > 0 ? matchedSyndromes.length / profileSyndromesNorm.length : 0;
       const symptomCoverageRatio = uniqueRawTokens.length > 0 ? coveredSymptomsCount.size / uniqueRawTokens.length : 0;
       const agentRelevanceDensity = matchedAgentNames.size / totalAgentsCount;
 
@@ -1105,31 +1104,18 @@ export const qpcrService = {
         else preciseScore = 58;
         preciseScore += Math.min(6, totalAgentsCount * 0.42);
       } else {
-        if (selectedSyndromesNorm.length > 0) {
-          preciseScore += syndromeRecall * 20;
-          preciseScore += syndromePrecision * 8;
-          preciseScore += exactSyndromeMatches.length * 1.5;
-        } else {
-          preciseScore += 10;
-        }
-
-        if (uniqueRawTokens.length > 0) {
-          preciseScore += symptomCoverageRatio * 30;
-          preciseScore += Math.min(11, agentRelevanceDensity * 11);
-        } else if (matchedSyndromes.length > 0) {
-          preciseScore += isBroadProfile ? 15 : 11;
-        }
-
-        preciseScore += Math.min(5, matchedAgentNames.size * 0.9);
-        preciseScore += Math.min(3, totalExplainingHits * 0.35);
-
-        if (selectedSyndromesNorm.length > 0 && matchedSyndromes.length === 0) {
-          preciseScore -= 22;
-        }
-        if (uniqueRawTokens.length > 0 && coveredSymptomsCount.size === 0) {
-          preciseScore -= 18;
-        }
+        // Paciente con signos: el puntaje base (signos, enfoque y síndrome) se calcula después,
+        // comparando todos los perfiles (profileRanking.js). Aquí solo se acumulan las bonificaciones.
+        preciseScore = 0;
       }
+      const isRoutineProfile = pTypeNorm.includes('rutina') || pTitleNorm.includes('360');
+      const rankingInput = {
+        coveredTokens: Array.from(coveredSymptomsCount),
+        agents: agentNames,
+        agentTokens: Array.from(agentTokenMap.entries()).map(([name, set]) => [name, Array.from(set)]),
+        totalAgents: totalAgentsCount,
+        syndromeFit: syndromeFit(selectedSyndromesNorm, profileSyndromesNorm, isRoutineProfile, matchSyndromeTokens),
+      };
 
       // 6. BONIFICACIONES POR FACTORES DE RIESGO EPIDEMIOLÓGICOS DEL EXCEL
       let epidemiologicalAlert = null;
@@ -1267,6 +1253,7 @@ export const qpcrService = {
         })),
         description: profile.description,
         preciseScore,
+        rankingInput,
         isStrictlyRelevant,
         agentRelevanceDensity,
         totalExplainingHits,
@@ -1281,6 +1268,22 @@ export const qpcrService = {
         argumentacionClinica: getClinicalArgumentation(profile),
       };
     }).filter(Boolean);
+
+    // Puntaje base comparando los perfiles compatibles entre sí (especificidad de cada signo)
+    if (!isAsymptomatic) {
+      const tokensNorm = Array.from(new Set(uniqueRawTokens.map(normalizeText)));
+      const scores = scoreSymptomatic(evaluatedProfiles.map((item) => item.rankingInput), tokensNorm);
+      evaluatedProfiles.forEach((item, idx) => {
+        const s = scores[idx];
+        item.preciseScore += s.base; // bonificaciones + base
+        Object.assign(item, {
+          signsExplained: s.signsExplained,
+          signsTotal: s.signsTotal,
+          specificSignsExplained: s.specificSignsExplained,
+          specificSignsTotal: s.specificSignsTotal,
+        });
+      });
+    }
 
     const strictMatches = evaluatedProfiles.filter((item) => item.isStrictlyRelevant);
     const partialMatches = strictMatches.length > 0
@@ -1297,19 +1300,15 @@ export const qpcrService = {
       return b.totalExplainingHits - a.totalExplainingHits;
     });
 
-    // Asignar porcentajes estrictamente diferenciados (sin empates)
-    let lastPct = 100;
-    return finalPool.map((item, idx) => {
-      let pct = Math.min(98, Math.max(25, Math.round(item.preciseScore)));
-      if (idx > 0 && pct >= lastPct) {
-        pct = Math.max(15, lastPct - 1);
-      }
-      lastPct = pct;
-      const { preciseScore: _ps, isStrictlyRelevant: _isr, agentRelevanceDensity: _ard, totalExplainingHits: _teh, ...rest } = item;
+    // Porcentaje = puntaje real (sin tope artificial ni desempate forzado) + nivel de coincidencia
+    return finalPool.map((item) => {
+      const pct = toPercentage(item.preciseScore);
+      const { preciseScore: _ps, isStrictlyRelevant: _isr, agentRelevanceDensity: _ard, totalExplainingHits: _teh, rankingInput: _ri, ...rest } = item;
       return {
         ...rest,
         matchPercentage: `${pct}%`,
         rawScore: pct,
+        matchLevel: matchLevel(pct),
       };
     });
   },
