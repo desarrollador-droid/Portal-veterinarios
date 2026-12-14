@@ -1,7 +1,23 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { voiceApi } from '../services/voiceApi.js';
 
-const MAX_RECORDING_SECONDS = 5 * 60;
+const MAX_RECORDING_SECONDS = 10 * 60;
+const MIC_STORAGE_KEY = 'vetlab_voice_mic_id';
+const AUTO_APPLY_STORAGE_KEY = 'vetlab_voice_auto_apply';
+
+// Detección de voz (RMS 0..1). El umbral se adapta al ruido de fondo del consultorio.
+const SPEECH_RMS_MIN = 0.02;
+const SPEECH_RMS_MAX = 0.08;
+const SPEECH_MIN_MS = 500; // voz mínima para enviar un fragmento
+const FINAL_SPEECH_MIN_MS = 250; // el último fragmento (al detener) puede ser más corto
+const PAUSE_MS = 900; // una pausa así cierra el fragmento y se procesa mientras se sigue hablando
+const LONG_SEGMENT_MS = 25000; // fragmento largo: se corta en la siguiente pausa corta
+const SHORT_PAUSE_MS = 400;
+const HARD_SEGMENT_MS = 45000; // corte obligatorio
+const IDLE_SEGMENT_MS = 20000; // fragmento sin voz: se descarta y se empieza otro
+
+// Frases que los modelos de transcripción "inventan" con ruido de fondo
+const NOISE_TRANSCRIPT = /amara\.org|subt[ií]tulos|gracias por ver|suscr[ií]bete/i;
 
 const pickMimeType = () => {
   if (typeof MediaRecorder === 'undefined') return '';
@@ -19,85 +35,293 @@ const formatValue = (v) => {
 const formatTime = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
 /**
- * Asistente de voz veterinario (dictado manual).
+ * Asistente de voz veterinario.
  *
- * Flujo: Grabar → Detener → Transcribir → Extraer → Revisar cambios → Aplicar.
- * Los datos nunca se escriben en el formulario sin la aprobación del veterinario.
+ * Dictado continuo: el audio se corta en cada pausa natural y cada fragmento se transcribe y
+ * organiza mientras el veterinario sigue hablando.
+ *  - "Llenar mientras hablo" activo: los datos se escriben en el formulario a medida que llegan.
+ *  - Inactivo: los cambios se acumulan para revisarlos y aplicarlos al final.
  *
  * Props:
  *  - contextSection: sección visible del formulario (pista para la IA)
  *  - mapChanges(data): convierte la respuesta de la IA en [{ field, label, section, value, display }]
- *  - currentValues: valores actuales del formulario (para mostrar anterior → nuevo)
- *  - onApply(partial): recibe { campo: valor } con los cambios aprobados
+ *  - currentValues: valores actuales del formulario (para no repetir lo que ya está)
+ *  - onApply(partial): recibe { campo: valor } con los cambios a escribir
+ *  - onActivityChange(active): true mientras se graba o quedan fragmentos por procesar
  */
-export default function AsistenteVozVeterinario({ contextSection, contextLabel, mapChanges, currentValues = {}, onApply }) {
+export default function AsistenteVozVeterinario({
+  contextSection,
+  contextLabel,
+  scope, // esquema reducido de la IA para este formulario (ej. 'qpcr'): respuestas más rápidas
+  mapChanges,
+  currentValues = {},
+  onApply,
+  onActivityChange,
+}) {
   const [status, setStatus] = useState(null);
-  const [phase, setPhase] = useState('idle'); // idle | recording | processing
+  const [recording, setRecording] = useState(false);
+  const [queued, setQueued] = useState(0); // fragmentos en proceso
   const [seconds, setSeconds] = useState(0);
   const [error, setError] = useState('');
   const [transcript, setTranscript] = useState('');
-  const [pending, setPending] = useState([]); // cambios por revisar
+  const [pending, setPending] = useState([]); // cambios por revisar (modo revisión)
   const [selected, setSelected] = useState({});
-  const [expanded, setExpanded] = useState(false);
+  const [applied, setApplied] = useState([]); // cambios ya escritos (modo en vivo)
+  const [level, setLevel] = useState(0);
+  const [mics, setMics] = useState([]);
+  const [micId, setMicId] = useState(() => {
+    try { return localStorage.getItem(MIC_STORAGE_KEY) || ''; } catch (_) { return ''; }
+  });
+  const [micLabel, setMicLabel] = useState('');
+  const [autoApply, setAutoApply] = useState(() => {
+    try { return localStorage.getItem(AUTO_APPLY_STORAGE_KEY) !== 'false'; } catch (_) { return true; }
+  });
 
-  const recorderRef = useRef(null);
   const streamRef = useRef(null);
   const timerRef = useRef(null);
+  const audioCtxRef = useRef(null);
+  const meterRafRef = useRef(null);
+  const segRef = useRef(null); // fragmento que se está grabando
+  const vadRef = useRef({ ok: true, noiseFloor: 0.01, lastTick: 0 });
+  const queueRef = useRef(Promise.resolve());
+  const sentAnyRef = useRef(false); // la sesión envió al menos un fragmento con voz
+  const transcriptRef = useRef('');
   const sessionRef = useRef(0); // identifica la captura vigente; descarta respuestas atrasadas
+  const mimeTypeRef = useRef('');
+
   const contextRef = useRef(contextSection);
   contextRef.current = contextSection;
+  const scopeRef = useRef(scope);
+  scopeRef.current = scope;
   const valuesRef = useRef(currentValues);
   valuesRef.current = currentValues;
+  const mapChangesRef = useRef(mapChanges);
+  mapChangesRef.current = mapChanges;
+  const onApplyRef = useRef(onApply);
+  onApplyRef.current = onApply;
+  const autoApplyRef = useRef(autoApply);
+  autoApplyRef.current = autoApply;
 
-  useEffect(() => {
-    voiceApi.getStatus().then(setStatus);
-    return () => {
-      sessionRef.current += 1;
-      clearInterval(timerRef.current);
-      if (recorderRef.current?.state === 'recording') recorderRef.current.stop();
-      streamRef.current?.getTracks().forEach((t) => t.stop());
-    };
-  }, []);
+  const active = recording || queued > 0;
+  useEffect(() => { onActivityChange?.(active); }, [active]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const refreshMics = async () => {
+    try {
+      const devices = await navigator.mediaDevices?.enumerateDevices?.();
+      const inputs = (devices || []).filter((d) => d.kind === 'audioinput' && d.deviceId);
+      setMics(inputs.filter((d) => d.label));
+    } catch (_) { /* sin lista: se usa el micrófono predeterminado */ }
+  };
+
+  const stopMeter = () => {
+    cancelAnimationFrame(meterRafRef.current);
+    meterRafRef.current = null;
+    audioCtxRef.current?.close?.().catch(() => {});
+    audioCtxRef.current = null;
+    setLevel(0);
+  };
 
   const stopTracks = () => {
     clearInterval(timerRef.current);
+    stopMeter();
     streamRef.current?.getTracks().forEach((t) => t.stop());
     streamRef.current = null;
   };
 
-  const processAudio = async (blob, session) => {
-    setPhase('processing');
-    try {
-      const text = await voiceApi.transcribe(blob);
-      if (session !== sessionRef.current) return;
-      if (!text) {
-        setError('No se detectó voz en la grabación. Intenta de nuevo, más cerca del micrófono.');
-        return;
-      }
-      setTranscript((prev) => (prev ? `${prev}\n\n${text}` : text));
+  useEffect(() => {
+    voiceApi.getStatus().then(setStatus);
+    refreshMics();
+    return () => {
+      sessionRef.current += 1;
+      const seg = segRef.current;
+      segRef.current = null;
+      if (seg?.recorder.state === 'recording') seg.recorder.stop();
+      clearInterval(timerRef.current);
+      streamRef.current?.getTracks().forEach((t) => t.stop());
+      cancelAnimationFrame(meterRafRef.current);
+      audioCtxRef.current?.close?.().catch(() => {});
+    };
+  }, []);
 
-      const data = await voiceApi.extract(text, contextRef.current);
-      if (session !== sessionRef.current) return;
+  /* ---------------------------- procesamiento ---------------------------- */
 
-      const changes = mapChanges(data).filter(
-        (c) => formatValue(c.value) !== formatValue(valuesRef.current[c.field])
-      );
-      if (changes.length === 0) {
-        setError('No se identificaron datos nuevos para este formulario en el dictado.');
-        return;
-      }
-      // Los cambios nuevos reemplazan a los pendientes del mismo campo (correcciones)
+  /** Transcribe y organiza un fragmento. Corre en paralelo con los demás fragmentos. */
+  const analyzeSegment = async (blob, session) => {
+    const text = await voiceApi.transcribe(blob, transcriptRef.current.slice(-400));
+    if (session !== sessionRef.current || !text || NOISE_TRANSCRIPT.test(text)) return { text: '' };
+    const data = await voiceApi.extract(text, contextRef.current, scopeRef.current);
+    return { text, data };
+  };
+
+  /** Escribe el resultado de un fragmento. Se ejecuta en el orden del dictado (las correcciones ganan). */
+  const applySegment = ({ text, data }, session) => {
+    if (session !== sessionRef.current || !text) return;
+    transcriptRef.current = transcriptRef.current ? `${transcriptRef.current} ${text}` : text;
+    setTranscript(transcriptRef.current);
+
+    const changes = mapChangesRef.current(data).filter(
+      (c) => formatValue(c.value) !== formatValue(valuesRef.current[c.field])
+    );
+    if (changes.length === 0) return;
+
+    if (autoApplyRef.current) {
+      onApplyRef.current(Object.fromEntries(changes.map((c) => [c.field, c.value])));
+      const stamp = Date.now();
+      setApplied((prev) => {
+        const fresh = changes.map((c) => ({ ...c, key: `${stamp}-${c.field}` }));
+        // Una línea por campo: la corrección más reciente reemplaza a la anterior
+        return [...fresh, ...prev.filter((p) => !changes.some((c) => c.field === p.field))].slice(0, 30);
+      });
+    } else {
       setPending((prev) => {
         const byField = new Map(prev.map((c) => [c.field, c]));
         changes.forEach((c) => byField.set(c.field, c));
         return [...byField.values()];
       });
       setSelected((prev) => ({ ...prev, ...Object.fromEntries(changes.map((c) => [c.field, true])) }));
-      setExpanded(true);
-    } catch (err) {
-      if (session === sessionRef.current) setError(err.message || 'Error procesando la grabación.');
-    } finally {
-      if (session === sessionRef.current) setPhase('idle');
+    }
+  };
+
+  const enqueue = (blob, session) => {
+    setQueued((q) => q + 1);
+    // El análisis arranca de inmediato; la cola solo ordena la escritura en el formulario
+    const work = analyzeSegment(blob, session);
+    work.catch(() => {}); // el error se reporta al llegar su turno en la cola
+    queueRef.current = queueRef.current.then(async () => {
+      try {
+        applySegment(await work, session);
+      } catch (err) {
+        if (session === sessionRef.current) setError(err.message || 'Error procesando el dictado.');
+      } finally {
+        if (session === sessionRef.current) setQueued((q) => Math.max(0, q - 1));
+      }
+    });
+  };
+
+  /* ------------------------------ grabación ------------------------------ */
+
+  const finishSegment = (seg) => {
+    if (seg.final) stopTracks();
+    if (seg.session !== sessionRef.current) return;
+
+    const minSpeech = seg.final ? FINAL_SPEECH_MIN_MS : SPEECH_MIN_MS;
+    // Sin medidor de volumen no se puede saber si hubo voz: se envía
+    const hasSpeech = !vadRef.current.ok || seg.speechMs >= minSpeech;
+    const blob = new Blob(seg.chunks, { type: (seg.recorder.mimeType || 'audio/webm').split(';')[0] });
+    if (!seg.discard && hasSpeech && blob.size >= 1000) {
+      sentAnyRef.current = true;
+      enqueue(blob, seg.session);
+    }
+
+    if (seg.final && !sentAnyRef.current) {
+      setError(`No se captó voz desde "${seg.micLabel || 'el micrófono predeterminado'}". Elige otro micrófono en la lista o revisa que no esté silenciado en Windows.`);
+    }
+  };
+
+  const startSegment = (stream, session) => {
+    const mimeType = mimeTypeRef.current;
+    const recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+    const seg = {
+      recorder,
+      session,
+      chunks: [],
+      startedAt: performance.now(),
+      lastSpeechAt: 0,
+      speechMs: 0,
+      micLabel: stream.getAudioTracks()[0]?.label || '',
+    };
+    recorder.ondataavailable = (e) => { if (e.data.size > 0) seg.chunks.push(e.data); };
+    recorder.onstop = () => finishSegment(seg);
+    recorder.start();
+    segRef.current = seg;
+  };
+
+  /** Cierra el fragmento actual y sigue grabando en uno nuevo (sin cortar el micrófono). */
+  const rotateSegment = ({ discard = false } = {}) => {
+    const seg = segRef.current;
+    if (!seg || seg.recorder.state !== 'recording') return;
+    seg.discard = discard;
+    segRef.current = null;
+    seg.recorder.stop();
+    if (streamRef.current) startSegment(streamRef.current, seg.session);
+  };
+
+  /** Medidor de volumen + detección de pausas para cortar los fragmentos. */
+  const startMeter = (stream) => {
+    vadRef.current = { ok: true, noiseFloor: 0.01, lastTick: 0 };
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) { vadRef.current.ok = false; return; }
+      const ctx = new Ctx();
+      audioCtxRef.current = ctx;
+      ctx.resume?.().catch(() => {});
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 1024;
+      ctx.createMediaStreamSource(stream).connect(analyser);
+      const buf = new Float32Array(analyser.fftSize);
+      // Si el navegador deja el analizador pausado no hay detección de pausas: se envía todo al detener
+      setTimeout(() => { if (audioCtxRef.current === ctx && ctx.state !== 'running') vadRef.current.ok = false; }, 1500);
+
+      const tick = () => {
+        meterRafRef.current = requestAnimationFrame(tick);
+        if (ctx.state !== 'running') return;
+        analyser.getFloatTimeDomainData(buf);
+        let sum = 0;
+        for (let i = 0; i < buf.length; i++) sum += buf[i] * buf[i];
+        const rms = Math.sqrt(sum / buf.length);
+        setLevel(Math.min(1, rms * 6));
+
+        const vad = vadRef.current;
+        const now = performance.now();
+        const dt = vad.lastTick ? Math.min(250, now - vad.lastTick) : 0;
+        vad.lastTick = now;
+        const threshold = Math.min(SPEECH_RMS_MAX, Math.max(SPEECH_RMS_MIN, vad.noiseFloor * 3));
+        const seg = segRef.current;
+        if (rms > threshold) {
+          if (seg) { seg.speechMs += dt; seg.lastSpeechAt = now; }
+        } else {
+          vad.noiseFloor = vad.noiseFloor * 0.98 + rms * 0.02;
+        }
+        if (!seg) return;
+
+        const age = now - seg.startedAt;
+        const sinceSpeech = now - (seg.lastSpeechAt || seg.startedAt);
+        if (seg.speechMs >= SPEECH_MIN_MS) {
+          if (sinceSpeech >= PAUSE_MS
+            || (age >= LONG_SEGMENT_MS && sinceSpeech >= SHORT_PAUSE_MS)
+            || age >= HARD_SEGMENT_MS) {
+            rotateSegment();
+          }
+        } else if (age >= IDLE_SEGMENT_MS) {
+          rotateSegment({ discard: true });
+        }
+      };
+      tick();
+    } catch (_) {
+      vadRef.current.ok = false;
+    }
+  };
+
+  const handleMicChange = (id) => {
+    setMicId(id);
+    try { id ? localStorage.setItem(MIC_STORAGE_KEY, id) : localStorage.removeItem(MIC_STORAGE_KEY); } catch (_) { /* nada */ }
+  };
+
+  const handleAutoApplyChange = (value) => {
+    setAutoApply(value);
+    try { localStorage.setItem(AUTO_APPLY_STORAGE_KEY, String(value)); } catch (_) { /* nada */ }
+  };
+
+  const stopRecording = () => {
+    clearInterval(timerRef.current);
+    setRecording(false);
+    const seg = segRef.current;
+    segRef.current = null;
+    if (seg?.recorder.state === 'recording') {
+      seg.final = true;
+      seg.recorder.stop(); // finishSegment libera el micrófono
+    } else {
+      stopTracks();
     }
   };
 
@@ -108,37 +332,34 @@ export default function AsistenteVozVeterinario({ contextSection, contextLabel, 
       return;
     }
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      streamRef.current = stream;
-      const mimeType = pickMimeType();
-      const recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
-      const chunks = [];
-      const session = ++sessionRef.current;
-
-      recorder.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data); };
-      recorder.onstop = () => {
-        stopTracks();
-        if (session !== sessionRef.current) return;
-        const blob = new Blob(chunks, { type: (recorder.mimeType || 'audio/webm').split(';')[0] });
-        if (blob.size < 1000) {
-          setPhase('idle');
-          setError('La grabación es demasiado corta.');
-          return;
-        }
-        processAudio(blob, session);
-      };
-
-      recorder.start();
-      recorderRef.current = recorder;
-      setSeconds(0);
-      setPhase('recording');
-      timerRef.current = setInterval(() => {
-        setSeconds((s) => {
-          if (s + 1 >= MAX_RECORDING_SECONDS && recorderRef.current?.state === 'recording') {
-            recorderRef.current.stop();
-          }
-          return s + 1;
+      const audioConstraints = { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 };
+      let stream;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          audio: micId ? { ...audioConstraints, deviceId: { exact: micId } } : audioConstraints,
         });
+      } catch (err) {
+        // El micrófono guardado ya no existe (desconectado): se usa el predeterminado
+        if (micId && (err?.name === 'OverconstrainedError' || err?.name === 'NotFoundError')) {
+          handleMicChange('');
+          stream = await navigator.mediaDevices.getUserMedia({ audio: audioConstraints });
+        } else {
+          throw err;
+        }
+      }
+      streamRef.current = stream;
+      setMicLabel(stream.getAudioTracks()[0]?.label || '');
+      refreshMics();
+      mimeTypeRef.current = pickMimeType();
+      sentAnyRef.current = false;
+      const session = ++sessionRef.current;
+      startMeter(stream);
+      startSegment(stream, session);
+
+      setSeconds(0);
+      setRecording(true);
+      timerRef.current = setInterval(() => {
+        setSeconds((s) => s + 1);
       }, 1000);
     } catch (err) {
       stopTracks();
@@ -148,42 +369,50 @@ export default function AsistenteVozVeterinario({ contextSection, contextLabel, 
     }
   };
 
-  const stopRecording = () => {
-    if (recorderRef.current?.state === 'recording') recorderRef.current.stop();
-  };
+  // Límite de duración de una sesión de dictado
+  useEffect(() => {
+    if (recording && seconds >= MAX_RECORDING_SECONDS) stopRecording();
+  }, [recording, seconds]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const cancelRecording = () => {
-    sessionRef.current += 1; // invalida la captura en curso
-    if (recorderRef.current?.state === 'recording') recorderRef.current.stop();
+    sessionRef.current += 1; // descarta lo que esté en camino (lo ya llenado se conserva)
+    const seg = segRef.current;
+    segRef.current = null;
+    if (seg?.recorder.state === 'recording') seg.recorder.stop();
     stopTracks();
-    setPhase('idle');
+    setRecording(false);
+    setQueued(0);
   };
 
   const applyChanges = () => {
     const approved = pending.filter((c) => selected[c.field]);
     if (approved.length > 0) {
-      onApply(Object.fromEntries(approved.map((c) => [c.field, c.value])));
+      onApplyRef.current(Object.fromEntries(approved.map((c) => [c.field, c.value])));
     }
     setPending([]);
     setSelected({});
   };
 
   const discardChanges = () => {
-    sessionRef.current += 1;
     setPending([]);
     setSelected({});
+  };
+
+  const clearHistory = () => {
+    setApplied([]);
     setTranscript('');
+    transcriptRef.current = '';
     setError('');
-    setPhase('idle');
   };
 
   const notConfigured = status && !status.configured;
   const selectedCount = pending.filter((c) => selected[c.field]).length;
+  const processingLabel = queued > 0 ? `Organizando ${queued} fragmento${queued === 1 ? '' : 's'}…` : '';
 
   return (
     <div className="rounded-2xl border border-[#6F2BCC]/25 bg-gradient-to-r from-[#6F2BCC]/[0.06] to-[#01FADA]/[0.08] dark:from-[#6F2BCC]/15 dark:to-[#01FADA]/5 p-3.5 text-xs">
       <div className="flex flex-wrap items-center gap-3">
-        <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${phase === 'recording' ? 'bg-red-500 text-white animate-pulse' : 'bg-[#6F2BCC] text-white'}`}>
+        <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${recording ? 'bg-red-500 text-white animate-pulse' : 'bg-[#6F2BCC] text-white'}`}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-4.5 h-4.5" aria-hidden="true">
             <rect x="9" y="2" width="6" height="12" rx="3" />
             <path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8" />
@@ -192,17 +421,42 @@ export default function AsistenteVozVeterinario({ contextSection, contextLabel, 
 
         <div className="flex-1 min-w-[180px]">
           <div className="font-extrabold text-slate-800 dark:text-white text-[13px]">Asistente de voz</div>
-          <div className="text-slate-500 dark:text-slate-400">
-            {phase === 'recording' && <span className="text-red-600 font-bold">Grabando… {formatTime(seconds)}</span>}
-            {phase === 'processing' && <span className="text-[#6F2BCC] font-bold">Transcribiendo y organizando la información…</span>}
-            {phase === 'idle' && (notConfigured
+          <div className="text-slate-500 dark:text-slate-400" aria-live="polite">
+            {recording && (
+              <div className="space-y-1">
+                <span className="text-red-600 font-bold">Escuchando… {formatTime(seconds)}</span>
+                {processingLabel && <span className="ml-2 text-[#6F2BCC] font-bold">{processingLabel}</span>}
+                <div className="flex items-center gap-2">
+                  <div
+                    className="h-1.5 w-32 rounded-full bg-slate-200 dark:bg-white/10 overflow-hidden"
+                    role="meter"
+                    aria-label="Volumen del micrófono"
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={Math.round(level * 100)}
+                  >
+                    <div className={`h-full rounded-full transition-[width] duration-75 ${level > 0.08 ? 'bg-emerald-500' : 'bg-slate-400'}`} style={{ width: `${Math.round(level * 100)}%` }} />
+                  </div>
+                  <span className="text-[10px] text-slate-400 truncate max-w-[220px]" title={micLabel}>
+                    {level > 0.08 ? 'Se escucha bien' : 'Habla para ver el nivel'}{micLabel ? ` · ${micLabel}` : ''}
+                  </span>
+                </div>
+              </div>
+            )}
+            {!recording && processingLabel && <span className="text-[#6F2BCC] font-bold">{processingLabel}</span>}
+            {!recording && !processingLabel && (notConfigured
               ? 'No disponible todavía.'
-              : <>Dicta los datos y revísalos antes de llenarlos{contextLabel ? <> · Sección: <b>{contextLabel}</b></> : null}.</>)}
+              : <>
+                  {autoApply
+                    ? 'Dicta con pausas naturales: los datos se llenan mientras hablas'
+                    : 'Dicta los datos y revísalos antes de llenarlos'}
+                  {contextLabel ? <> · Sección: <b>{contextLabel}</b></> : null}.
+                </>)}
           </div>
         </div>
 
         <div className="flex items-center gap-2">
-          {phase === 'recording' ? (
+          {recording ? (
             <>
               <button type="button" onClick={cancelRecording} className="px-3 py-2 rounded-xl font-bold text-slate-600 dark:text-slate-300 hover:bg-white/70 dark:hover:bg-white/10 cursor-pointer">
                 Cancelar
@@ -212,18 +466,44 @@ export default function AsistenteVozVeterinario({ contextSection, contextLabel, 
               </button>
             </>
           ) : (
-            <button
-              type="button"
-              onClick={startRecording}
-              disabled={phase === 'processing' || !status || notConfigured}
-              title={notConfigured ? (status?.message || 'Configura el asistente en el backend') : 'Iniciar dictado'}
-              className="px-3.5 py-2 rounded-xl font-bold bg-[#6F2BCC] hover:bg-[#5b20a8] text-white cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1.5"
-            >
-              <span className="w-2.5 h-2.5 rounded-full bg-red-400" /> Grabar dictado
-            </button>
+            <>
+              {mics.length > 1 && (
+                <select
+                  value={micId}
+                  onChange={(e) => handleMicChange(e.target.value)}
+                  className="max-w-[190px] px-2 py-2 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-slate-900 text-[11px] text-slate-700 dark:text-slate-200 truncate"
+                  aria-label="Micrófono"
+                  title="Micrófono para el dictado"
+                >
+                  <option value="">Micrófono predeterminado</option>
+                  {mics.map((m) => <option key={m.deviceId} value={m.deviceId}>{m.label}</option>)}
+                </select>
+              )}
+              <button
+                type="button"
+                onClick={startRecording}
+                disabled={!status || notConfigured}
+                title={notConfigured ? (status?.message || 'Configura el asistente en el backend') : 'Iniciar dictado'}
+                className="px-3.5 py-2 rounded-xl font-bold bg-[#6F2BCC] hover:bg-[#5b20a8] text-white cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1.5"
+              >
+                <span className="w-2.5 h-2.5 rounded-full bg-red-400" /> Grabar dictado
+              </button>
+            </>
           )}
         </div>
       </div>
+
+      {!notConfigured && (
+        <label className="mt-2 inline-flex items-center gap-2 text-[11px] font-semibold text-slate-600 dark:text-slate-300 cursor-pointer select-none">
+          <input
+            type="checkbox"
+            checked={autoApply}
+            onChange={(e) => handleAutoApplyChange(e.target.checked)}
+            className="accent-[#6F2BCC]"
+          />
+          Llenar el formulario mientras hablo
+        </label>
+      )}
 
       {notConfigured && (
         <p className="mt-2.5 text-[11px] text-amber-700 dark:text-amber-300">
@@ -236,17 +516,41 @@ export default function AsistenteVozVeterinario({ contextSection, contextLabel, 
       {error && (
         <div className="mt-2.5 p-2.5 rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/30 text-red-700 dark:text-red-300 font-semibold flex justify-between gap-2">
           <span>{error}</span>
-          <button type="button" onClick={() => setError('')} className="cursor-pointer">✕</button>
+          <button type="button" onClick={() => setError('')} className="cursor-pointer" aria-label="Cerrar aviso">✕</button>
         </div>
       )}
 
-      {(pending.length > 0 || transcript) && (
+      {(pending.length > 0 || applied.length > 0 || transcript) && (
         <div className="mt-3 space-y-3">
           {transcript && (
-            <details open={expanded && pending.length === 0} className="rounded-xl bg-white/70 dark:bg-slate-900/60 border border-slate-200 dark:border-white/10">
+            <details className="rounded-xl bg-white/70 dark:bg-slate-900/60 border border-slate-200 dark:border-white/10">
               <summary className="px-3 py-2 font-bold text-slate-600 dark:text-slate-300 cursor-pointer">Transcripción</summary>
               <p className="px-3 pb-3 text-slate-700 dark:text-slate-200 whitespace-pre-line leading-relaxed">{transcript}</p>
             </details>
+          )}
+
+          {applied.length > 0 && (
+            <div className="rounded-xl bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-500/30 overflow-hidden">
+              <div className="px-3 py-2 border-b border-slate-100 dark:border-white/10 font-bold text-slate-700 dark:text-slate-200 flex items-center justify-between gap-2">
+                <span>Llenado en el formulario · puedes corregir cualquier campo a mano</span>
+                {!active && (
+                  <button type="button" onClick={clearHistory} className="text-[11px] font-bold text-slate-500 hover:text-slate-800 dark:hover:text-white cursor-pointer">
+                    Limpiar
+                  </button>
+                )}
+              </div>
+              <ul className="divide-y divide-slate-100 dark:divide-white/5 max-h-48 overflow-y-auto">
+                {applied.map((c) => (
+                  <li key={c.key} className="flex items-start gap-2 px-3 py-1.5">
+                    <span className="mt-0.5 text-emerald-600 font-black" aria-hidden="true">✓</span>
+                    <div className="min-w-0 flex-1">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">{c.section} · {c.label}: </span>
+                      <span className="text-slate-900 dark:text-white font-semibold break-words">{c.display}</span>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </div>
           )}
 
           {pending.length > 0 && (

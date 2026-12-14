@@ -64,6 +64,7 @@ export const CONSULTATION_SCHEMA = section({
     condicion_corporal: nullableString,
     estado_general: nullableString,
     hallazgos: nullableString,
+    sindromes_clinicos: stringArray,
   }),
   riesgo: section({
     habitat: nullableString,
@@ -91,6 +92,85 @@ export const CONSULTATION_SCHEMA = section({
     recomendaciones: nullableString,
   }),
 });
+
+/**
+ * Esquema reducido para la solicitud qPCR: solo los campos que ese formulario usa.
+ * La respuesta es más corta y llega más rápido (el tiempo lo domina la longitud de la salida),
+ * lo que importa en el dictado continuo por fragmentos.
+ */
+const pick = (obj, keys) => Object.fromEntries(keys.map((k) => [k, obj.properties[k]]));
+const FULL = CONSULTATION_SCHEMA.properties;
+export const QPCR_SCHEMA = section({
+  anamnesis: section(pick(FULL.anamnesis, ['motivo_consulta', 'sintomas', 'duracion', 'antecedentes', 'medicamentos', 'observaciones'])),
+  examen: section(pick(FULL.examen, ['temperatura', 'frecuencia_cardiaca', 'frecuencia_respiratoria', 'mucosas', 'tllc', 'hidratacion', 'hallazgos', 'sindromes_clinicos'])),
+  riesgo: FULL.riesgo,
+  laboratorio: FULL.laboratorio,
+  diagnostico: section(pick(FULL.diagnostico, ['diferenciales'])),
+});
+
+/**
+ * Formato disperso: la IA devuelve solo los datos mencionados ({ campo, valor }) en vez de todos
+ * los campos con null. La salida pasa de cientos de tokens a unas decenas, que es lo que más
+ * reduce la espera. El servidor lo convierte al formato por secciones que espera el frontend.
+ */
+const kindOf = (def) => (def.type === 'array' ? 'array'
+  : (Array.isArray(def.type) && def.type.includes('boolean')) ? 'boolean' : 'string');
+const sparseFieldsOf = (schema) => Object.fromEntries(
+  Object.entries(schema.properties).flatMap(([sec, def]) =>
+    Object.entries(def.properties).map(([key, fieldDef]) => [`${sec}.${key}`, kindOf(fieldDef)]))
+);
+// Los datos de sí o no van como campos booleanos explícitos (pocos tokens): en la lista dispersa
+// el modelo omitía las afirmaciones ("tiene garrapatas").
+const sparseSchemaOf = (fields) => {
+  const booleans = Object.keys(fields).filter((f) => fields[f] === 'boolean');
+  return section({
+    si_no: section(Object.fromEntries(booleans.map((f) => [f.split('.')[1], { type: ['boolean', 'null'] }]))),
+    datos: {
+      type: 'array',
+      items: section({
+        campo: { type: 'string', enum: Object.keys(fields).filter((f) => fields[f] !== 'boolean') },
+        valor: { type: 'string' },
+      }),
+    },
+  });
+};
+const SPARSE_INSTRUCTIONS = `
+Formato de respuesta:
+- "si_no": los datos de sí o no (true, false o null si no se mencionan).
+- "datos": un elemento por cada otro dato mencionado, con "campo" (sección.campo) y "valor" (texto).
+  No incluyas campos que no se mencionaron. Para las listas (sintomas, sindromes_clinicos,
+  especies_convivientes, otros_factores, diferenciales) usa un elemento por cada valor.
+Si el veterinario corrige un dato, incluye solo el valor corregido.`.trim();
+
+const fromSparse = (schema, fields, { si_no: siNo, datos } = {}) => {
+  const out = Object.fromEntries(Object.entries(schema.properties).map(([sec, def]) => [
+    sec,
+    Object.fromEntries(Object.entries(def.properties).map(([key, fieldDef]) => [key, kindOf(fieldDef) === 'array' ? [] : null])),
+  ]));
+  for (const item of Array.isArray(datos) ? datos : []) {
+    const kind = fields[item?.campo];
+    const value = String(item?.valor ?? '').trim();
+    if (!kind || !value) continue;
+    const [sec, key] = item.campo.split('.');
+    if (kind === 'array') {
+      if (!out[sec][key].includes(value)) out[sec][key].push(value);
+    } else if (kind === 'boolean') {
+      if (/^(s[ií]|true|verdadero)\b/i.test(value)) out[sec][key] = true;
+      else if (/^(no|false|falso)\b/i.test(value)) out[sec][key] = false;
+    } else {
+      out[sec][key] = value; // el último valor gana (correcciones)
+    }
+  }
+  for (const [field, kind] of Object.entries(fields)) {
+    if (kind !== 'boolean') continue;
+    const [sec, key] = field.split('.');
+    if (typeof siNo?.[key] === 'boolean') out[sec][key] = siNo[key];
+  }
+  return out;
+};
+
+const QPCR_FIELDS = sparseFieldsOf(QPCR_SCHEMA);
+const SCHEMAS = { qpcr: { schema: QPCR_SCHEMA, fields: QPCR_FIELDS, sparse: sparseSchemaOf(QPCR_FIELDS) } };
 
 const SECTION_LABELS = {
   tutor: 'Tutor / propietario',
@@ -121,15 +201,26 @@ Reglas:
 10. Separa nombre y apellidos del tutor cuando sea posible.
 11. "tllc" es el tiempo de llenado capilar en segundos. "laboratorio" recoge solo valores de hemograma
     que el veterinario dicte (hematocrito %, hemoglobina g/dL, leucocitos, plaquetas).
-12. En "sintomas" lista cada signo clínico por separado y en pocas palabras (ej. "fiebre", "vómito", "tos").
+    Leucocitos y plaquetas van como conteo completo por microlitro, con todos sus dígitos y sin
+    separadores (ej. "diez mil" → "10000", "noventa mil" → "90000", "doscientas mil" → "200000").
+12. En "sintomas" lista cada signo clínico por separado y en pocas palabras (ej. "fiebre", "vómito", "tos",
+    "anorexia"), sin duración ni intensidad: la duración va en "duracion" (ej. "anorexia de 3 días" →
+    sintomas: "anorexia", duracion: "anorexia de 3 días").
 13. "riesgo" son factores epidemiológicos: hábitat (interiores, exterior o mixto), área (urbana o rural),
     tipo de vivienda, convivencia con otros animales y sus especies, viajes recientes y destino,
     exposición a garrapatas o pulgas, acceso a zonas rurales o boscosas y contacto con agua estancada o ríos.
     Los booleanos solo son true/false si el veterinario lo dice; si no lo menciona, null.
+    Si el paciente tiene o tuvo garrapatas o pulgas, exposicion_garrapatas_pulgas es true.
 14. "otros_factores" es solo para factores de riesgo que no tienen campo propio (ej. "rescatado de la calle",
     "contacto con roedores"). No repitas ahí nada que ya quedó en otro campo: ni el viaje o su destino o fecha,
     ni el hábitat, la vivienda, la convivencia, las garrapatas o pulgas, las zonas rurales o el agua.
     Si no queda ningún factor adicional, devuelve una lista vacía.
+    "especies_convivientes" incluye toda especie con la que el paciente convive o tiene contacto o
+    interacción frecuente (ej. "conejos", "gallinas", "caballos"), con el nombre que dijo el veterinario.
+15. "sindromes_clinicos" son los síndromes o sistemas comprometidos que el veterinario nombra o dice haber
+    observado (ej. "síndrome hemotrópico", "cuadro digestivo", "compromiso neurológico", "síndrome respiratorio",
+    "dermatológico"). Escribe cada uno por separado en pocas palabras. No los deduzcas de los síntomas:
+    si el veterinario no nombra un síndrome, devuelve una lista vacía.
 
 Sección visible cuando el veterinario empezó a dictar: ${SECTION_LABELS[currentSection] || currentSection || 'No especificada'}.
 Esta sección es una pista, no una restricción: extrae también datos de las demás secciones.
@@ -190,7 +281,7 @@ export const voiceService = {
   /**
    * Transcribe una grabación (buffer) a texto en español
    */
-  async transcribe(buffer, mimeType = 'audio/webm') {
+  async transcribe(buffer, mimeType = 'audio/webm', prompt = '') {
     this.assertConfigured();
     if (!buffer || buffer.length === 0) throw httpError(400, 'No se recibió audio para transcribir.');
 
@@ -205,6 +296,9 @@ export const voiceService = {
     form.append('model', process.env.OPENAI_TRANSCRIBE_MODEL);
     form.append('language', 'es');
     form.append('response_format', 'json');
+    // Dictado por fragmentos: el final de lo ya transcrito da continuidad (términos, nombres)
+    const context = String(prompt || '').trim().slice(-500);
+    if (context) form.append('prompt', context);
 
     const data = await this.callOpenAI('/audio/transcriptions', { method: 'POST', body: form });
     return String(data.text || '').trim();
@@ -213,25 +307,32 @@ export const voiceService = {
   /**
    * Extrae la información de la consulta en las cinco secciones del formulario
    */
-  async extract(transcript, currentSection) {
+  async extract(transcript, currentSection, scope) {
     this.assertConfigured();
     const text = String(transcript || '').trim();
     if (!text) throw httpError(400, 'La transcripción está vacía.');
     if (text.length > MAX_TRANSCRIPT_CHARS) throw httpError(413, 'La transcripción es demasiado larga. Graba fragmentos más cortos.');
+    const compact = Object.hasOwn(SCHEMAS, scope) ? SCHEMAS[scope] : null; // formato disperso (más rápido)
 
     const data = await this.callOpenAI('/responses', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         model: process.env.OPENAI_TEXT_MODEL,
-        instructions: buildInstructions(currentSection),
+        // Menos razonamiento = respuesta más rápida (el dictado se procesa por fragmentos cortos)
+        ...(process.env.OPENAI_TEXT_REASONING_EFFORT
+          ? { reasoning: { effort: process.env.OPENAI_TEXT_REASONING_EFFORT } }
+          : {}),
+        instructions: compact
+          ? `${buildInstructions(currentSection)}\n\n${SPARSE_INSTRUCTIONS}`
+          : buildInstructions(currentSection),
         input: text,
         text: {
           format: {
             type: 'json_schema',
             name: 'veterinary_consultation',
             strict: true,
-            schema: CONSULTATION_SCHEMA,
+            schema: compact ? compact.sparse : CONSULTATION_SCHEMA,
           },
         },
       }),
@@ -248,7 +349,8 @@ export const voiceService = {
     if (refusal) throw httpError(422, `El modelo no procesó el dictado: ${refusal.refusal}`);
 
     try {
-      return JSON.parse(outputText);
+      const parsed = JSON.parse(outputText);
+      return compact ? fromSparse(compact.schema, compact.fields, parsed) : parsed;
     } catch (_) {
       throw httpError(502, 'La respuesta del servicio de IA no tiene el formato esperado.');
     }

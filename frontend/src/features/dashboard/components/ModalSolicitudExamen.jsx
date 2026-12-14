@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import {
   qpcrApi,
   LOCAL_QPCR_PROFILES_MASTER,
@@ -573,6 +573,9 @@ const FINDING_SYNONYMS = {
   'falta de apetito': 'Anorexia',
   'inapetencia': 'Anorexia',
   'hiporexia': 'Anorexia',
+  'sin apetito': 'Anorexia',
+  'no quiere comer': 'Anorexia',
+  'anorexico': 'Anorexia',
   'vomita': 'Vómito',
   'convulsiona': 'Convulsiones',
   'orina con sangre': 'Hematuria',
@@ -602,9 +605,26 @@ Object.entries(FINDING_SYNONYMS).forEach(([said, option]) => {
   if (PREDEFINED_FINDINGS.includes(option) && !PREDEFINED_FINDINGS_BY_KEY.has(key)) PREDEFINED_FINDINGS_BY_KEY.set(key, option);
 });
 
+/**
+ * Quita del signo dictado la duración y la intensidad ("anorexia de 3 días", "fiebre alta desde ayer",
+ * "vómito severo") para compararlo con las opciones del listado.
+ */
+const stripFindingQualifiers = (key) => key
+  .replace(/\b(desde|hace|durante|hasta)\b.*$/, '')
+  .replace(/\bde \d.*$/, '')
+  .replace(/\d.*$/, '')
+  .replace(/\b(leve|moderad[oa]|sever[oa]|marcad[oa]|intens[oa]|alt[oa]|liger[oa]|important[e]?|persistente|ocasional|recurrente|cronic[oa]|agud[oa]|progresiv[oa]|total|parcial)\b/g, '')
+  .replace(/\b(de|y|e)$/, '')
+  .replace(/\s+/g, ' ')
+  .trim();
+
 /** Devuelve el nombre de la opción del listado si el signo dictado corresponde a una, o null */
 const matchPredefinedFinding = (dictated) => {
-  const key = findingKey(dictated);
+  const fullKey = findingKey(dictated);
+  if (!fullKey) return null;
+  // Coincidencia exacta primero (respeta opciones como "Fiebre intermitente")
+  if (PREDEFINED_FINDINGS_BY_KEY.has(fullKey)) return PREDEFINED_FINDINGS_BY_KEY.get(fullKey);
+  const key = stripFindingQualifiers(fullKey);
   if (!key) return null;
   if (PREDEFINED_FINDINGS_BY_KEY.has(key)) return PREDEFINED_FINDINGS_BY_KEY.get(key);
   // Variantes cortas que contienen la opción completa: "fiebre alta" → "Fiebre"
@@ -639,6 +659,58 @@ const splitDictatedFindings = (changes) => {
   }
   if (others.length) {
     out.splice(listed.length ? 1 : 0, 0, { section: 'Signos clínicos', field: 'otherFindings', label: 'Otros signos identificados (se agregan)', value: uniq(others), display: uniq(others).join(', ') });
+  }
+  return out;
+};
+
+// Raíces de palabras con las que se reconoce cada síndrome del listado al dictarlo
+const SYNDROME_ROOTS = {
+  'Hemotrópico/Sistémico': ['hemotrop', 'sistemic', 'hematolog', 'hemoparasit', 'vectorial', 'sanguine'],
+  'Neurológico': ['neuro', 'muscul', 'convulsiv', 'nervios'],
+  'Ocular': ['ocular', 'oftalm', 'ojo'],
+  'Cardíaco': ['cardi', 'corazon', 'endovascular', 'cardiopulmonar'],
+  'Digestivo-Hepático': ['digest', 'hepat', 'gastro', 'intestin', 'higado'],
+  'Nefrológico': ['nefro', 'renal', 'rinon', 'urinari'],
+  'Infeccioso viral': ['infeccios', 'febril', 'viral'],
+  'Respiratorio': ['respirat', 'filar', 'pulmon'],
+  'Dermatológico/Cutáneo': ['dermat', 'cutane', 'piel'],
+};
+
+/** Nombre del síndrome del listado que corresponde a lo dictado, o null */
+const matchDictatedSyndrome = (dictated) => {
+  const key = findingKey(dictated);
+  if (!key) return null;
+  const hit = SYNDROMES_LIST.find((s) => (SYNDROME_ROOTS[s.id] || []).some((root) => key.includes(root)));
+  return hit ? hit.name : null;
+};
+
+/**
+ * Convierte el cambio "syndromes" del dictado en los nombres del listado de síndromes.
+ * Lo que no corresponde a ninguno se suma a "otros signos identificados" para no perderlo.
+ */
+const splitDictatedSyndromes = (changes) => {
+  const idx = changes.findIndex((c) => c.field === 'syndromes');
+  if (idx === -1) return changes;
+  const matched = [];
+  const unmatched = [];
+  changes[idx].value.forEach((s) => {
+    const name = matchDictatedSyndrome(s);
+    if (name) matched.push(name);
+    else unmatched.push(s.trim().charAt(0).toUpperCase() + s.trim().slice(1));
+  });
+  const out = changes.filter((_, i) => i !== idx);
+  const uniq = (l) => Array.from(new Set(l));
+  if (unmatched.length) {
+    const otherIdx = out.findIndex((c) => c.field === 'otherFindings');
+    if (otherIdx >= 0) {
+      const merged = uniq([...out[otherIdx].value, ...unmatched]);
+      out[otherIdx] = { ...out[otherIdx], value: merged, display: merged.join(', ') };
+    } else {
+      out.unshift({ section: 'Signos clínicos', field: 'otherFindings', label: 'Otros signos identificados (se agregan)', value: uniq(unmatched), display: uniq(unmatched).join(', ') });
+    }
+  }
+  if (matched.length) {
+    out.unshift({ section: 'Síndrome clínico', field: 'syndromes', label: 'Síndromes observados (se marcan)', value: uniq(matched), display: uniq(matched).join(', ') });
   }
   return out;
 };
@@ -2073,8 +2145,93 @@ export default function ModalSolicitudExamen({
     setManualFindingInput('');
   };
 
-  /** Cambios aprobados del dictado por voz (paso 2: factores de riesgo; paso 3: evaluación clínica) */
+  // Comentarios de exámenes previos: el cuadro crece con el texto (escrito o dictado), sin scroll
+  const historiaNotesRef = useRef(null);
+  useEffect(() => {
+    const el = historiaNotesRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${el.scrollHeight + 2}px`; // +2: borde superior e inferior
+  }, [historiaClinicaNotes, currentStep]);
+
+  /** Campos obligatorios pendientes del paso 2 (factores de riesgo) */
+  const getMissingStep2 = () => {
+    const missing = [];
+    if (!riskFactors.habitat) missing.push('step2-habitat-card');
+    if (!riskFactors.housingArea) missing.push('step2-housing-area-card');
+    if (!riskFactors.housingType) missing.push('step2-housing-type-card');
+    if (riskFactors.livesWithOtherAnimals === null) missing.push('step2-animals-card');
+    if (riskFactors.recentTravel === null) missing.push('step2-travel-card');
+    return missing;
+  };
+
+  /** Campos obligatorios pendientes del paso 3 (evaluación clínica) */
+  const getMissingStep3 = () => {
+    const missing = [];
+    if (!isAsymptomatic && selectedSyndromes.length === 0) missing.push('step3-syndromes-card');
+    if (!hasPreviousClinicalExam) missing.push('step3-previous-exam-card');
+    if (hasPreviousClinicalExam === 'no' && !clinicalRiskDisclaimerAccepted) missing.push('step3-disclaimer-card');
+    return missing;
+  };
+
+  /* ---- Avance automático con el dictado ----
+     Cuando lo dictado completa los obligatorios del paso, se pasa al siguiente tras una cuenta
+     regresiva corta (cancelable). Del paso 2 al 3 se avanza aunque se siga dictando (el asistente
+     sigue grabando); del 3 al 4 solo al terminar el dictado, para no cortar lo que falta. */
+  const VOICE_ADVANCE_SECONDS = 3;
+  const [voiceArmed, setVoiceArmed] = useState(false); // el último cambio vino del dictado
+  const [voiceBusy, setVoiceBusy] = useState(false); // el asistente graba o procesa
+  const [voiceAdvance, setVoiceAdvance] = useState(null); // { to, left }
+  const [voiceDeclinedStep, setVoiceDeclinedStep] = useState(null);
+  const voiceStepChangeRef = useRef(false);
+
+  const voiceStepReady = voiceArmed
+    && requestCategory === 'qpcr'
+    && voiceDeclinedStep !== currentStep
+    && ((currentStep === 2 && getMissingStep2().length === 0)
+      || (currentStep === 3 && getMissingStep3().length === 0));
+  const voiceAdvanceTarget = voiceStepReady && (currentStep === 2 || !voiceBusy) ? currentStep + 1 : null;
+
+  useEffect(() => {
+    if (!voiceAdvanceTarget) { setVoiceAdvance(null); return; }
+    setVoiceAdvance((prev) => (prev?.to === voiceAdvanceTarget ? prev : { to: voiceAdvanceTarget, left: VOICE_ADVANCE_SECONDS }));
+  }, [voiceAdvanceTarget]);
+
+  const goToVoiceStep = (to) => {
+    voiceStepChangeRef.current = true;
+    setVoiceAdvance(null);
+    setStepValidationErrors([]);
+    setCurrentStep(to);
+    if (to >= 4) setVoiceArmed(false);
+  };
+
+  useEffect(() => {
+    if (!voiceAdvance) return undefined;
+    if (voiceAdvance.left <= 0) { goToVoiceStep(voiceAdvance.to); return undefined; }
+    const t = setTimeout(() => {
+      setVoiceAdvance((v) => (v && v.to === voiceAdvance.to ? { ...v, left: v.left - 1 } : v));
+    }, 1000);
+    return () => clearTimeout(t);
+  }, [voiceAdvance]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Un cambio de paso hecho a mano (Volver/Continuar) desactiva el avance automático
+  useEffect(() => {
+    if (voiceStepChangeRef.current) {
+      voiceStepChangeRef.current = false;
+      return;
+    }
+    setVoiceArmed(false);
+    setVoiceDeclinedStep(null);
+  }, [currentStep]);
+
+  const stayOnVoiceStep = () => {
+    setVoiceDeclinedStep(currentStep);
+    setVoiceAdvance(null);
+  };
+
+  /** Cambios del dictado por voz (paso 2: factores de riesgo; paso 3: evaluación clínica) */
   const handleApplyVoiceChanges = (changes) => {
+    setVoiceArmed(true);
     Object.entries(changes).forEach(([field, value]) => {
       if (!field.startsWith('rf.')) return;
       const key = field.slice(3);
@@ -2095,6 +2252,12 @@ export default function ModalSolicitudExamen({
     if (listed.length || others.length) {
       if (others.length) setCustomFindings((prev) => Array.from(new Set([...prev, ...others])));
       setSelectedFindings((prev) => Array.from(new Set([...prev, ...listed, ...others])));
+      setIsAsymptomatic(false);
+    }
+    // Síndromes dictados: se marcan en el listado de síndromes clínicos observados
+    if (Array.isArray(changes.syndromes) && changes.syndromes.length > 0) {
+      setSelectedSyndromes((prev) => Array.from(new Set([...prev, ...changes.syndromes])));
+      clearValidationError('step3-syndromes-card');
       setIsAsymptomatic(false);
     }
     if (changes.vitalSignsTemp !== undefined) setVitalSignsTemp(changes.vitalSignsTemp);
@@ -4558,7 +4721,8 @@ export default function ModalSolicitudExamen({
               <AsistenteVozVeterinario
                 contextSection={currentStep === 2 ? 'riesgo' : 'examen'}
                 contextLabel={currentStep === 2 ? 'Factores de riesgo' : 'Evaluación clínica'}
-                mapChanges={(data) => splitDictatedFindings(mapVoiceToSolicitudQpcr(data))}
+                scope="qpcr"
+                mapChanges={(data) => splitDictatedSyndromes(splitDictatedFindings(mapVoiceToSolicitudQpcr(data)))}
                 currentValues={{
                   'rf.habitat': riskFactors.habitat,
                   'rf.housingArea': riskFactors.housingArea,
@@ -4582,7 +4746,33 @@ export default function ModalSolicitudExamen({
                   cuadroHematicoObservaciones,
                 }}
                 onApply={handleApplyVoiceChanges}
+                onActivityChange={setVoiceBusy}
               />
+              {voiceAdvance && (
+                <div
+                  role="status"
+                  className="mt-2 px-3.5 py-2.5 rounded-xl border border-emerald-200 dark:border-emerald-500/30 bg-emerald-50 dark:bg-emerald-500/10 text-xs flex flex-wrap items-center justify-between gap-2"
+                >
+                  <span className="font-semibold text-emerald-800 dark:text-emerald-200">
+                    ✓ Campos obligatorios completos · pasando a{' '}
+                    <b>{voiceAdvance.to === 3 ? 'Evaluación clínica' : 'Perfiles qPCR'}</b> en {voiceAdvance.left} s
+                    {voiceAdvance.to === 3 && voiceBusy ? ' (el dictado sigue activo)' : ''}
+                  </span>
+                  <span className="flex items-center gap-2">
+                    <button type="button" onClick={stayOnVoiceStep} className="px-3 py-1.5 rounded-lg font-bold text-slate-600 dark:text-slate-300 hover:bg-white/70 dark:hover:bg-white/10 cursor-pointer">
+                      Quedarme aquí
+                    </button>
+                    <button type="button" onClick={() => goToVoiceStep(voiceAdvance.to)} className="px-3 py-1.5 rounded-lg font-bold bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer">
+                      Continuar ahora →
+                    </button>
+                  </span>
+                </div>
+              )}
+              {!voiceAdvance && voiceStepReady && currentStep === 3 && voiceBusy && (
+                <div role="status" className="mt-2 px-3.5 py-2 rounded-xl border border-emerald-200 dark:border-emerald-500/30 bg-emerald-50 dark:bg-emerald-500/10 text-xs font-semibold text-emerald-800 dark:text-emerald-200">
+                  ✓ Campos obligatorios completos. Al detener el dictado pasamos a Perfiles qPCR.
+                </div>
+              )}
             </div>
           )}
 
@@ -4769,6 +4959,28 @@ export default function ModalSolicitudExamen({
                           );
                         })}
                       </div>
+
+                      {/* Otras especies (escritas o dictadas) que no están entre las opciones */}
+                      {riskFactors.cohabitingSpecies.filter((sp) => !['Caninos', 'Felinos', 'Aves', 'Roedores', 'Equinos / Granja'].includes(sp)).length > 0 && (
+                        <div className="flex flex-wrap gap-2">
+                          {riskFactors.cohabitingSpecies
+                            .filter((sp) => !['Caninos', 'Felinos', 'Aves', 'Roedores', 'Equinos / Granja'].includes(sp))
+                            .map((sp) => (
+                              <span key={sp} className="pl-3 pr-1.5 py-1 rounded-xl text-xs font-bold bg-[#6F2BCC] text-white shadow-xs flex items-center gap-1.5">
+                                ✓ {sp}
+                                <button
+                                  type="button"
+                                  onClick={() => handleToggleCohabitingSpecies(sp)}
+                                  className="w-4 h-4 rounded-full bg-white/20 hover:bg-white/35 flex items-center justify-center text-[10px] cursor-pointer"
+                                  aria-label={`Quitar ${sp}`}
+                                  title={`Quitar ${sp}`}
+                                >
+                                  ✕
+                                </button>
+                              </span>
+                            ))}
+                        </div>
+                      )}
 
                       {/* Especie personalizada */}
                       <div className="flex gap-2 pt-1">
@@ -5835,11 +6047,12 @@ export default function ModalSolicitudExamen({
                     Comentarios sobre exámenes previos, evolución y antecedentes (Opcional)
                   </label>
                   <textarea
+                    ref={historiaNotesRef}
                     value={historiaClinicaNotes}
                     onChange={(e) => setHistoriaClinicaNotes(e.target.value)}
                     rows={3}
                     placeholder="Escriba comentarios sobre exámenes anteriores realizados, antecedentes patológicos, tratamientos previos administrados, diagnósticos anteriores relevantes..."
-                    className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-[#6F2BCC] focus:outline-none"
+                    className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-[#6F2BCC] focus:outline-none resize-none overflow-hidden"
                   />
                 </div>
               </div>
@@ -7327,22 +7540,7 @@ export default function ModalSolicitudExamen({
                       }
                     }
                     if (currentStep === 2) {
-                      const missingStep2 = [];
-                      if (!riskFactors.habitat) {
-                        missingStep2.push('step2-habitat-card');
-                      }
-                      if (!riskFactors.housingArea) {
-                        missingStep2.push('step2-housing-area-card');
-                      }
-                      if (!riskFactors.housingType) {
-                        missingStep2.push('step2-housing-type-card');
-                      }
-                      if (riskFactors.livesWithOtherAnimals === null) {
-                        missingStep2.push('step2-animals-card');
-                      }
-                      if (riskFactors.recentTravel === null) {
-                        missingStep2.push('step2-travel-card');
-                      }
+                      const missingStep2 = getMissingStep2();
                       if (missingStep2.length > 0) {
                         setStepValidationErrors(missingStep2);
                         scrollToField(missingStep2[0]);
@@ -7351,16 +7549,7 @@ export default function ModalSolicitudExamen({
                       setStepValidationErrors([]);
                     }
                     if (currentStep === 3) {
-                      const missingStep3 = [];
-                      if (!isAsymptomatic && selectedSyndromes.length === 0) {
-                        missingStep3.push('step3-syndromes-card');
-                      }
-                      if (!hasPreviousClinicalExam) {
-                        missingStep3.push('step3-previous-exam-card');
-                      }
-                      if (hasPreviousClinicalExam === 'no' && !clinicalRiskDisclaimerAccepted) {
-                        missingStep3.push('step3-disclaimer-card');
-                      }
+                      const missingStep3 = getMissingStep3();
                       if (missingStep3.length > 0) {
                         setStepValidationErrors(missingStep3);
                         scrollToField(missingStep3[0]);

@@ -65,6 +65,19 @@ const countNumber = (v) => {
   return Number.isFinite(n) ? String(Math.round(n * 100) / 100) : '';
 };
 
+/**
+ * Conteo celular completo por µL. Si el valor dictado es demasiado bajo para ser un conteo real,
+ * se dictó en miles ("leucocitos diez", "plaquetas 90", "10 x 10³"): se completan los ceros.
+ * minFull: valor mínimo que ya se considera conteo completo (por debajo se multiplica por 1000).
+ */
+const cellCount = (v, minFull) => {
+  const s = countNumber(v);
+  if (!s) return '';
+  let n = Number(s);
+  if (n > 0 && n < minFull) n *= 1000;
+  return String(Math.round(n));
+};
+
 const normalizeHabitat = (v) => {
   const n = norm(v);
   if (!n) return '';
@@ -98,9 +111,11 @@ const normalizeCohabitingSpecies = (v) => {
   if (n.includes('perr') || n.includes('canin')) return 'Caninos';
   if (n.includes('gat') || n.includes('felin')) return 'Felinos';
   if (n.includes('ave') || n.includes('pajar') || n.includes('loro') || n.includes('gallin')) return 'Aves';
-  if (n.includes('roedor') || n.includes('raton') || n.includes('rata') || n.includes('hamster') || n.includes('conej')) return 'Roedores';
+  if (n.includes('roedor') || n.includes('raton') || n.includes('rata') || n.includes('hamster') || n.includes('cuy')) return 'Roedores';
   if (n.includes('caball') || n.includes('equin') || n.includes('vaca') || n.includes('cerd') || n.includes('granja') || n.includes('bovin')) return 'Equinos / Granja';
-  return String(v || '').trim();
+  // Especie que no está en las opciones (ej. conejos): se agrega como "otra especie" con su nombre
+  const raw = String(v || '').replace(/^\d+\s+/, '').trim();
+  return raw ? raw.charAt(0).toUpperCase() + raw.slice(1) : '';
 };
 
 const yesNo = (b) => (b ? 'Sí' : 'No');
@@ -141,6 +156,10 @@ export function mapVoiceToSolicitudQpcr(data) {
   const signos = unique(Array.isArray(anamnesis.sintomas) ? anamnesis.sintomas.filter(hasText) : []);
   if (signos.length) push(changes, 'Signos clínicos', 'findings', 'Hallazgos a agregar', signos, signos.join(', '));
 
+  // Síndromes nombrados en el dictado; el formulario los empareja con su lista de síndromes
+  const sindromes = unique(Array.isArray(examen.sindromes_clinicos) ? examen.sindromes_clinicos.filter(hasText) : []);
+  if (sindromes.length) push(changes, 'Síndrome clínico', 'syndromes', 'Síndromes observados', sindromes, sindromes.join(', '));
+
   push(changes, 'Constantes vitales', 'vitalSignsTemp', 'Temperatura', firstNumber(examen.temperatura), hasText(examen.temperatura) ? `${firstNumber(examen.temperatura)} °C` : '');
   push(changes, 'Constantes vitales', 'vitalSignsHeartRate', 'Frecuencia cardíaca', firstNumber(examen.frecuencia_cardiaca, false), hasText(examen.frecuencia_cardiaca) ? `${firstNumber(examen.frecuencia_cardiaca, false)} bpm` : '');
   push(changes, 'Constantes vitales', 'vitalSignsResp', 'Frecuencia respiratoria', firstNumber(examen.frecuencia_respiratoria, false), hasText(examen.frecuencia_respiratoria) ? `${firstNumber(examen.frecuencia_respiratoria, false)} rpm` : '');
@@ -149,8 +168,9 @@ export function mapVoiceToSolicitudQpcr(data) {
 
   push(changes, 'Hemograma', 'cuadroHematicoHematocrito', 'Hematocrito (%)', firstNumber(laboratorio.hematocrito));
   push(changes, 'Hemograma', 'cuadroHematicoHemoglobina', 'Hemoglobina', firstNumber(laboratorio.hemoglobina));
-  push(changes, 'Hemograma', 'cuadroHematicoLeucocitos', 'Leucocitos', countNumber(laboratorio.leucocitos));
-  push(changes, 'Hemograma', 'cuadroHematicoPlaquetas', 'Plaquetas', countNumber(laboratorio.plaquetas));
+  // Leucocitos: menos de 200 es un valor en miles (10 → 10000). Plaquetas: menos de 2000 (90 → 90000).
+  push(changes, 'Hemograma', 'cuadroHematicoLeucocitos', 'Leucocitos', cellCount(laboratorio.leucocitos, 200));
+  push(changes, 'Hemograma', 'cuadroHematicoPlaquetas', 'Plaquetas', cellCount(laboratorio.plaquetas, 2000));
   push(changes, 'Hemograma', 'cuadroHematicoObservaciones', 'Observaciones del hemograma', hasText(laboratorio.observaciones) ? laboratorio.observaciones.trim() : '');
 
   const notes = joinParts([

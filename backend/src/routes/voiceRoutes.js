@@ -22,15 +22,16 @@ router.post(
   express.raw({ type: ['audio/*', 'application/octet-stream'], limit: '25mb' }),
   handle(async (req) => {
     const mimeType = String(req.headers['content-type'] || 'audio/webm');
-    const transcript = await voiceService.transcribe(req.body, mimeType);
+    const prompt = String(req.query.prompt || '').slice(0, 1000);
+    const transcript = await voiceService.transcribe(req.body, mimeType, prompt);
     return { transcript };
   })
 );
 
 // Extracción estructurada de la consulta a partir de la transcripción
 router.post('/extract', handle(async (req) => {
-  const { transcript, currentSection } = req.body || {};
-  return voiceService.extract(transcript, currentSection);
+  const { transcript, currentSection, scope } = req.body || {};
+  return voiceService.extract(transcript, currentSection, scope);
 }));
 
 export default router;

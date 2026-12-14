@@ -25,10 +25,11 @@ export const voiceApi = {
     }
   },
 
-  async transcribe(blob) {
+  async transcribe(blob, prompt = '') {
     try {
       const res = await axios.post(`${API_BASE_URL}/transcribe`, blob, {
         headers: { 'Content-Type': blob.type || 'audio/webm' },
+        params: prompt ? { prompt: String(prompt).slice(-500) } : undefined,
         timeout: 120000,
       });
       return res.data?.data?.transcript || '';
@@ -37,9 +38,9 @@ export const voiceApi = {
     }
   },
 
-  async extract(transcript, currentSection) {
+  async extract(transcript, currentSection, scope) {
     try {
-      const res = await axios.post(`${API_BASE_URL}/extract`, { transcript, currentSection }, { timeout: 120000 });
+      const res = await axios.post(`${API_BASE_URL}/extract`, { transcript, currentSection, scope }, { timeout: 120000 });
       return res.data?.data;
     } catch (err) {
       throw toError(err);
