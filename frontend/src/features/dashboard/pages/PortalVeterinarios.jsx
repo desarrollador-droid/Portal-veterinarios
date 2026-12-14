@@ -283,6 +283,13 @@ export default function PortalVeterinarios({ currentUser = null, onLogout = null
     }
   };
 
+  // La solicitud activa se editó o canceló desde la ficha: refrescar ficha y listado
+  const handlePatientChanged = async (updated, message) => {
+    if (updated) setSelectedPatient(updated);
+    if (message) showToast(message);
+    await Promise.all([loadPatients(), loadStats(filters.sedeId)]);
+  };
+
   // Solicitar examen (persistencia API)
   const handleRequestExam = async (id, examData) => {
     try {
@@ -558,6 +565,7 @@ export default function PortalVeterinarios({ currentUser = null, onLogout = null
           onClose={() => setSelectedPatient(null)}
           onUpdatePatient={handleUpdatePatient}
           onRequestExam={handleRequestExam}
+          onPatientChanged={handlePatientChanged}
           onNavigateToExamModule={(p, type) => handleOpenExamModule(p, type || 'nuevo')}
           onNavigateToTemporalEvolution={(p) => {
             setTemporalEvolutionPatient(p);

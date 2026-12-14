@@ -2138,6 +2138,38 @@ export default function ModalSolicitudExamen({
     });
   };
 
+  // Revisión de la orden: quitar un perfil cuando se eligieron varios (debe quedar al menos uno)
+  const handleRemoveProfileFromOrder = async (profile) => {
+    if (selectedProfiles.length <= 1) return;
+    const ok = await showAestheticConfirm({
+      title: 'Quitar perfil de la orden',
+      message: `Se quitará ${profile.title} de la solicitud, junto con los cambios y agentes agregados a ese perfil.`,
+      type: 'warning',
+      confirmText: 'Sí, quitar perfil',
+      cancelText: 'Cancelar',
+    });
+    if (!ok) return;
+    setSelectedProfileIds((prev) => prev.filter((id) => id !== profile.id));
+    // Sus reemplazos y agentes agregados dejan de contar en el costo
+    setReplacedAgents((prev) => {
+      const next = { ...prev };
+      delete next[profile.id];
+      return next;
+    });
+    setAddedAgentsByProfile((prev) => {
+      const next = { ...prev };
+      delete next[profile.id];
+      return next;
+    });
+    if (editingAgentProfileId === profile.id) {
+      setEditingAgentProfileId(null);
+      setEditingAgentIndex(null);
+      setManualAgentInput('');
+    }
+    // Las muestras pueden cambiar: se vuelve a pedir la confirmación general
+    setConfirmedSamples(false);
+  };
+
   // Edición manual de agentes:
   const handleStartEditingAgent = (profileId, idx, currentVal) => {
     setEditingAgentProfileId(profileId);
@@ -6330,6 +6362,18 @@ export default function ModalSolicitudExamen({
                         {(() => {
                           const isProfileEditing = Boolean(showAgentsEditByProfile[profile.id] ?? showAgentsEdit);
                           return (
+                            <div className="flex items-center gap-2 flex-wrap">
+                            {selectedProfiles.length > 1 && (
+                              <button
+                                type="button"
+                                onClick={() => handleRemoveProfileFromOrder(profile)}
+                                className="px-3.5 py-2 rounded-xl font-bold text-xs flex items-center gap-1.5 border border-rose-200 text-rose-700 bg-white hover:bg-rose-50 transition-all cursor-pointer shadow-2xs"
+                                title="Quitar este perfil de la solicitud"
+                              >
+                                <span>✕</span>
+                                <span>Quitar perfil</span>
+                              </button>
+                            )}
                             <button
                               type="button"
                               onClick={() => {
@@ -6352,6 +6396,7 @@ export default function ModalSolicitudExamen({
                                 </span>
                               )}
                             </button>
+                            </div>
                           );
                         })()}
                       </div>

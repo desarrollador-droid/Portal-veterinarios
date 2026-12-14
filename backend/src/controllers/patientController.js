@@ -101,6 +101,32 @@ export const requestExam = async (req, res) => {
   }
 };
 
+const orderErrorResponse = (res, error) => res.status(error.statusCode || 500).json({
+  success: false,
+  message: error.message,
+  ...(error.code ? { code: error.code } : {}),
+});
+
+export const cancelExamOrder = async (req, res) => {
+  try {
+    const { orderId, reason, requestedBy } = req.body || {};
+    const data = await patientService.cancelExamOrder(req.params.id, orderId, { reason, requestedBy });
+    return res.json({ success: true, message: 'Solicitud cancelada', data });
+  } catch (error) {
+    return orderErrorResponse(res, error);
+  }
+};
+
+export const editExamOrder = async (req, res) => {
+  try {
+    const { orderId, profiles, samplesConfirmed, requestedBy } = req.body || {};
+    const data = await patientService.editExamOrderProfiles(req.params.id, orderId, { profiles, samplesConfirmed, requestedBy });
+    return res.json({ success: true, message: 'Solicitud actualizada', data });
+  } catch (error) {
+    return orderErrorResponse(res, error);
+  }
+};
+
 export const addConsultation = (req, res) => {
   try {
     const { id } = req.params;

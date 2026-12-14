@@ -5,15 +5,26 @@ export default function SeguimientoEnvio({ order }) {
 
   const totalSteps = order.steps?.length || 5;
   const currentStep = Math.min(Math.max(order.currentStep ?? 0, 0), Math.max(totalSteps - 1, 0));
+  const isCancelled = Boolean(order.isCancelled);
+  const cancelledAtText = (() => {
+    const t = Date.parse(order.cancelledAt || '');
+    return Number.isFinite(t)
+      ? new Date(t).toLocaleString('es-CO', { dateStyle: 'short', timeStyle: 'short' })
+      : '';
+  })();
 
   return (
-    <div className="bg-gradient-to-br from-sky-50/90 via-blue-50/60 to-indigo-50/80 dark:from-[#150f2e] dark:via-[#191338] dark:to-[#1c1540] rounded-2xl p-5 sm:p-6 border border-sky-100 dark:border-[#2e2358] shadow-2xs mt-4 space-y-5">
+    <div className={`rounded-2xl p-5 sm:p-6 border shadow-2xs mt-4 space-y-5 ${
+      isCancelled
+        ? 'bg-rose-50/80 dark:bg-rose-950/20 border-rose-200 dark:border-rose-900'
+        : 'bg-gradient-to-br from-sky-50/90 via-blue-50/60 to-indigo-50/80 dark:from-[#150f2e] dark:via-[#191338] dark:to-[#1c1540] border-sky-100 dark:border-[#2e2358]'
+    }`}>
       {/* 1. Detalle Ampliado del Tipo de Examen Solicitado */}
-      <div className="bg-white/95 dark:bg-[#1f1745] backdrop-blur-xs rounded-xl p-4 border border-sky-100/80 dark:border-[#382b68] shadow-2xs">
+      <div className={`bg-white/95 dark:bg-[#1f1745] backdrop-blur-xs rounded-xl p-4 border shadow-2xs ${isCancelled ? 'border-rose-200 dark:border-rose-900' : 'border-sky-100/80 dark:border-[#382b68]'}`}>
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-[#2b2052]">
           <div className="flex items-center gap-3">
-            <span className="w-10 h-10 rounded-xl bg-[#6F2BCC] text-white flex items-center justify-center font-bold text-lg shadow-2xs shrink-0">
-              🧬
+            <span className={`w-10 h-10 rounded-xl text-white flex items-center justify-center font-bold text-lg shadow-2xs shrink-0 ${isCancelled ? 'bg-rose-600' : 'bg-[#6F2BCC]'}`}>
+              {isCancelled ? '✕' : '🧬'}
             </span>
             <div>
               <div className="flex items-center gap-2 flex-wrap">
@@ -42,7 +53,7 @@ export default function SeguimientoEnvio({ order }) {
             <span className="text-xs font-semibold text-slate-500 dark:text-slate-300">Estado actual:</span>
             {(() => {
               const visibleText = order.isCancelled
-                ? 'Cancelada'
+                ? 'Solicitud cancelada'
                 : (order.keaVisibleStatus || order.steps?.[currentStep]?.label || 'En proceso');
               const normVis = visibleText.toLowerCase();
               const badgeCls = order.isCancelled
@@ -103,7 +114,22 @@ export default function SeguimientoEnvio({ order }) {
         </div>
       </div>
 
-      {/* 2. Línea de Tiempo Completa Tipo Delivery (Visible de inicio a fin) */}
+      {/* 2a. Orden cancelada: sin línea de tiempo ni animaciones, solo el aviso en rojo */}
+      {isCancelled ? (
+        <div className="rounded-xl bg-rose-600 text-white px-4 py-3.5 flex items-start gap-3">
+          <span className="text-lg leading-none mt-0.5" aria-hidden="true">✕</span>
+          <div className="space-y-0.5">
+            <p className="text-sm font-extrabold">Solicitud cancelada</p>
+            {(cancelledAtText || order.cancelledBy) && (
+              <p className="text-xs text-rose-100">
+                {cancelledAtText ? `El ${cancelledAtText}` : ''}{order.cancelledBy ? `${cancelledAtText ? ' · ' : ''}por ${order.cancelledBy}` : ''}
+              </p>
+            )}
+            {order.cancelReason && <p className="text-xs text-rose-50">Motivo: {order.cancelReason}</p>}
+          </div>
+        </div>
+      ) : (
+      /* 2. Línea de Tiempo Completa Tipo Delivery (Visible de inicio a fin) */
       <div className="pt-4 pb-2 px-1">
         <div className="flex items-center justify-between mb-2">
           <span className="text-xs font-bold text-slate-700 dark:text-white uppercase tracking-wider flex items-center gap-1.5">
@@ -211,6 +237,7 @@ export default function SeguimientoEnvio({ order }) {
           </div>
         </div>
       </div>
+      )}
     </div>
   );
 }

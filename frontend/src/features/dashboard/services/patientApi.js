@@ -627,6 +627,32 @@ export const patientApi = {
     }
   },
 
+  /** Cancela la solicitud qPCR activa (solo en los primeros 20 minutos). */
+  async cancelExamOrder(patientId, { orderId, reason, requestedBy }) {
+    if (!API_BASE_URL) throw new Error('No hay conexión con el servidor. Intenta de nuevo en unos minutos.');
+    try {
+      const res = await axios.post(`${API_BASE_URL}/${encodeURIComponent(patientId)}/exam-order/cancel`, { orderId, reason, requestedBy }, { timeout: 30000 });
+      return res.data.data;
+    } catch (err) {
+      const e = new Error(err?.response?.data?.message || 'No se pudo cancelar la solicitud. Intenta de nuevo.');
+      e.code = err?.response?.data?.code;
+      throw e;
+    }
+  },
+
+  /** Cambia el perfil y los agentes de la solicitud qPCR activa (solo en los primeros 20 minutos). */
+  async editExamOrder(patientId, { orderId, profiles, samplesConfirmed, requestedBy }) {
+    if (!API_BASE_URL) throw new Error('No hay conexión con el servidor. Intenta de nuevo en unos minutos.');
+    try {
+      const res = await axios.patch(`${API_BASE_URL}/${encodeURIComponent(patientId)}/exam-order`, { orderId, profiles, samplesConfirmed, requestedBy }, { timeout: 30000 });
+      return res.data.data;
+    } catch (err) {
+      const e = new Error(err?.response?.data?.message || 'No se pudo actualizar la solicitud. Intenta de nuevo.');
+      e.code = err?.response?.data?.code;
+      throw e;
+    }
+  },
+
   async addConsultation(patientId, consultationData) {
     if (PAUSE_DATABASE_CONNECTION) {
       const list = getStoredMockPatients();

@@ -126,6 +126,10 @@ Reglas:
     tipo de vivienda, convivencia con otros animales y sus especies, viajes recientes y destino,
     exposición a garrapatas o pulgas, acceso a zonas rurales o boscosas y contacto con agua estancada o ríos.
     Los booleanos solo son true/false si el veterinario lo dice; si no lo menciona, null.
+14. "otros_factores" es solo para factores de riesgo que no tienen campo propio (ej. "rescatado de la calle",
+    "contacto con roedores"). No repitas ahí nada que ya quedó en otro campo: ni el viaje o su destino o fecha,
+    ni el hábitat, la vivienda, la convivencia, las garrapatas o pulgas, las zonas rurales o el agua.
+    Si no queda ningún factor adicional, devuelve una lista vacía.
 
 Sección visible cuando el veterinario empezó a dictar: ${SECTION_LABELS[currentSection] || currentSection || 'No especificada'}.
 Esta sección es una pista, no una restricción: extrae también datos de las demás secciones.

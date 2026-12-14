@@ -8,6 +8,8 @@ import {
   updatePatient,
   deletePatient,
   requestExam,
+  cancelExamOrder,
+  editExamOrder,
   addConsultation,
   testKeaConnection,
   syncKeaPatients,
@@ -30,6 +32,9 @@ router.put('/:id', updatePatient);
 router.patch('/:id', updatePatient);
 router.delete('/:id', deletePatient);
 router.post('/:id/exam', requestExam);
+// Solicitud qPCR activa: cambiar perfil/agentes o cancelar (solo en los primeros 20 minutos)
+router.patch('/:id/exam-order', editExamOrder);
+router.post('/:id/exam-order/cancel', cancelExamOrder);
 router.post('/:id/consultations', addConsultation);
 
 export default router;

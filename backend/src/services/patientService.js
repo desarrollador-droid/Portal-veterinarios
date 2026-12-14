@@ -1,6 +1,7 @@
 import { patientsStore, PATIENT_STATUSES, calculateAgeFromBirthDate, savePatientsToDisk } from '../models/patientModel.js';
 import { keaService } from './keaService.js';
 import { clinicService } from './clinicService.js';
+import { qpcrService } from './qpcrService.js';
 
 export const PAUSE_DATABASE_CONNECTION = false;
 
@@ -67,6 +68,111 @@ function formatKeaIsoDate(isoStr) {
   } catch (_) {
     return String(isoStr).split('T')[0];
   }
+}
+
+// ============================================================================
+// VENTANA DE EDICIÓN / CANCELACIÓN DE SOLICITUDES qPCR
+// Durante los primeros 20 minutos el médico puede cambiar el perfil y los agentes o cancelar la
+// solicitud. Después (o si logística ya la movió de "Orden creada") solo logística puede cancelarla.
+// ============================================================================
+export const ORDER_EDIT_WINDOW_MS = 20 * 60 * 1000;
+export const LOGISTICS_PHONE = String(process.env.LOGISTICA_TELEFONO || '3005143877').trim();
+const AGENT_CHANGE_PRICE = 25000;
+
+const normText = (v) => String(v || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim();
+const isOrderCreatedStatus = (estado) => !estado || normText(estado) === 'orden creada';
+
+function logisticsLockedMessage() {
+  return `Esta solicitud ya no se puede modificar. Si necesitas cancelarla, comunícate con logística al ${LOGISTICS_PHONE}.`;
+}
+
+function orderCreatedMs(order) {
+  const t = Date.parse(order?.createdAtIso || '');
+  return Number.isFinite(t) ? t : null;
+}
+
+/**
+ * Estado de la ventana de edición de una orden: si se puede editar (perfil/agentes) o cancelar,
+ * cuándo vence y, si no se puede, por qué. Solo aplica a solicitudes qPCR.
+ */
+export function getOrderEditState(order, now = Date.now()) {
+  const base = { canEdit: false, canCancel: false, expiresAt: null, remainingMs: 0, reason: '', logisticsPhone: LOGISTICS_PHONE };
+  if (!order || order.requestCategory !== 'qpcr') return { ...base, reason: 'not_qpcr' };
+  if (order.isCancelled) return { ...base, reason: 'cancelled' };
+  const created = orderCreatedMs(order);
+  if (created === null) return { ...base, reason: 'expired' };
+  const expiresAt = created + ORDER_EDIT_WINDOW_MS;
+  if (now >= expiresAt) return { ...base, expiresAt: new Date(expiresAt).toISOString(), reason: 'expired' };
+  if ((order.currentStep || 0) > 0 || !isOrderCreatedStatus(order.keaEstado)) {
+    return { ...base, expiresAt: new Date(expiresAt).toISOString(), reason: 'in_logistics' };
+  }
+  return {
+    ...base,
+    canCancel: true,
+    // Las órdenes de control no tienen perfil: se pueden cancelar, pero no cambiar de perfil
+    canEdit: order.examType !== 'control',
+    expiresAt: new Date(expiresAt).toISOString(),
+    remainingMs: expiresAt - now,
+  };
+}
+
+function httpError(message, statusCode, extra = {}) {
+  const err = new Error(message);
+  err.statusCode = statusCode;
+  Object.assign(err, extra);
+  return err;
+}
+
+const bogotaStamp = () => new Date().toLocaleString('es-CO', { timeZone: 'America/Bogota', dateStyle: 'short', timeStyle: 'short' });
+const appendNote = (prev, note) => [String(prev || '').trim(), note].filter(Boolean).join(' | ');
+const cleanAgent = (v) => String(v || '').replace(/\s+/g, ' ').trim().slice(0, 140);
+
+/** Busca en Kea (SOLICITUD_MUESTRA) el registro de la orden por su código. */
+async function findKeaSolicitudRecord(order) {
+  const codigo = order?.solicitudCodigo;
+  if (!codigo) return null;
+  const records = await keaService.fetchSolicitudesMuestraFromKea();
+  return (records || []).find((r) => r.CODIGO === codigo) || null;
+}
+
+/**
+ * Ubica la orden activa del paciente y verifica que todavía esté dentro de la ventana de edición,
+ * también contra el estado actual en Kea (logística pudo haberla movido).
+ * Devuelve { patient, order, keaRecord }.
+ */
+async function loadEditableOrder(patientId, orderId, action) {
+  const patient = patientsStore.find((p) => p.id === patientId);
+  if (!patient) throw httpError('Paciente no encontrado', 404);
+  const order = patient.activeExamOrder;
+  if (!order || (orderId && order.id !== orderId)) {
+    throw httpError('La solicitud ya no es la orden activa de este paciente. Actualiza la ficha.', 409);
+  }
+
+  const state = getOrderEditState(order);
+  const allowed = action === 'edit' ? state.canEdit : state.canCancel;
+  if (!allowed) {
+    if (state.reason === 'cancelled') throw httpError('La solicitud ya está cancelada.', 409);
+    if (state.reason === 'not_qpcr') throw httpError('Solo las solicitudes qPCR se pueden editar o cancelar desde el portal.', 400);
+    if (action === 'edit' && order.examType === 'control' && state.canCancel) {
+      throw httpError('Las órdenes de control no tienen perfil para cambiar; solo se pueden cancelar.', 400);
+    }
+    throw httpError(logisticsLockedMessage(), 403, { code: 'EDIT_WINDOW_CLOSED' });
+  }
+
+  // Solo se busca en Kea si la solicitud llegó a registrarse allí (flujo iniciado o registro creado).
+  // Si Kea la rechazó al crearla, existe solo en el portal y se modifica solo aquí.
+  const reachedKea = Boolean(order.solicitudCodigo && (order.workflowStarted || order.keaRecordId));
+  let keaRecord = null;
+  if (reachedKea) {
+    keaRecord = await findKeaSolicitudRecord(order);
+    if (!keaRecord) {
+      throw httpError('La solicitud todavía no aparece en la base de datos del laboratorio. Intenta de nuevo en un minuto.', 409);
+    }
+    if (!isOrderCreatedStatus(keaRecord.ESTADO)) {
+      throw httpError(logisticsLockedMessage(), 403, { code: 'EDIT_WINDOW_CLOSED' });
+    }
+  }
+  return { patient, order, keaRecord };
 }
 
 function buildOrderStepsFromStatus(existingSteps, currentStep, solRec, isCancelled = false, visibleLabel = '') {
@@ -754,6 +860,23 @@ export const patientService = {
       keaVisibleStatus: 'Solicitud creada',
       isCancelled: false,
       requestedAt: formattedDate,
+      // Hora exacta de creación: abre la ventana de 20 minutos para editar o cancelar
+      createdAtIso: now.toISOString(),
+      // Perfiles y agentes tal como se pidieron (base para editar perfil/agentes)
+      profiles: Array.isArray(examData.profiles)
+        ? examData.profiles.map((p) => ({
+            id: p.id,
+            title: p.title,
+            type: p.type,
+            price: p.price,
+            agents: Array.isArray(p.agents) ? p.agents : [],
+            customAgents: Array.isArray(p.customAgents) ? p.customAgents : [],
+            extraAgents: Array.isArray(p.extraAgents) ? p.extraAgents : [],
+            originalAgents: Array.isArray(p.originalAgents) ? p.originalAgents : [],
+            samples: Array.isArray(p.samples) ? p.samples : [],
+          }))
+        : [],
+      editCount: 0,
       currentStep: 0,
       steps: isClinicas ? [
         { label: 'Solicitud creada', desc: 'Orden médica generada en clínica', date: formattedDate, completed: true },
@@ -917,6 +1040,161 @@ export const patientService = {
     savePatientsToDisk();
     syncPatientAttachmentsToKea(patient);
     return newOrder;
+  },
+
+  /**
+   * Cancela la solicitud qPCR activa dentro de los primeros 20 minutos.
+   * En Kea queda con ESTADO "Cancelada" y el motivo anotado en OBSERVACIONES.
+   */
+  async cancelExamOrder(patientId, orderId, { reason = '', requestedBy = '' } = {}) {
+    const cleanReason = String(reason || '').replace(/\s+/g, ' ').trim().slice(0, 300);
+    if (cleanReason.length < 3) throw httpError('Escribe el motivo de la cancelación.', 400);
+
+    const { patient, order, keaRecord } = await loadEditableOrder(patientId, orderId, 'cancel');
+    const who = String(requestedBy || '').trim().slice(0, 120) || 'el médico veterinario';
+    const note = `Cancelada desde el portal por ${who} (${bogotaStamp()}): ${cleanReason}`;
+
+    if (keaRecord) {
+      await keaService.updateSolicitudMuestraInKea(keaRecord.id, {
+        ESTADO: 'Cancelada',
+        OBSERVACIONES: appendNote(keaRecord.OBSERVACIONES, note),
+      });
+    }
+
+    order.isCancelled = true;
+    order.keaEstado = 'Cancelada';
+    order.keaVisibleStatus = 'Cancelada';
+    order.cancelledAt = new Date().toISOString();
+    order.cancelReason = cleanReason;
+    order.cancelledBy = who;
+    order.steps = buildOrderStepsFromStatus(order.steps, order.currentStep || 0, keaRecord || {}, true, 'Cancelada');
+    patient.sampleStatus = 'Cancelada';
+    const exam = (patient.qpcrExams || []).find((ex) => ex.orderId === order.id || ex.id === order.examCode);
+    if (exam) exam.status = 'Cancelada';
+
+    savePatientsToDisk();
+    return { order, patient: { ...patient, age: calculateAgeFromBirthDate(patient.birthDate) } };
+  },
+
+  /**
+   * Cambia el perfil y/o los agentes de la solicitud qPCR activa dentro de los primeros 20 minutos.
+   * El precio se recalcula aquí con las reglas del formulario: primer cambio de agente gratis,
+   * cada cambio adicional y cada agente agregado suman $25.000.
+   * body.profiles: [{ id, agents: [agentes base con los reemplazos aplicados], extraAgents: [] }]
+   */
+  async editExamOrderProfiles(patientId, orderId, { profiles, samplesConfirmed, requestedBy = '' } = {}) {
+    if (!Array.isArray(profiles) || profiles.length === 0) throw httpError('Selecciona al menos un perfil.', 400);
+    if (profiles.length > 5) throw httpError('Una solicitud admite máximo 5 perfiles.', 400);
+    if (samplesConfirmed !== true) throw httpError('Confirma que cuentas con las muestras que requiere el perfil.', 400);
+
+    const { patient, order, keaRecord } = await loadEditableOrder(patientId, orderId, 'edit');
+
+    const catalog = await qpcrService.getAllProfiles({});
+    const seenProfiles = new Set();
+    const seenAgents = new Set();
+    let replacements = 0;
+    let addedCount = 0;
+    let baseTotal = 0;
+
+    const resolved = profiles.map((input) => {
+      const cat = catalog.find((c) => c.id === input?.id);
+      if (!cat) throw httpError('Uno de los perfiles seleccionados no existe en el catálogo.', 400);
+      if (seenProfiles.has(cat.id)) throw httpError(`El perfil ${cat.title} está repetido.`, 400);
+      seenProfiles.add(cat.id);
+
+      const originalAgents = Array.isArray(cat.agents) ? cat.agents : [];
+      const requested = Array.isArray(input.agents) ? input.agents : [];
+      const customAgents = originalAgents.map((orig, idx) => {
+        const next = cleanAgent(requested[idx]) || orig;
+        if (normText(next) !== normText(orig)) replacements += 1;
+        return next;
+      });
+      const extraAgents = [];
+      (Array.isArray(input.extraAgents) ? input.extraAgents : []).forEach((a) => {
+        const name = cleanAgent(a);
+        if (name && !extraAgents.some((x) => normText(x) === normText(name))) extraAgents.push(name);
+      });
+      addedCount += extraAgents.length;
+
+      // Sin agentes duplicados en la orden final (igual que el formulario)
+      const agents = [...customAgents, ...extraAgents].filter((ag) => {
+        const key = normText(ag);
+        if (!key || seenAgents.has(key)) return false;
+        seenAgents.add(key);
+        return true;
+      });
+
+      const price = Number(cat.basePrice ?? cat.price ?? 0) || 0;
+      baseTotal += price;
+      return {
+        id: cat.id,
+        title: cat.title,
+        type: cat.type || 'Amplio',
+        price,
+        agents,
+        customAgents,
+        extraAgents,
+        originalAgents,
+        samples: Array.isArray(cat.samples) ? cat.samples : [],
+      };
+    });
+
+    const additionalCost = Math.max(0, replacements - 1) * AGENT_CHANGE_PRICE;
+    const addedAgentsCost = addedCount * AGENT_CHANGE_PRICE;
+    const finalTotal = baseTotal + additionalCost + addedAgentsCost;
+    const sampleNames = [...new Set(resolved.flatMap((p) => p.samples.map((s) => s.name)).filter(Boolean))];
+    const allOriginal = resolved.flatMap((p) => p.originalAgents);
+    const allFinal = resolved.flatMap((p) => p.agents);
+    const removed = allOriginal.filter((a) => !allFinal.some((f) => normText(f) === normText(a)));
+    const added = allFinal.filter((a) => !allOriginal.some((o) => normText(o) === normText(a)));
+    const titles = resolved.map((p) => p.title).join(' + ');
+
+    if (keaRecord) {
+      const who = String(requestedBy || '').trim().slice(0, 120) || 'el médico veterinario';
+      const note = `Editada desde el portal por ${who} (${bogotaStamp()}): ${order.testName || 'perfil anterior'} → ${titles}`;
+      const fields = {
+        PERFIL: resolved.map((p) => p.id).join(' + '),
+        AGENTES_PERFIL_ORIGINAL: allOriginal.join('; '),
+        AGENTES_QUITADOS: removed.join('; '),
+        AGENTES_AGREGADOS: added.join('; '),
+        AGENTES_FINALES: allFinal.join('; '),
+        CAMBIOS_PERFIL: String(replacements),
+        MUESTRAS_CONFIRMADAS: sampleNames.join(', '),
+        OBSERVACIONES: appendNote(keaRecord.OBSERVACIONES, note),
+      };
+      // El valor solo se actualiza si Kea ya lo tenía calculado (hoy los perfiles llegan con precio 0)
+      if (Number(keaRecord.VALOR_BRUTO) > 0) fields.VALOR_BRUTO = finalTotal;
+      try {
+        await keaService.updateSolicitudMuestraInKea(keaRecord.id, fields);
+      } catch (err) {
+        // PERFIL puede ser una referencia a un solo perfil: se reintenta con el primero
+        if (resolved.length > 1 && /perfil/i.test(err.message || '')) {
+          await keaService.updateSolicitudMuestraInKea(keaRecord.id, { ...fields, PERFIL: resolved[0].id });
+        } else {
+          throw err;
+        }
+      }
+    }
+
+    order.profiles = resolved;
+    order.testName = titles;
+    order.targets = allFinal.join(', ');
+    order.totalPrice = `$${finalTotal.toLocaleString('es-CO')}`;
+    order.replacementCount = replacements;
+    order.additionalCost = additionalCost;
+    order.sampleType = sampleNames.join(', ') || order.sampleType;
+    order.editCount = (order.editCount || 0) + 1;
+    order.editedAt = new Date().toISOString();
+
+    const exam = (patient.qpcrExams || []).find((ex) => ex.orderId === order.id || ex.id === order.examCode);
+    if (exam) {
+      exam.testName = titles;
+      exam.sampleType = order.sampleType;
+      exam.agents = allFinal.map((name) => ({ name, isPositive: false, result: 'En análisis molecular', ct: 'Pendiente', load: 'En cola' }));
+    }
+
+    savePatientsToDisk();
+    return { order, patient: { ...patient, age: calculateAgeFromBirthDate(patient.birthDate) } };
   },
 
   async createPatient(data) {
@@ -1450,6 +1728,10 @@ export const patientService = {
               requestedBy: matchedSol.VETERINARIO || patient.attendingVet || 'Dr. Asignado',
               targets: matchedSol.AGENTES_FINALES || 'Patógenos moleculares específicos del panel',
               requestedAt: formatKeaIsoDate(matchedSol.FECHA_CREACION) || 'Reciente',
+              createdAtIso: (() => {
+                const t = Date.parse(matchedSol.FECHA_CREACION || '');
+                return Number.isFinite(t) ? new Date(t).toISOString() : null;
+              })(),
               currentStep: statusInfo.currentStep,
               steps: buildOrderStepsFromStatus(null, statusInfo.currentStep, matchedSol, statusInfo.isCancelled, statusInfo.visibleLabel),
             };
