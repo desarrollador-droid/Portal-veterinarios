@@ -1016,6 +1016,56 @@ export const patientService = {
       }
     }
 
+    // Signos vitales y peso tomados al solicitar el examen: van a la ficha (y a su historial)
+    // para que la evolución temporal los muestre. "No registrada" no reemplaza un dato real.
+    const realValue = (v) => {
+      const s = String(v ?? '').trim();
+      return s && !/^no registrad/i.test(s) && s.toUpperCase() !== 'N/A' ? s : '';
+    };
+    const vsIn = examData.vitalSigns || {};
+    const examVitals = {
+      temperature: realValue(vsIn.temperature),
+      heartRate: realValue(vsIn.heartRate),
+      respiratoryRate: realValue(vsIn.respiratoryRate),
+      mucosa: realValue(vsIn.mucosa),
+      capillaryRefillTime: realValue(vsIn.capillaryRefillTime),
+    };
+    const examDateOnly = now.toLocaleDateString('es-CO', { day: '2-digit', month: '2-digit', year: 'numeric' });
+    if (Object.values(examVitals).some(Boolean)) {
+      if (!patient.healthMetrics) patient.healthMetrics = {};
+      const current = patient.healthMetrics.vitalSigns || {};
+      const merged = { ...current };
+      Object.entries(examVitals).forEach(([k, v]) => { if (v) merged[k] = v; });
+      patient.healthMetrics.vitalSigns = merged;
+      patient.healthMetrics.vitalSignsHistory = [
+        {
+          id: `VS-${Date.now()}`,
+          date: examDateOnly,
+          temperature: examVitals.temperature || 'N/A',
+          heartRate: examVitals.heartRate || 'N/A',
+          respiratoryRate: examVitals.respiratoryRate || 'N/A',
+          mucosa: examVitals.mucosa || 'N/A',
+          capillaryRefillTime: examVitals.capillaryRefillTime || 'N/A',
+          source: 'Solicitud de examen',
+          examCode,
+        },
+        ...(Array.isArray(patient.healthMetrics.vitalSignsHistory) ? patient.healthMetrics.vitalSignsHistory : []),
+      ];
+      newOrder.vitalSigns = examVitals;
+    }
+    const examWeight = realValue(examData.weight || examData.petData?.weight);
+    if (examWeight && parseFloat(examWeight) > 0) {
+      const weightText = /kg/i.test(examWeight) ? examWeight : `${examWeight} kg`;
+      if (!patient.healthMetrics) patient.healthMetrics = {};
+      const wh = Array.isArray(patient.healthMetrics.weightHistory) ? patient.healthMetrics.weightHistory : [];
+      if (patient.weight !== weightText || !wh.length) {
+        patient.healthMetrics.weightHistory = [{ date: examDateOnly, weight: weightText, note: 'Solicitud de examen' }, ...wh];
+      }
+      patient.weight = weightText;
+      newOrder.weight = weightText;
+    }
+    patient.lastVisit = examDateOnly;
+
     patient.activeExamOrder = newOrder;
     patient.sampleStatus = 'Solicitud creada';
 

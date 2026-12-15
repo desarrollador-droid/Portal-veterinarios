@@ -1,6 +1,27 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { displayVetName } from '../utils/vetNames.js';
 
+/** "38.6 °C" / "120 bpm" / 38.6 → número; "No registrada", "N/A" o vacío → null */
+const numOrNull = (value) => {
+  if (value === null || value === undefined) return null;
+  const n = parseFloat(String(value).replace(',', '.'));
+  return Number.isFinite(n) && n > 0 ? n : null;
+};
+
+/** Fecha "dd/mm/aaaa [hora]" o ISO → milisegundos para ordenar (0 si no se puede leer) */
+const dateKey = (value) => {
+  const s = String(value || '').trim();
+  const dmy = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\D+(\d{1,2}):(\d{2}))?/);
+  if (dmy) {
+    return new Date(Number(dmy[3]), Number(dmy[2]) - 1, Number(dmy[1]), Number(dmy[4] || 0), Number(dmy[5] || 0)).getTime();
+  }
+  const t = Date.parse(s);
+  return Number.isFinite(t) ? t : 0;
+};
+
+/** Texto de una constante: "38.6 °C" o "No registrada" */
+const vitalText = (n, unit) => (n === null || n === undefined ? 'No registrada' : `${n} ${unit}`);
+
 /**
  * Módulo de Evolución Temporal & Historial Clínico
  * Formulario de filtración fiel a Figma:
@@ -178,15 +199,15 @@ export default function VistaEvolucionTemporal({
       if (!wVal) return [];
       return [{ date: currentPatient.lastVisit || 'Hoy', weightKg: wVal, raw: currentPatient.weight, note: 'Registro actual' }];
     }
-    return history.map((item) => {
-      const num = parseFloat((item.weight || '').replace(' kg', '')) || 0;
-      return {
+    return history
+      .map((item) => ({
         date: item.date,
-        weightKg: num,
+        weightKg: numOrNull(item.weight) || 0,
         raw: item.weight,
         note: item.note || 'Control de peso',
-      };
-    });
+      }))
+      .filter((p) => p.weightKg > 0)
+      .sort((a, b) => dateKey(a.date) - dateKey(b.date));
   }, [currentPatient]);
 
   // Variación ponderal
@@ -203,25 +224,46 @@ export default function VistaEvolucionTemporal({
     };
   }, [weightPoints]);
 
-  // Signos vitales longitudinales
+  // Signos vitales longitudinales: historial de la ficha (incluye los tomados al solicitar un
+  // examen) + los de cada consulta, en orden cronológico. Sin valores inventados: lo que no se
+  // registró queda vacío y no se dibuja.
   const vitalHistory = useMemo(() => {
     if (!currentPatient) return [];
-    if (currentPatient.healthMetrics?.vitalSignsHistory?.length) {
-      return currentPatient.healthMetrics.vitalSignsHistory;
+    const points = [];
+    const seen = new Set();
+    const add = (date, vs, event) => {
+      const temperature = numOrNull(vs?.temperature);
+      const heartRate = numOrNull(vs?.heartRate);
+      const respiratoryRate = numOrNull(vs?.respiratoryRate);
+      if (temperature === null && heartRate === null && respiratoryRate === null) return;
+      const key = `${dateKey(date)}|${temperature}|${heartRate}|${respiratoryRate}`;
+      if (seen.has(key)) return;
+      seen.add(key);
+      points.push({ date: date || 'Sin fecha', temperature, heartRate, respiratoryRate, event });
+    };
+    (currentPatient.healthMetrics?.vitalSignsHistory || []).forEach((h) =>
+      add(h.date, h, h.source || 'Registro de constantes vitales')
+    );
+    (currentPatient.consultations || []).forEach((c) => add(c.date, c.vitalSigns, c.reason || 'Consulta médica'));
+    if (points.length === 0) {
+      add(currentPatient.lastVisit || 'Último registro', currentPatient.healthMetrics?.vitalSigns, 'Último registro');
     }
-    if (currentPatient.consultations?.length) {
-      return currentPatient.consultations.map((c) => ({
-        date: c.date,
-        temperature: parseFloat((c.vitalSigns?.temperature || '38.5').replace(' °C', '')) || 38.5,
-        heartRate: parseInt((c.vitalSigns?.heartRate || '120').replace(' bpm', '')) || 120,
-        respiratoryRate: parseInt((c.vitalSigns?.respiratoryRate || '24').replace(' rpm', '')) || 24,
-        event: c.reason || 'Consulta médica',
-      }));
-    }
-    const temp = parseFloat((currentPatient.healthMetrics?.vitalSigns?.temperature || '38.5').replace(' °C', '')) || 38.5;
-    const hr = parseInt((currentPatient.healthMetrics?.vitalSigns?.heartRate || '120').replace(' bpm', '')) || 120;
-    return [{ date: currentPatient.lastVisit || 'Hoy', temperature: temp, heartRate: hr, respiratoryRate: 24, event: 'Control' }];
+    return points.sort((a, b) => dateKey(a.date) - dateKey(b.date));
   }, [currentPatient]);
+
+  // Último valor real de cada constante (para las tarjetas de resumen)
+  const latestVitals = useMemo(() => {
+    const current = currentPatient?.healthMetrics?.vitalSigns || {};
+    const lastWith = (field) => [...vitalHistory].reverse().find((p) => p[field] !== null)?.[field] ?? null;
+    return {
+      temperature: numOrNull(current.temperature) ?? lastWith('temperature'),
+      heartRate: numOrNull(current.heartRate) ?? lastWith('heartRate'),
+      respiratoryRate: numOrNull(current.respiratoryRate) ?? lastWith('respiratoryRate'),
+    };
+  }, [currentPatient, vitalHistory]);
+
+  // Puntos con temperatura, que son los que dibuja la gráfica térmica
+  const temperaturePoints = useMemo(() => vitalHistory.filter((p) => p.temperature !== null), [vitalHistory]);
 
   // Exámenes qPCR
   const qpcrHistory = useMemo(() => {
@@ -285,8 +327,41 @@ export default function VistaEvolucionTemporal({
         });
       });
 
-      // Orden activa
-      if (currentPatient.activeExamOrder) {
+    }
+
+    // Exámenes clínicos y de microbiota (antes no aparecían en la línea de tiempo)
+    const otherExamGroups = [
+      { key: 'clinicas', list: currentPatient.clinicalExams, icon: '🏥', fallback: 'Examen clínico', lab: 'VetLab Laboratorio Clínico' },
+      { key: 'microbiota', list: currentPatient.microbiotaExams, icon: '🦠', fallback: 'Microbiota 16S', lab: 'VetLab Plataforma Metagenómica' },
+    ];
+    otherExamGroups.forEach((g) => {
+      if (eventTypeFilter !== 'all' && eventTypeFilter !== g.key) return;
+      (g.list || []).forEach((ex, idx) => {
+        const status = String(ex.status || 'Solicitud creada');
+        const isIssued = /emitid|enviad|complet/i.test(status);
+        events.push({
+          id: `${g.key}-${idx}`,
+          type: g.key,
+          title: ex.testName || ex.name || g.fallback,
+          date: ex.date || ex.requestedAt?.split('-')[0]?.trim() || 'Reciente',
+          time: ex.requestedAt?.split('-')[1]?.trim() || 'Laboratorio',
+          vet: displayVetName(ex.requestedBy || ex.doctor) || g.lab,
+          badge: status,
+          badgeColor: isIssued ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-amber-50 text-amber-700 border-amber-200',
+          details: ex.resultSummary || '',
+          examId: ex.id,
+          sampleType: ex.sampleType,
+          agents: ex.agents,
+          icon: g.icon,
+        });
+      });
+    });
+
+    {
+      // Orden activa: aparece con su tipo de examen
+      const activeCat = String(currentPatient.activeExamOrder?.requestCategory || 'qpcr').toLowerCase();
+      const activeFilterKey = activeCat === 'clinicas' || activeCat === 'microbiota' ? activeCat : 'qpcr';
+      if (currentPatient.activeExamOrder && (eventTypeFilter === 'all' || eventTypeFilter === activeFilterKey)) {
         events.push({
           id: 'active-order',
           type: 'active-exam',
@@ -319,7 +394,8 @@ export default function VistaEvolucionTemporal({
       });
     }
 
-    return events;
+    // Más reciente primero, mezclando consultas y todos los tipos de examen
+    return events.sort((a, b) => dateKey(b.date) - dateKey(a.date));
   }, [currentPatient, eventTypeFilter, dateFrom, dateTo]);
 
   // Gráfico SVG de Peso
@@ -356,7 +432,7 @@ export default function VistaEvolucionTemporal({
 
   // Gráfico SVG de Temperatura
   const svgVitalData = useMemo(() => {
-    if (vitalHistory.length === 0) return null;
+    if (temperaturePoints.length === 0) return null;
     const width = 600;
     const height = 190;
     const padding = { top: 25, right: 30, bottom: 35, left: 45 };
@@ -365,13 +441,14 @@ export default function VistaEvolucionTemporal({
     const maxT = 41.0;
     const rangeT = maxT - minT;
 
-    const points = vitalHistory.map((p, i) => {
+    const points = temperaturePoints.map((p, i) => {
       const x =
-        vitalHistory.length === 1
+        temperaturePoints.length === 1
           ? width / 2
-          : padding.left + (i / (vitalHistory.length - 1)) * (width - padding.left - padding.right);
+          : padding.left + (i / (temperaturePoints.length - 1)) * (width - padding.left - padding.right);
+      const clampedT = Math.min(maxT, Math.max(minT, p.temperature));
       const y =
-        height - padding.bottom - ((p.temperature - minT) / rangeT) * (height - padding.top - padding.bottom);
+        height - padding.bottom - ((clampedT - minT) / rangeT) * (height - padding.top - padding.bottom);
       return { ...p, x, y };
     });
 
@@ -383,7 +460,7 @@ export default function VistaEvolucionTemporal({
     const y392 = height - padding.bottom - ((39.2 - minT) / rangeT) * (height - padding.top - padding.bottom);
 
     return { width, height, padding, points, pathD, y38, y392 };
-  }, [vitalHistory]);
+  }, [temperaturePoints]);
 
   return (
     <div className="max-w-6xl mx-auto space-y-6 animate-in fade-in duration-150">
@@ -505,6 +582,8 @@ export default function VistaEvolucionTemporal({
                 <option value="all">Todo</option>
                 <option value="consultas">Consultas médicas</option>
                 <option value="qpcr">Exámenes qPCR</option>
+                <option value="clinicas">Exámenes clínicos</option>
+                <option value="microbiota">Microbiota</option>
               </select>
             </div>
 
@@ -725,16 +804,24 @@ export default function VistaEvolucionTemporal({
             <div className="bg-white p-5 rounded-3xl border border-slate-200/90 shadow-xs">
               <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-[#009e8a]">
                 <span>Temperatura Corporal</span>
-                <span className="text-emerald-600 font-semibold">Normotermia</span>
+                {latestVitals.temperature === null ? (
+                  <span className="text-slate-400 font-semibold">Sin dato</span>
+                ) : latestVitals.temperature > 39.2 ? (
+                  <span className="text-rose-600 font-semibold">Hipertermia</span>
+                ) : latestVitals.temperature < 38 ? (
+                  <span className="text-sky-600 font-semibold">Hipotermia</span>
+                ) : (
+                  <span className="text-emerald-600 font-semibold">Normotermia</span>
+                )}
               </div>
               <div className="flex items-baseline gap-2 mt-1">
                 <span className="text-3xl font-black text-[#2B017C]">
-                  {currentPatient.healthMetrics?.vitalSigns?.temperature || '38.5 °C'}
+                  {vitalText(latestVitals.temperature, '°C')}
                 </span>
                 <span className="text-xs font-mono text-slate-500 font-semibold">[38.0 - 39.2 °C]</span>
               </div>
               <p className="text-[11px] text-slate-400 mt-2">
-                FC: {currentPatient.healthMetrics?.vitalSigns?.heartRate || '120 bpm'} · FR: {currentPatient.healthMetrics?.vitalSigns?.respiratoryRate || '24 rpm'}
+                FC: {vitalText(latestVitals.heartRate, 'bpm')} · FR: {vitalText(latestVitals.respiratoryRate, 'rpm')}
               </p>
             </div>
 
@@ -1013,7 +1100,7 @@ export default function VistaEvolucionTemporal({
                   {hoveredPoint?.type === 'vital' && (
                     <div className="absolute top-2 right-4 bg-slate-900 text-white text-[11px] px-3 py-1.5 rounded-xl shadow-lg border border-slate-700 pointer-events-none animate-in fade-in duration-100">
                       <span className="font-extrabold text-[#01FADA]">{hoveredPoint.temperature}°C</span>
-                      <span className="text-slate-300 ml-1.5">· FC: {hoveredPoint.heartRate} bpm</span>
+                      <span className="text-slate-300 ml-1.5">· FC: {hoveredPoint.heartRate ? `${hoveredPoint.heartRate} bpm` : 'no registrada'}</span>
                       <span className="block text-[10px] text-slate-400 mt-0.5">{hoveredPoint.event}</span>
                     </div>
                   )}
