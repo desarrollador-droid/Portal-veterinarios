@@ -3039,7 +3039,7 @@ export default function ModalSolicitudExamen({
 
   return (
     <div className={containerClasses}>
-      <div className={cardClasses}>
+      <div className={cardClasses} data-voice-anchor>
         
         {/* ==================================================================== */}
         {/* CABECERA                                                            */}

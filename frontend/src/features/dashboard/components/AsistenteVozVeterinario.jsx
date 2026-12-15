@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { voiceApi } from '../services/voiceApi.js';
 
 const MAX_RECORDING_SECONDS = 10 * 60;
@@ -86,6 +87,35 @@ export default function AsistenteVozVeterinario({
   const queueRef = useRef(Promise.resolve());
   const sentAnyRef = useRef(false); // la sesión envió al menos un fragmento con voz
   const transcriptRef = useRef('');
+  const panelRef = useRef(null);
+  const dockRef = useRef(null);
+  const [dockLeft, setDockLeft] = useState(null);
+
+  // La barra lateral se pega al borde izquierdo del formulario (el modal que contiene al asistente).
+  useEffect(() => {
+    const panel = panelRef.current;
+    if (!panel) return undefined;
+    const anchor = panel.closest('[data-voice-anchor]') || panel;
+    const place = () => {
+      const rect = anchor.getBoundingClientRect();
+      if (rect.width === 0) return; // aún no está visible
+      const dockWidth = dockRef.current?.offsetWidth || 60;
+      const left = rect.left - dockWidth - 12;
+      setDockLeft(Math.max(8, Math.round(left)));
+    };
+    place();
+    // El formulario puede moverse sin cambiar de tamaño (animaciones, menú lateral, barra de scroll):
+    // se revisa la posición cada poco, es un cálculo barato.
+    const settle = setInterval(place, 400);
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(place) : null;
+    ro?.observe(anchor);
+    window.addEventListener('resize', place);
+    return () => {
+      clearInterval(settle);
+      ro?.disconnect();
+      window.removeEventListener('resize', place);
+    };
+  }, []);
   const sessionRef = useRef(0); // identifica la captura vigente; descarta respuestas atrasadas
   const mimeTypeRef = useRef('');
 
@@ -408,9 +438,88 @@ export default function AsistenteVozVeterinario({
   const notConfigured = status && !status.configured;
   const selectedCount = pending.filter((c) => selected[c.field]).length;
   const processingLabel = queued > 0 ? `Organizando ${queued} fragmento${queued === 1 ? '' : 's'}…` : '';
+  const levelPct = Math.round(level * 100);
+
+  // Barra lateral fija: grabar/detener siempre a la mano, sin importar el scroll del formulario.
+  const dock = !notConfigured && typeof document !== 'undefined' && createPortal(
+    <div
+      ref={dockRef}
+      style={{ left: dockLeft ?? 8 }}
+      className="fixed top-1/2 -translate-y-1/2 z-[70] flex flex-col items-center gap-2 px-1.5 py-2.5 rounded-2xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-sm border border-[#6F2BCC]/30 shadow-xl text-[10px]"
+      role="toolbar"
+      aria-label="Dictado por voz"
+    >
+      <div className={`w-8 h-8 rounded-xl flex items-center justify-center ${recording ? 'bg-red-500 text-white animate-pulse' : 'bg-[#6F2BCC]/10 text-[#6F2BCC]'}`} title="Asistente de voz">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4" aria-hidden="true">
+          <rect x="9" y="2" width="6" height="12" rx="3" />
+          <path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8" />
+        </svg>
+      </div>
+
+      {recording && (
+        <>
+          <span className="font-bold text-red-600 tabular-nums">{formatTime(seconds)}</span>
+          <div
+            className="w-1.5 h-14 rounded-full bg-slate-200 dark:bg-white/10 overflow-hidden flex flex-col justify-end"
+            role="meter"
+            aria-label="Volumen del micrófono"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={levelPct}
+          >
+            <div className={`w-full rounded-full transition-[height] duration-75 ${level > 0.08 ? 'bg-emerald-500' : 'bg-slate-400'}`} style={{ height: `${levelPct}%` }} />
+          </div>
+        </>
+      )}
+
+      {queued > 0 && (
+        <span className="flex flex-col items-center text-[#6F2BCC] font-bold" title={processingLabel}>
+          <span className="w-3.5 h-3.5 rounded-full border-2 border-[#6F2BCC]/30 border-t-[#6F2BCC] animate-spin" aria-hidden="true" />
+          <span className="mt-0.5">{queued}</span>
+          <span className="sr-only">{processingLabel}</span>
+        </span>
+      )}
+
+      {recording ? (
+        <>
+          <button
+            type="button"
+            onClick={stopRecording}
+            title="Detener dictado"
+            className="w-11 h-11 rounded-xl bg-red-600 hover:bg-red-700 text-white cursor-pointer flex flex-col items-center justify-center gap-0.5 font-bold"
+          >
+            <span className="w-3 h-3 rounded-sm bg-white" aria-hidden="true" />
+            <span className="text-[9px]">Detener</span>
+          </button>
+          <button
+            type="button"
+            onClick={cancelRecording}
+            title="Cancelar dictado (descarta lo que falta procesar)"
+            className="w-11 py-1 rounded-lg text-[9px] font-bold text-slate-500 hover:text-slate-800 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-white/10 cursor-pointer"
+          >
+            Cancelar
+          </button>
+        </>
+      ) : (
+        <button
+          type="button"
+          onClick={startRecording}
+          disabled={!status}
+          title="Grabar dictado"
+          className="w-11 h-11 rounded-xl bg-[#6F2BCC] hover:bg-[#5b20a8] text-white cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex flex-col items-center justify-center gap-0.5 font-bold"
+        >
+          <span className="w-3 h-3 rounded-full bg-red-400" aria-hidden="true" />
+          <span className="text-[9px]">Grabar</span>
+        </button>
+      )}
+    </div>,
+    document.body,
+  );
 
   return (
-    <div className="rounded-2xl border border-[#6F2BCC]/25 bg-gradient-to-r from-[#6F2BCC]/[0.06] to-[#01FADA]/[0.08] dark:from-[#6F2BCC]/15 dark:to-[#01FADA]/5 p-3.5 text-xs">
+    <>
+    {dock}
+    <div ref={panelRef} className="rounded-2xl border border-[#6F2BCC]/25 bg-gradient-to-r from-[#6F2BCC]/[0.06] to-[#01FADA]/[0.08] dark:from-[#6F2BCC]/15 dark:to-[#01FADA]/5 p-3.5 text-xs">
       <div className="flex flex-wrap items-center gap-3">
         <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${recording ? 'bg-red-500 text-white animate-pulse' : 'bg-[#6F2BCC] text-white'}`}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-4.5 h-4.5" aria-hidden="true">
@@ -601,5 +710,6 @@ export default function AsistenteVozVeterinario({
         </div>
       )}
     </div>
+    </>
   );
 }

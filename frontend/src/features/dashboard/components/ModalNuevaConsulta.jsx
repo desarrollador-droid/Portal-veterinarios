@@ -100,7 +100,7 @@ export default function ModalNuevaConsulta({ patient, onClose, onConsultationSav
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4 overflow-y-auto">
-      <div className="bg-white rounded-3xl max-w-2xl w-full shadow-2xl border border-slate-100 overflow-hidden my-6 max-h-[92vh] flex flex-col animate-in fade-in zoom-in-95 duration-150">
+      <div data-voice-anchor className="bg-white rounded-3xl max-w-2xl w-full shadow-2xl border border-slate-100 overflow-hidden my-6 max-h-[92vh] flex flex-col animate-in fade-in zoom-in-95 duration-150">
         {/* Cabecera */}
         <div className="bg-[#6F2BCC] text-white px-6 py-4 flex items-center justify-between shrink-0">
           <div>
