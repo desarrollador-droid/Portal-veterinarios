@@ -176,9 +176,28 @@ async function loadEditableOrder(patientId, orderId, action) {
   return { patient, order, keaRecord };
 }
 
-function buildOrderStepsFromStatus(existingSteps, currentStep, solRec, isCancelled = false, visibleLabel = '') {
+/**
+ * Fecha de llegada de la muestra al laboratorio: FECHA_INGRESO_LAB trae solo el día (a las 00:00)
+ * y la hora va aparte en HORA_LLEGADA_LAB. Se toma el día del texto para no correrlo por zona horaria.
+ * Devuelve null mientras Kea no tenga la fecha.
+ */
+function formatIngresoLab(solRec) {
+  const raw = String(solRec?.FECHA_INGRESO_LAB || '').trim();
+  if (!raw) return null;
+  const m = raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  const day = m ? `${Number(m[3])}/${Number(m[2])}/${m[1]}` : formatKeaIsoDate(raw).split(' - ')[0];
+  const hora = String(solRec?.HORA_LLEGADA_LAB || '').trim().match(/^(\d{1,2}):(\d{2})/);
+  return hora ? `${day} - ${hora[1].padStart(2, '0')}:${hora[2]}` : day;
+}
+
+/**
+ * Línea de tiempo de 4 pasos. "Parcial" (recepción incompleta: llegó solo parte de las muestras)
+ * no es un paso propio: es una variante de "Muestra recibida". Se marca en ese paso con
+ * partial = 'current' mientras dure y 'past' cuando la muestra se completó y siguió avanzando.
+ */
+function buildOrderStepsFromStatus(existingSteps, currentStep, solRec, isCancelled = false, visibleLabel = '', hadPartialReception = false) {
   const createdDate = solRec?.FECHA_CREACION ? formatKeaIsoDate(solRec.FECHA_CREACION) : (existingSteps?.[0]?.date || 'Reciente');
-  const receivedDate = solRec?.FECHA_INGRESO_LAB ? formatKeaIsoDate(solRec.FECHA_INGRESO_LAB) : null;
+  const receivedDate = formatIngresoLab(solRec);
   const existingFour = Array.isArray(existingSteps) && existingSteps.length === 4 ? existingSteps : null;
   const baseSteps = [
     { label: 'Solicitud creada', desc: 'Orden médica generada en clínica', date: existingFour?.[0]?.date || existingSteps?.[0]?.date || createdDate },
@@ -188,6 +207,7 @@ function buildOrderStepsFromStatus(existingSteps, currentStep, solRec, isCancell
   ];
 
   const isPartial = String(visibleLabel || '').toLowerCase() === 'parcial';
+  const partialMark = isPartial ? 'current' : (hadPartialReception && currentStep >= 1 ? 'past' : null);
 
   return baseSteps.map((st, idx) => {
     const completed = !isCancelled && idx <= currentStep;
@@ -201,12 +221,17 @@ function buildOrderStepsFromStatus(existingSteps, currentStep, solRec, isCancell
     } else {
       stepDate = 'Pendiente';
     }
-    return {
-      ...st,
-      label: idx === 1 && isPartial ? 'Parcial' : st.label,
-      date: stepDate,
-      completed,
-    };
+    const step = { ...st, date: stepDate, completed };
+    delete step.partial;
+    if (idx === 1 && partialMark) {
+      step.partial = partialMark;
+      step.desc = partialMark === 'current'
+        ? 'Llegó parte de la muestra; el laboratorio espera el resto'
+        : 'Recepción parcial: la muestra se completó después';
+    } else if (idx === 1) {
+      step.desc = 'Recepción y código de barras en laboratorio';
+    }
+    return step;
   });
 }
 
@@ -1675,8 +1700,11 @@ export const patientService = {
                 ex.status = exStatusInfo.visibleLabel;
                 updatedCount++;
               }
-              if (solForEx.FECHA_INGRESO_LAB && !ex.receivedAt) {
-                ex.receivedAt = formatKeaIsoDate(solForEx.FECHA_INGRESO_LAB);
+              // receivedAt empieza como "Pendiente (en recepción)": se reemplaza en cuanto Kea tenga la fecha
+              const exIngreso = formatIngresoLab(solForEx);
+              if (exIngreso && ex.receivedAt !== exIngreso) {
+                ex.receivedAt = exIngreso;
+                updatedCount++;
               }
             }
           }
@@ -1687,17 +1715,22 @@ export const patientService = {
           const prevLabel = activeOrder?.keaVisibleStatus || patient.sampleStatus || '';
           const statusInfo = keaService.resolveKeaSampleStatus(matchedSol.ESTADO, estadoCatalog, prevStep, prevLabel);
 
+          const isPartialNow = String(statusInfo.visibleLabel || '').toLowerCase() === 'parcial';
+
           if (activeOrder) {
+            // Una vez parcial, la orden lo recuerda aunque después avance
+            if (isPartialNow && !activeOrder.hadPartialReception) activeOrder.hadPartialReception = true;
             const nextSteps = buildOrderStepsFromStatus(
               activeOrder.steps,
               statusInfo.currentStep,
               matchedSol,
               statusInfo.isCancelled,
-              statusInfo.visibleLabel
+              statusInfo.visibleLabel,
+              Boolean(activeOrder.hadPartialReception)
             );
             const stepsMismatch = !Array.isArray(activeOrder.steps) ||
               activeOrder.steps.length !== nextSteps.length ||
-              activeOrder.steps.some((st, i) => st.label !== nextSteps[i]?.label || st.completed !== nextSteps[i]?.completed);
+              activeOrder.steps.some((st, i) => st.label !== nextSteps[i]?.label || st.completed !== nextSteps[i]?.completed || st.date !== nextSteps[i]?.date || (st.partial || null) !== (nextSteps[i]?.partial || null) || st.desc !== nextSteps[i]?.desc);
             const changed =
               stepsMismatch ||
               activeOrder.currentStep !== statusInfo.currentStep ||
@@ -1722,9 +1755,8 @@ export const patientService = {
                 );
                 if (examMatch) {
                   examMatch.status = statusInfo.visibleLabel;
-                  if (matchedSol.FECHA_INGRESO_LAB) {
-                    examMatch.receivedAt = formatKeaIsoDate(matchedSol.FECHA_INGRESO_LAB);
-                  }
+                  const ingreso = formatIngresoLab(matchedSol);
+                  if (ingreso) examMatch.receivedAt = ingreso;
                 }
               }
               updatedCount++;
@@ -1752,7 +1784,8 @@ export const patientService = {
                 return Number.isFinite(t) ? new Date(t).toISOString() : null;
               })(),
               currentStep: statusInfo.currentStep,
-              steps: buildOrderStepsFromStatus(null, statusInfo.currentStep, matchedSol, statusInfo.isCancelled, statusInfo.visibleLabel),
+              hadPartialReception: isPartialNow,
+              steps: buildOrderStepsFromStatus(null, statusInfo.currentStep, matchedSol, statusInfo.isCancelled, statusInfo.visibleLabel, isPartialNow),
             };
             patient.activeExamOrder = createdOrder;
             patient.sampleStatus = statusInfo.visibleLabel;

@@ -85,6 +85,13 @@ export default function PortalVeterinarios({ currentUser = null, onLogout = null
   };
 
   const [isSyncingStatuses, setIsSyncingStatuses] = useState(false);
+  // Fecha del encabezado ("lunes, 15 de diciembre de 2026"); se recalcula en cada render,
+  // y la consulta automática cada 30 s re-renderiza, así que cambia sola al pasar la medianoche.
+  const todayLabel = new Date().toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+
+  // Hora de la última lista recibida del servidor y si la última actualización falló
+  const [lastPatientsSync, setLastPatientsSync] = useState(null);
+  const [patientsSyncError, setPatientsSyncError] = useState('');
   const syncHandlersRef = useRef(null);
   const isFirstModuleRender = useRef(true);
 
@@ -107,17 +114,24 @@ export default function PortalVeterinarios({ currentUser = null, onLogout = null
   useEffect(() => {
     loadInitialStats();
 
-    // Sincronización automática periódica en segundo plano usando refs actuales:
+    // Sincronización automática en segundo plano (refs actuales): cada 30 s mientras la pestaña
+    // está a la vista, y en cuanto el veterinario vuelve a ella. Con la pestaña oculta no consulta.
+    let lastRun = 0;
     const doAutoSync = () => {
+      if (typeof document !== 'undefined' && document.hidden) return;
+      if (Date.now() - lastRun < 5000) return; // foco + visibilidad llegan juntos
+      lastRun = Date.now();
       syncHandlersRef.current?.loadPatients();
       syncHandlersRef.current?.loadStats(syncHandlersRef.current?.sedeId);
     };
 
     window.addEventListener('focus', doAutoSync);
+    document.addEventListener('visibilitychange', doAutoSync);
     const syncInterval = setInterval(doAutoSync, 30000);
 
     return () => {
       window.removeEventListener('focus', doAutoSync);
+      document.removeEventListener('visibilitychange', doAutoSync);
       clearInterval(syncInterval);
     };
   }, []);
@@ -136,13 +150,15 @@ export default function PortalVeterinarios({ currentUser = null, onLogout = null
       const resolvedId = currentUser?.clinicId || clinic?.id || '';
 
       const [s, f, patientList] = await Promise.all([
-        patientApi.getStats({ sedeId: filters.sedeId, nit: resolvedNit, clinicId: resolvedId }),
+        patientApi.getStats({ sedeId: filters.sedeId, nit: resolvedNit, clinicId: resolvedId }).catch(() => null),
         patientApi.getFilters(),
         patientApi.getPatients({ ...filters, nit: resolvedNit, clinicId: resolvedId }),
       ]);
-      setStats(s);
+      if (s) setStats(s);
       setFilterOptions(f);
       setPatients(patientList);
+      setLastPatientsSync(new Date());
+      setPatientsSyncError('');
 
       // Si la lista está vacía pero la clínica tiene NIT, asegurar verificación con Kea Tools
       if ((!patientList || patientList.length === 0) && resolvedNit) {
@@ -184,8 +200,12 @@ export default function PortalVeterinarios({ currentUser = null, onLogout = null
         clinicId,
       });
       setPatients(list);
+      setLastPatientsSync(new Date());
+      setPatientsSyncError('');
     } catch (error) {
+      // Se conserva la última lista buena y se avisa en el seguimiento
       console.error('Error cargando pacientes:', error);
+      setPatientsSyncError(error?.message || 'No se pudo actualizar.');
     }
   };
 
@@ -216,7 +236,12 @@ export default function PortalVeterinarios({ currentUser = null, onLogout = null
       (updated.status !== selectedPatient.status ||
         updated.sampleStatus !== selectedPatient.sampleStatus ||
         updated.activeExamOrder?.keaEstado !== selectedPatient.activeExamOrder?.keaEstado ||
-        updated.activeExamOrder?.currentStep !== selectedPatient.activeExamOrder?.currentStep)
+        updated.activeExamOrder?.currentStep !== selectedPatient.activeExamOrder?.currentStep ||
+        // fechas de los pasos (p. ej. llega FECHA_INGRESO_LAB después del cambio de estado)
+        JSON.stringify((updated.activeExamOrder?.steps || []).map((s) => s.date)) !==
+          JSON.stringify((selectedPatient.activeExamOrder?.steps || []).map((s) => s.date)) ||
+        JSON.stringify((updated.qpcrExams || []).map((e) => [e.status, e.receivedAt])) !==
+          JSON.stringify((selectedPatient.qpcrExams || []).map((e) => [e.status, e.receivedAt])))
     ) {
       setSelectedPatient(updated);
     }
@@ -447,7 +472,7 @@ export default function PortalVeterinarios({ currentUser = null, onLogout = null
                     Pacientes
                   </h1>
                   <p className="text-xs sm:text-sm text-slate-400 mt-0.5">
-                    miércoles, 7 de octubre de 2026
+                    {todayLabel}
                   </p>
                 </div>
 
@@ -527,6 +552,8 @@ export default function PortalVeterinarios({ currentUser = null, onLogout = null
               onSelectPatient={(p) => setSelectedPatient(p)}
               onRefreshStatuses={handleManualSyncStatuses}
               isRefreshingStatuses={isSyncingStatuses}
+              lastUpdatedAt={lastPatientsSync}
+              refreshError={patientsSyncError}
             />
           )}
 

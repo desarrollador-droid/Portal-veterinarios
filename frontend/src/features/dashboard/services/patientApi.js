@@ -121,11 +121,14 @@ export const patientApi = {
       const hosp = list.filter((p) => p.status === 'internado' || p.status === 'critico').length;
       return { activePatients: active, ordersInProgress: inProgress, resultsReady: ready, hospitalized: hosp };
     }
+    // Con servidor, un fallo se informa: nunca se rellena con los pacientes de demostración
     if (API_BASE_URL) {
       try {
-        const response = await axios.get(`${API_BASE_URL}/stats`, { params, timeout: 5000 });
+        const response = await axios.get(`${API_BASE_URL}/stats`, { params, timeout: 20000 });
         return response.data.data;
-      } catch (_) {}
+      } catch (err) {
+        throw backendError(err, 'No se pudieron actualizar las estadísticas.');
+      }
     }
     let list = [...localPatientsStore];
       const targetNit = String(params.nit || params.clinicNit || '').replace(/[^0-9]/g, '').trim();
@@ -194,11 +197,15 @@ export const patientApi = {
       }
       return list;
     }
+    // Con servidor, un fallo (o una respuesta lenta) se informa para que la pantalla conserve
+    // la última lista buena; antes se reemplazaba en silencio por los pacientes de demostración.
     if (API_BASE_URL) {
       try {
-        const response = await axios.get(API_BASE_URL, { params: filters, timeout: 5000 });
+        const response = await axios.get(API_BASE_URL, { params: filters, timeout: 20000 });
         return response.data.data;
-      } catch (_) {}
+      } catch (err) {
+        throw backendError(err, 'No se pudo actualizar la lista de pacientes.');
+      }
     }
     let list = [...localPatientsStore];
       const targetNit = String(filters.nit || filters.clinicNit || '').replace(/[^0-9]/g, '').trim();

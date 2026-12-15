@@ -7,6 +7,8 @@ export default function VistaSeguimientoOrdenes({
   onSelectPatient,
   onRefreshStatuses,
   isRefreshingStatuses = false,
+  lastUpdatedAt = null,
+  refreshError = '',
 }) {
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('all'); // 'all', '0', '1', '2', '3', '4'
@@ -134,9 +136,9 @@ export default function VistaSeguimientoOrdenes({
                 keaVisibleStatus: st.visible,
                 steps: [
                   { label: 'Solicitud creada', desc: 'Orden médica generada', date: exam.requestedAt || exam.date || 'Reciente', completed: !st.isCancelled && st.step >= 0 },
-                  { label: isPartial ? 'Parcial' : 'Muestra recibida', desc: 'Recepción y código de barras en laboratorio', date: st.step >= 1 ? (exam.receivedAt || 'Completado') : 'Pendiente', completed: !st.isCancelled && st.step >= 1 },
+                  { label: 'Muestra recibida', partial: isPartial ? 'current' : undefined, desc: isPartial ? 'Llegó parte de la muestra; el laboratorio espera el resto' : 'Recepción y código de barras en laboratorio', date: st.step >= 1 ? (exam.receivedAt && !/pendiente/i.test(exam.receivedAt) ? exam.receivedAt : 'Confirmado') : 'Pendiente', completed: !st.isCancelled && st.step >= 1 },
                   { label: 'En análisis qPCR', desc: 'Extracción de ácidos nucleicos y amplificación', date: st.step >= 2 ? 'En progreso' : 'Pendiente', completed: !st.isCancelled && st.step >= 2 },
-                  { label: 'Resultado enviado', desc: 'Informe emitido a clínica', date: st.step >= 3 ? (exam.receivedAt || exam.date || 'Completado') : 'Pendiente', completed: !st.isCancelled && st.step >= 3 },
+                  { label: 'Resultado enviado', desc: 'Informe emitido a clínica', date: st.step >= 3 ? 'Completado' : 'Pendiente', completed: !st.isCancelled && st.step >= 3 },
                 ],
                 targets: exam.targets || 'Agentes específicos analizados',
               },
@@ -310,6 +312,13 @@ export default function VistaSeguimientoOrdenes({
           <p className="text-xs sm:text-sm text-slate-500 mt-1">
             Monitoreo en vivo de logística, recolección de muestras y amplificación en termociclador.
           </p>
+          {(lastUpdatedAt || refreshError) && (
+            <p className={`text-[11px] mt-1 font-medium ${refreshError ? 'text-amber-700' : 'text-slate-400'}`}>
+              {refreshError
+                ? `⚠️ ${refreshError} Se muestran los estados de las ${lastUpdatedAt ? lastUpdatedAt.toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' }) : 'última consulta'}.`
+                : `Actualizado a las ${lastUpdatedAt.toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' })} · se actualiza solo cada 30 segundos`}
+            </p>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5 self-start sm:self-auto">

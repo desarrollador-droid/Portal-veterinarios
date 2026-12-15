@@ -54,18 +54,20 @@ export default function SeguimientoEnvio({ order }) {
             {(() => {
               const visibleText = order.isCancelled
                 ? 'Solicitud cancelada'
+                : String(order.keaVisibleStatus || '').toLowerCase() === 'parcial'
+                ? 'Recepción parcial'
                 : (order.keaVisibleStatus || order.steps?.[currentStep]?.label || 'En proceso');
               const normVis = visibleText.toLowerCase();
               const badgeCls = order.isCancelled
                 ? 'bg-rose-600 border-rose-600'
-                : normVis === 'parcial'
+                : normVis === 'recepción parcial'
                 ? 'bg-amber-600 border-amber-600'
                 : normVis === 'resultado enviado'
                 ? 'bg-emerald-600 border-emerald-600'
                 : 'bg-[#6F2BCC] border-[#6F2BCC]';
               const dotCls = order.isCancelled
                 ? 'bg-rose-200'
-                : normVis === 'parcial'
+                : normVis === 'recepción parcial'
                 ? 'bg-amber-200 animate-pulse'
                 : normVis === 'resultado enviado'
                 ? 'bg-emerald-200'
@@ -164,6 +166,11 @@ export default function SeguimientoEnvio({ order }) {
               const isPast = index < currentStep;
               const isCurrent = index === currentStep;
               const isFuture = index > currentStep;
+              // Recepción incompleta: variante del paso "Muestra recibida", no un paso propio
+              const partialNow = step.partial === 'current' && isCurrent;
+              const partialPast = step.partial === 'past' || (step.partial === 'current' && isPast);
+              // El paso actual ya ocurrió (p. ej. muestra recibida): si tiene fecha real se muestra
+              const hasRealDate = /\d{1,2}\/\d{1,2}\/\d{4}/.test(String(step.date || ''));
 
               return (
                 <div
@@ -173,14 +180,18 @@ export default function SeguimientoEnvio({ order }) {
                   {/* Nodo circular del paso: Solo el activo tiene color y animación */}
                   <div
                     className={`w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold transition-all shadow-xs ${
-                      isCurrent
+                      partialNow
+                        ? 'bg-amber-500 text-white ring-4 ring-amber-300/50 scale-110 shadow-md'
+                        : isCurrent
                         ? 'bg-[#6F2BCC] text-white ring-4 ring-[#6F2BCC]/30 dark:ring-[#01FADA]/30 scale-110 shadow-md animate-pulse'
                         : isPast
                         ? 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-200 border border-slate-300 dark:border-slate-600'
                         : 'bg-white dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 text-slate-300 dark:text-slate-500'
                     }`}
                   >
-                    {isCurrent ? (
+                    {partialNow ? (
+                      <span className="text-sm font-black">½</span>
+                    ) : isCurrent ? (
                       <span className="animate-spin text-sm">⏳</span>
                     ) : isPast ? (
                       <span className="font-extrabold text-slate-600 dark:text-slate-200">✓</span>
@@ -201,11 +212,24 @@ export default function SeguimientoEnvio({ order }) {
                   >
                     {step.label}
                   </span>
+                  {(partialNow || partialPast) && (
+                    <span
+                      className={`mt-1 px-1.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider border ${
+                        partialNow
+                          ? 'bg-amber-100 text-amber-800 border-amber-300 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800'
+                          : 'bg-slate-50 text-amber-700 border-amber-200 dark:bg-slate-800 dark:text-amber-300 dark:border-amber-900'
+                      }`}
+                    >
+                      {partialNow ? 'Parcial' : 'Recepción parcial'}
+                    </span>
+                  )}
 
                   {/* Descripción contextual */}
                   <span
                     className={`text-[10px] mt-0.5 leading-tight hidden sm:block ${
-                      isCurrent
+                      partialNow
+                        ? 'text-amber-700 dark:text-amber-300 font-bold'
+                        : isCurrent
                         ? 'text-[#6F2BCC] dark:text-purple-300 font-bold'
                         : isPast
                         ? 'text-slate-400 dark:text-slate-400'
@@ -226,7 +250,7 @@ export default function SeguimientoEnvio({ order }) {
                     }`}
                   >
                     {isCurrent
-                      ? 'Activo ahora'
+                      ? (hasRealDate ? step.date : 'Activo ahora')
                       : isPast
                       ? step.date || 'Completado'
                       : 'Pendiente'}
