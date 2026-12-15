@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { displayVetName } from '../utils/vetNames.js';
 
 /**
  * Módulo de Evolución Temporal & Historial Clínico
@@ -252,7 +253,7 @@ export default function VistaEvolucionTemporal({
           title: c.reason || 'Consulta Médica',
           date: c.date,
           time: c.time || '10:00 AM',
-          vet: c.vet || 'Dr. Alejandro Morales',
+          vet: displayVetName(c.vet),
           badge: c.clinicalStatus || 'Evaluación',
           badgeColor: 'bg-purple-50 text-[#6F2BCC] border-purple-200',
           details: c.observationsAndFollowUp || c.medication || '',
@@ -292,7 +293,7 @@ export default function VistaEvolucionTemporal({
           title: currentPatient.activeExamOrder.testName,
           date: currentPatient.activeExamOrder.requestedAt?.split('-')[0]?.trim() || 'Hoy',
           time: currentPatient.activeExamOrder.requestedAt?.split('-')[1]?.trim() || 'En curso',
-          vet: currentPatient.activeExamOrder.requestedBy || 'Dr. Alejandro Morales',
+          vet: displayVetName(currentPatient.activeExamOrder.requestedBy),
           badge: 'En proceso',
           badgeColor: 'bg-[#01FADA]/20 text-[#007a6a] border-[#01FADA]/60 font-bold',
           details: `Paso actual: ${currentPatient.activeExamOrder.steps?.[currentPatient.activeExamOrder.currentStep]?.label || 'En análisis molecular'}`,
@@ -669,7 +670,7 @@ export default function VistaEvolucionTemporal({
                   <span>•</span>
                   <span>Tutor: <strong className="text-slate-800">{currentPatient.owner?.name}</strong></span>
                   <span>•</span>
-                  <span>Médico: <strong className="text-slate-800">{currentPatient.attendingVet || 'Dr. Alejandro Morales'}</strong></span>
+                  <span>Médico: <strong className="text-slate-800">{displayVetName(currentPatient.attendingVet)}</strong></span>
                 </div>
               </div>
             </div>

@@ -11,6 +11,9 @@ dist/
 */.env
 .env.local
 
+# Registro local de avisos de resultados enviados
+backend/src/data/result_notifications.json
+
 # Logs
 *.log
 */logs/

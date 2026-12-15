@@ -8,6 +8,7 @@ import PestanaDocumentosPaciente from './PestanaDocumentosPaciente.jsx';
 import { patientApi } from '../services/patientApi.js';
 import { downloadClinicalHistoryDocument } from '../utils/clinicalHistoryDocument.js';
 import { hasReportedAllergy, getAllergyDisplay } from '../utils/allergyHelpers.js';
+import { displayVetName, sessionVetName } from '../utils/vetNames.js';
 
 import { SAMPLE_DOCS_BY_PATIENT } from '../data/sampleDocumentsData.js';
 export { SAMPLE_DOCS_BY_PATIENT };
@@ -292,9 +293,7 @@ export default function ModalFichaPaciente({
                   </div>
                   <p className="text-xs text-slate-500 dark:text-slate-300 mt-1">
                     Médico tratante: <strong className="text-slate-900 dark:text-white font-bold">
-                      {(patient.attendingVet && patient.attendingVet !== 'Dr. Asignado')
-                        ? patient.attendingVet
-                        : (currentUser?.isVeterinarioAsociado ? currentUser.vetNombre : currentUser?.director || currentUser?.nombreMedico || currentUser?.nombre || 'Dr. Alejandro Morales')}
+                      {displayVetName(patient.attendingVet, sessionVetName(currentUser))}
                     </strong>
                   </p>
                 </div>
@@ -649,7 +648,7 @@ export default function ModalFichaPaciente({
                         <span className="text-xs text-slate-600 font-medium">Consultas registradas</span>
                       </div>
                       <p className="text-[11px] text-slate-500 mt-2">
-                        Veterinario: {(patient.attendingVet && patient.attendingVet !== 'Dr. Asignado') ? patient.attendingVet : (currentUser?.isVeterinarioAsociado ? currentUser.vetNombre : currentUser?.director || currentUser?.nombreMedico || currentUser?.nombre || 'Dr. Alejandro Morales')}
+                        Veterinario: {displayVetName(patient.attendingVet, sessionVetName(currentUser))}
                       </p>
                     </div>
                   </div>
@@ -1533,7 +1532,7 @@ export default function ModalFichaPaciente({
                                     Médico Solicitante
                                   </span>
                                   <strong className="text-slate-900 font-extrabold text-xs sm:text-sm block mt-0.5">
-                                    {exam.doctor || exam.requestedBy || patient.attendingVet || 'Dr. Alejandro Morales'}
+                                    {displayVetName(exam.doctor, exam.requestedBy, patient.attendingVet)}
                                   </strong>
                                 </div>
                               </div>
@@ -1945,8 +1944,8 @@ export default function ModalFichaPaciente({
                           {
                             id: 'AUD-0',
                             fecha: patient.lastVisit || '10/01/2026 09:00 AM',
-                            veterinario: 'Dr. Alejandro Morales',
-                            rol: 'Director Médico / Admin',
+                            veterinario: displayVetName(patient.attendingVet),
+                            rol: 'Médico veterinario',
                             accion: 'Registro y admisión inicial de paciente',
                             cambios: [
                               { campo: 'Expediente', categoria: 'General', anterior: 'Inexistente', nuevo: 'Ficha médica creada' },
@@ -1970,7 +1969,7 @@ export default function ModalFichaPaciente({
                               </h5>
                             </div>
                             <div className="flex items-center gap-2 text-xs text-slate-500">
-                              <span>👨‍⚕️ {entry.veterinario || 'Dr. Alejandro Morales'}</span>
+                              <span>👨‍⚕️ {displayVetName(entry.veterinario)}</span>
                               <span className="text-[10px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded font-semibold">
                                 {entry.rol || 'Admin'}
                               </span>

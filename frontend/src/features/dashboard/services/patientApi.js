@@ -25,6 +25,7 @@ export const PATIENT_STATUSES = [
 ];
 
 import { MOCK_PATIENTS_SCENARIOS } from '../data/mockPatientsData.js';
+import { firstVetName } from '../utils/vetNames.js';
 
 /**
  * TOGGLE DE PAUSA DE BASE DE DATOS Y KEA TOOLS
@@ -347,8 +348,8 @@ export const patientApi = {
         id: 'AUD-' + String(Date.now()),
         fecha: dateStr,
         timestamp: now.toISOString(),
-        veterinario: 'Dr. Alejandro Morales',
-        rol: 'Director Médico / Admin',
+        veterinario: firstVetName(updatedData.editedBy) || 'Sin registrar',
+        rol: 'Médico veterinario',
         accion: auditChanges.length > 0 ? ('Modificación de ' + auditChanges.length + ' campo(s)') : 'Edición y verificación de ficha',
         cambios: auditChanges.length > 0 ? auditChanges : [{ campo: 'Expediente', categoria: 'General', anterior: 'Revisión médica', nuevo: 'Guardado actualizado' }],
       };
@@ -424,7 +425,7 @@ export const patientApi = {
 
       const resolvedDoctor = (examData.requestedBy && examData.requestedBy !== 'Dr. Asignado')
         ? examData.requestedBy
-        : (patient.attendingVet && patient.attendingVet !== 'Dr. Asignado' ? patient.attendingVet : 'Dr. Alejandro Morales');
+        : firstVetName(patient.attendingVet);
 
       if ((!patient.attendingVet || patient.attendingVet === 'Dr. Asignado') && resolvedDoctor && resolvedDoctor !== 'Dr. Asignado') {
         patient.attendingVet = resolvedDoctor;
@@ -673,7 +674,7 @@ export const patientApi = {
         id: 'CONS-' + String(Date.now()).slice(-4),
         date: formattedDate,
         time: formattedTime,
-        vet: consultationData.vet || consultationData.doctorName || patient.attendingVet || 'Dr. Alejandro Morales',
+        vet: firstVetName(consultationData.vet, consultationData.doctorName, patient.attendingVet),
         weight: consultationData.weight || patient.weight || '',
         clinicalStatus: consultationData.clinicalStatus || 'Bueno',
         vitalSigns: {
@@ -736,7 +737,7 @@ export const patientApi = {
       const newConsultation = {
         date: formattedDate,
         time: formattedTime,
-        vet: consultationData.vet || consultationData.doctorName || patient.attendingVet || 'Dr. Alejandro Morales',
+        vet: firstVetName(consultationData.vet, consultationData.doctorName, patient.attendingVet),
         weight: consultationData.weight || patient.weight || '',
         clinicalStatus: consultationData.clinicalStatus || 'Bueno',
         vitalSigns: {
@@ -845,7 +846,7 @@ export const patientApi = {
         },
         status: patientData.status || 'activo',
         lastVisit: new Date().toLocaleDateString('es-CO'),
-        attendingVet: patientData.attendingVet || 'Dr. Alejandro Morales',
+        attendingVet: firstVetName(patientData.attendingVet),
         notes: patientData.physicalFindings ? ('Admisión: ' + patientData.physicalFindings) : '',
         healthMetrics: {
           weightHistory: parsedWeight > 0 ? [{ date: new Date().toLocaleDateString('es-CO'), weight: `${parsedWeight} kg` }] : [],
@@ -861,7 +862,7 @@ export const patientApi = {
           {
             id: 'CON-' + String(Date.now()).slice(-4),
             date: new Date().toLocaleDateString('es-ES'),
-            vet: patientData.attendingVet || 'Dr. Alejandro Morales',
+            vet: firstVetName(patientData.attendingVet),
             reason: 'Apertura de expediente',
             diagnosis: 'Evaluación inicial.',
             treatment: 'Apertura de ficha clínica y anamnesis.',

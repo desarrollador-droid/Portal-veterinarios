@@ -4,6 +4,7 @@ import { colombiaGeoApi } from '../services/colombiaGeoApi.js';
 import { clinicApi } from '../services/clinicApi.js';
 import { hasReportedAllergy, getAllergyDisplay } from '../utils/allergyHelpers.js';
 import { showAestheticConfirm } from './ModalEstetico.jsx';
+import { firstVetName } from '../utils/vetNames.js';
 
 const COLOMBIA_DEPARTMENTS = colombiaGeoApi.getDepartmentsSync().map((d) => d.name);
 
@@ -17,7 +18,7 @@ export default function ModalEditarPaciente({ patient, onClose, onSave, currentU
     // Parámetros clínicos editables
     weight: patient.weight || '',
     status: patient.status || 'activo',
-    attendingVet: patient.attendingVet || (currentUser?.isVeterinarioAsociado ? currentUser.vetNombre : ''),
+    attendingVet: firstVetName(patient.attendingVet, currentUser?.isVeterinarioAsociado ? currentUser.vetNombre : ''),
     isSterilized: isAlreadySterilized || Boolean(patient.isSterilized),
     hasAllergies: hasReportedAllergy(patient),
     allergies: hasReportedAllergy(patient) ? getAllergyDisplay(patient, '') : '',

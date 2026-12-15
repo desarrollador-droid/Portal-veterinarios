@@ -1,12 +1,15 @@
 import React, { useState, useMemo } from 'react';
 import { downloadClinicalHistoryDocument } from '../utils/clinicalHistoryDocument.js';
 import { authService } from '../../auth/services/authService.js';
+import { displayVetName } from '../utils/vetNames.js';
+import InformesLaboratorio from './InformesLaboratorio.jsx';
 
 export default function VistaResultados({
   patients = [],
   currentUser = null,
   onSelectPatient,
   onNavigateToNewExam,
+  labResults = null,
 }) {
   const [searchTerm, setSearchTerm] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('all'); // 'all' | 'qpcr' | 'clinicas' | 'microbiota'
@@ -149,18 +152,8 @@ export default function VistaResultados({
 
     patients.forEach((patient) => {
       // Función para resolver el doctor responsable descartando 'Dr. Asignado'
-      const resolveDoctor = (doctorCandidate) => {
-        if (doctorCandidate && doctorCandidate !== 'Dr. Asignado' && doctorCandidate !== 'N/A') {
-          return doctorCandidate;
-        }
-        if (patient.attendingVet && patient.attendingVet !== 'Dr. Asignado' && patient.attendingVet !== 'N/A') {
-          return patient.attendingVet;
-        }
-        if (loggedInDoctorName && loggedInDoctorName !== 'Dr. Asignado') {
-          return loggedInDoctorName;
-        }
-        return 'Dr. Alejandro Morales';
-      };
+      const resolveDoctor = (doctorCandidate) =>
+        displayVetName(doctorCandidate, patient.attendingVet, loggedInDoctorName);
 
       // 1. Exámenes en historial qpcrExams (solo si el resultado ya fue emitido)
       if (patient.qpcrExams && Array.isArray(patient.qpcrExams)) {
@@ -441,6 +434,9 @@ export default function VistaResultados({
           </div>
         </div>
       </div>
+
+      {/* Informes emitidos por el laboratorio (Kea) */}
+      <InformesLaboratorio labResults={labResults} patients={patients} onSelectPatient={onSelectPatient} />
 
       {/* Barra de Filtros Principales: Búsqueda, Categoría y Estado */}
       <div className="space-y-3">

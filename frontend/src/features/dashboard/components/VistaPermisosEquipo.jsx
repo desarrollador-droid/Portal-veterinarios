@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { clinicApi, vetBelongsToClinic, AVAILABLE_PERMISSIONS, ROLE_PRESETS } from '../services/clinicApi.js';
 import { showAestheticConfirm, showAestheticAlert } from './ModalEstetico.jsx';
+import { authService } from '../../auth/services/authService.js';
+import { sessionVetName } from '../utils/vetNames.js';
 
 /** Asociado que se registró por su cuenta y todavía no tiene permisos asignados */
 // Solo los asociados recién registrados (marca [PENDIENTE]); los antiguos nunca quedan pendientes
@@ -208,7 +210,7 @@ export default function VistaPermisosEquipo({ onNotify }) {
     try {
       const res = await clinicApi.blockVeterinarian(activeClinic.id, modalBlockVet.id, {
         motivoBloqueo: motivoBloqueo.trim(),
-        bloqueadoPor: 'Dr. Alejandro Morales Restrepo (Admin Principal)',
+        bloqueadoPor: sessionVetName(authService.getCurrentUser(), activeClinic) || 'Administrador de la clínica',
       });
       setActiveClinic(res.clinic);
       notify(`Acceso bloqueado para ${modalBlockVet.nombre}`);

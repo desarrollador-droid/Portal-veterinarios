@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import AsistenteVozVeterinario from './AsistenteVozVeterinario.jsx';
 import { mapVoiceToConsulta } from '../utils/voiceMappers.js';
+import { firstVetName, sessionVetName } from '../utils/vetNames.js';
 
 export default function ModalNuevaConsulta({ patient, onClose, onConsultationSaved, currentUser = null }) {
   if (!patient) return null;
@@ -22,7 +23,7 @@ export default function ModalNuevaConsulta({ patient, onClose, onConsultationSav
   const [formData, setFormData] = useState({
     date: defaultDate,
     time: defaultTime,
-    vet: (currentUser?.isVeterinarioAsociado ? currentUser.vetNombre : '') || patient.attendingVet || 'Dr. Alejandro Morales',
+    vet: firstVetName(currentUser?.isVeterinarioAsociado ? currentUser.vetNombre : '', patient.attendingVet, sessionVetName(currentUser)),
     weight: cleanNumeric(patient.weight),
     clinicalStatus: 'Bueno', // bueno, regular, malo, critico, estable
     vitalSignsHeartRate: cleanInt(patient.healthMetrics?.vitalSigns?.heartRate),

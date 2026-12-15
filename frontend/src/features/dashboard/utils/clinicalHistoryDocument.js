@@ -1,5 +1,6 @@
 import { hasReportedAllergy, getAllergyDisplay } from './allergyHelpers.js';
 import { SAMPLE_DOCS_BY_PATIENT } from '../data/sampleDocumentsData.js';
+import { displayVetName } from './vetNames.js';
 import { convertPdfToImages } from './pdfToImages.js';
 
 /**
@@ -26,7 +27,7 @@ export function generateMedicalDocSvg(doc, patient = {}) {
   const species = patient.species || 'Canino';
   const breed = patient.breed || 'Mestizo';
   const ownerName = patient.owner?.name || patient.ownerName || 'Tutor Registrado';
-  const vetName = doc.uploadedBy || patient.attendingVet || 'Dr. Alejandro Morales';
+  const vetName = displayVetName(doc.uploadedBy, patient.attendingVet);
   const docTitle = doc.title || 'Informe Oficial de Laboratorio Clínico';
   const docFolio = doc.id || 'DOC-2026-001';
   const docDate = doc.date || new Date().toLocaleDateString('es-CO');
@@ -442,7 +443,7 @@ export function generateClinicalHistoryHtml(patient) {
             ${c.weight ? `<span class="consultation-weight">⚖️ ${c.weight}</span>` : ''}
           </div>
           <div class="consultation-vet">
-            Médico tratante: <strong class="vet-name">${c.vet || patient.attendingVet || 'Dr. Alejandro Morales'}</strong>
+            Médico tratante: <strong class="vet-name">${displayVetName(c.vet, patient.attendingVet)}</strong>
           </div>
         </div>
 
@@ -751,7 +752,7 @@ export function generateClinicalHistoryHtml(patient) {
             <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px;">
               <div>
                 <span style="font-weight: 800; font-size: 13px; color: #0f172a;">🧪 ${exam.name || exam.testName || 'Prueba de Laboratorio Clínico'}</span>
-                <span style="font-size: 10.5px; color: #64748b; display: block;">ID: ${exam.id} · Fecha: ${exam.date || exam.orderDate || 'N/A'} · Solicitado por: ${exam.vet || patient.attendingVet || 'Dr. Alejandro Morales'}</span>
+                <span style="font-size: 10.5px; color: #64748b; display: block;">ID: ${exam.id} · Fecha: ${exam.date || exam.orderDate || 'N/A'} · Solicitado por: ${displayVetName(exam.vet, patient.attendingVet)}</span>
               </div>
               <span class="badge ${exam.status === 'Completado' || exam.status === 'Resultado enviado' ? 'badge-emerald' : 'badge-blue'}">
                 ${exam.status || 'Completado'}
@@ -779,7 +780,7 @@ export function generateClinicalHistoryHtml(patient) {
         {
           id: 'AUD-INIT',
           fecha: patient.lastVisit || new Date().toLocaleDateString('es-CO'),
-          veterinario: patient.attendingVet || 'Dr. Alejandro Morales',
+          veterinario: displayVetName(patient.attendingVet),
           rol: 'Director Médico / Admin',
           accion: 'Apertura y custodia inicial de la historia clínica digital',
           cambios: [
@@ -1631,7 +1632,7 @@ export function generateClinicalHistoryHtml(patient) {
         </div>
         <div class="data-box">
           <span class="box-label">Médico Tratante</span>
-          <span class="box-val bold">${patient.attendingVet || 'Dr. Alejandro Morales'}</span>
+          <span class="box-val bold">${displayVetName(patient.attendingVet)}</span>
         </div>
       </div>
 
@@ -1876,7 +1877,7 @@ export function generateClinicalHistoryHtml(patient) {
 
       <div class="signature-area">
         <div class="signature-line"></div>
-        <div class="signature-title">${patient.attendingVet || 'Dr. Alejandro Morales'}</div>
+        <div class="signature-title">${displayVetName(patient.attendingVet)}</div>
         <div class="signature-sub">Médico Veterinario Tratante · M.P. #VET-98421</div>
       </div>
     </footer>

@@ -3,6 +3,7 @@
 
 import dotenv from 'dotenv';
 import { calculateAgeFromBirthDate } from '../models/patientModel.js';
+import { realVetName } from '../utils/vetNames.js';
 import { QPCR_PROFILES_MASTER } from '../models/qpcrKnowledgeBase.js';
 
 dotenv.config();
@@ -183,7 +184,7 @@ export const mapKeaRecordToPatient = (record, index = 0, ownersMap = null) => {
   }
 
   const rawVetParsed = String(getFieldValue(record, 'VETERINARIO', 'VETERINARIO_ACTUAL', 'Veterinario actual', 'Veterinario', 'veterinario_actual', 'veterinario') || '').trim();
-  const rawVet = (rawVetParsed && rawVetParsed !== 'Dr. Asignado') ? rawVetParsed : 'Dr. Alejandro Morales';
+  const rawVet = realVetName(rawVetParsed);
   const rawVeterinariaNit = String(getFieldValue(record, 'VETERINARIA', 'Veterinaria', 'veterinaria', 'nit') || '#nit-1').trim();
   
   // Resolución de Propietario / Tutor desde la base PROPIETARIO

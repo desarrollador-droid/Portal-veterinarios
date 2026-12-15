@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { CLINICAL_EXAMS, CLINICAL_CATEGORIES } from '../data/clinicalCatalogData.js';
+import { firstVetName } from '../utils/vetNames.js';
+import { clinicContact } from '../utils/clinicContact.js';
 
 // Lista oficial de sintomatología según formulario OSD
 const SYMPTOMS_OPTIONS = [
@@ -55,6 +57,8 @@ export default function FormularioOrdenClinica({
   isSubmitting,
   onClose,
   isModal = false,
+  activeClinic = null,
+  currentUser = null,
 }) {
   // Pestañas / Pasos de navegación simplificados (2 pasos limpios y ágiles)
   // 1: muestra_antecedentes | 2: pruebas_pago
@@ -429,6 +433,8 @@ export default function FormularioOrdenClinica({
     }));
 
     const patientRecord = selectedPatientObj || activePatient || {};
+    const contact = clinicContact(activeClinic, currentUser);
+    const solicitingVet = firstVetName(contact.vetNombre, patientRecord.attendingVet);
 
     const payload = {
       orderType: 'clinicas',
@@ -442,30 +448,31 @@ export default function FormularioOrdenClinica({
         vetPlusAuthCode: isVetPlusInsured === 'Sí' ? vetPlusAuthCode.trim() : null,
       },
       // Datos de Facturación (Gestionados internamente en la herramienta)
+      // Datos de la veterinaria con sesión iniciada (nunca valores de relleno)
       billingCompany: {
-        nitOrCedula: '901458789',
-        taxId: '901458789',
-        clinicOrVetName: 'Clínica Veterinaria On Site Diagnostic / Dr. Alejandro Morales',
-        solicitingVetName: patientRecord.attendingVet || 'Dr. Alejandro Morales',
-        professionalCardNumber: 'COMV-34589',
-        vetLicense: 'COMV-34589',
-        contactPhone: patientRecord.owner?.phone || '310 456 7890',
-        resultsReportEmail: patientRecord.owner?.email || 'resultados.clinicas@osdiagnostic.com',
-        reportEmail: patientRecord.owner?.email || 'resultados.clinicas@osdiagnostic.com',
-        billingEmailAndPhone: 'facturacion@osdiagnostic.com - Tel: 300 514 3626',
-        billingEmail: 'facturacion@osdiagnostic.com',
-        billingPhone: '300 514 3626',
-        collectionAddress: patientRecord.owner?.address || 'Cra 80 # 45-12, Consultorio 204, Bogotá',
+        nitOrCedula: contact.nit,
+        taxId: contact.nit,
+        clinicOrVetName: [contact.nombre, solicitingVet].filter(Boolean).join(' / '),
+        solicitingVetName: solicitingVet,
+        professionalCardNumber: contact.vetTarjeta,
+        vetLicense: contact.vetTarjeta,
+        contactPhone: contact.telefono || patientRecord.owner?.phone || '',
+        resultsReportEmail: contact.correoResultados,
+        reportEmail: contact.correoResultados,
+        billingEmailAndPhone: [contact.correoFacturacion, contact.telefonoFacturacion && `Tel: ${contact.telefonoFacturacion}`].filter(Boolean).join(' - '),
+        billingEmail: contact.correoFacturacion,
+        billingPhone: contact.telefonoFacturacion,
+        collectionAddress: [contact.direccion, contact.ciudad].filter(Boolean).join(', '),
       },
       // Datos del Paciente (Traídos directamente de la ficha del paciente seleccionado)
       patientData: {
         id: patientRecord.id || `PAT-${Date.now().toString().slice(-5)}`,
-        name: patientRecord.name || 'Paciente Clínicas',
-        species: patientRecord.species || 'Canino',
-        sex: patientRecord.sex || patientRecord.gender || 'Macho',
-        age: patientRecord.age ? `${patientRecord.age} años` : '3 años',
-        breed: patientRecord.breed || 'Mestizo',
-        ownerName: patientRecord.owner?.name || patientRecord.owner?.firstName || 'Tutor',
+        name: patientRecord.name || 'Paciente sin nombre',
+        species: patientRecord.species || 'No registrada',
+        sex: patientRecord.sex || patientRecord.gender || 'No registrado',
+        age: patientRecord.age ? (/\D/.test(String(patientRecord.age)) ? String(patientRecord.age) : `${patientRecord.age} años`) : 'No registrada',
+        breed: patientRecord.breed || 'No registrada',
+        ownerName: patientRecord.owner?.name || patientRecord.owner?.firstName || 'No registrado',
         sampleCollectionDate,
         isSymptomatic: isSymptomatic === 'Sintomático',
         symptoms: isSymptomatic === 'Sintomático' ? finalSymptoms : [],

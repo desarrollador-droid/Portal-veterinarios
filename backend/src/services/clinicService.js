@@ -910,7 +910,7 @@ export const clinicService = {
     vet.bloqueadoPorAdmin = true;
     vet.motivoBloqueo = motivoBloqueo?.trim() || 'Acceso suspendido temporalmente por el Administrador Principal de la Clínica';
     vet.fechaBloqueo = new Date().toISOString();
-    vet.bloqueadoPor = bloqueadoPor?.trim() || 'Dr. Alejandro Morales Restrepo (Admin Principal)';
+    vet.bloqueadoPor = bloqueadoPor?.trim() || 'Administrador de la clínica';
     vet.permisosPrevios = { ...(vet.permisos || {}) };
     vet.permisos = Object.keys(vet.permisos || {}).reduce((acc, k) => ({ ...acc, [k]: false }), {});
 

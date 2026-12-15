@@ -141,6 +141,7 @@ export default function BarraLateralAdmin({
   onToggleCollapse,
   activeClinic = null,
   onLogout = null,
+  newResultsCount = 0,
 }) {
   const menuItems = [
     {
@@ -293,13 +294,18 @@ export default function BarraLateralAdmin({
                       : 'text-[#6F2BCC] hover:text-[#2B017C] hover:bg-white/60 font-semibold'
                   }`}
                 >
-                  <div className="flex items-center gap-3 min-w-0">
+                  <div className="flex items-center gap-3 min-w-0 flex-1">
                     <span
-                      className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${item.iconBg} ${
+                      className={`relative w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${item.iconBg} ${
                         isActive ? 'scale-105 shadow-xs' : 'group-hover:scale-105'
                       } transition-transform`}
                     >
                       {item.renderIcon()}
+                      {item.id === 'resultados' && newResultsCount > 0 && isCollapsed && (
+                        <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#e11d48] text-white text-[10px] font-black flex items-center justify-center ring-2 ring-white">
+                          {newResultsCount > 99 ? '99+' : newResultsCount}
+                        </span>
+                      )}
                     </span>
                     {!isCollapsed && (
                       <div className="flex items-center gap-1.5 truncate">
@@ -312,6 +318,14 @@ export default function BarraLateralAdmin({
                           </span>
                         )}
                       </div>
+                    )}
+                    {!isCollapsed && item.id === 'resultados' && newResultsCount > 0 && (
+                      <span
+                        className="ml-auto shrink-0 min-w-[22px] h-[22px] px-1.5 rounded-full bg-[#e11d48] text-white text-[11px] font-black flex items-center justify-center"
+                        title={`${newResultsCount} resultado${newResultsCount === 1 ? '' : 's'} nuevo${newResultsCount === 1 ? '' : 's'} sin revisar`}
+                      >
+                        {newResultsCount > 99 ? '99+' : newResultsCount}
+                      </span>
                     )}
                   </div>
                 </button>

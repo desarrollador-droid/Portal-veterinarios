@@ -21,6 +21,8 @@ import { hasReportedAllergy, isNegativeAllergyText } from '../utils/allergyHelpe
 import FormularioOrdenClinica from './FormularioOrdenClinica.jsx';
 import { authService } from '../../auth/services/authService.js';
 import { showAestheticAlert, showAestheticConfirm } from './ModalEstetico.jsx';
+import { firstVetName } from '../utils/vetNames.js';
+import { clinicContact } from '../utils/clinicContact.js';
 
 
 // ============================================================================
@@ -743,10 +745,7 @@ export default function ModalSolicitudExamen({
       }
       if (user.director) return user.director;
     }
-    if (activePatient?.attendingVet && activePatient.attendingVet !== 'Dr. Asignado') {
-      return activePatient.attendingVet;
-    }
-    return 'Dr. Alejandro Morales';
+    return firstVetName(initialPatient?.attendingVet);
   };
 
   // Médicos veterinarios disponibles de la clínica para la solicitud
@@ -831,16 +830,17 @@ export default function ModalSolicitudExamen({
   // ============================================================================
   const [microbiotaSubtype, setMicrobiotaSubtype] = useState('kit'); // 'kit' | 'recoleccion'
   const [microbiotaKitQuantity, setMicrobiotaKitQuantity] = useState(1);
-  const [microbiotaDeliverySede, setMicrobiotaDeliverySede] = useState('Sede Principal - Calle 80');
-  const [microbiotaDeliveryAddress, setMicrobiotaDeliveryAddress] = useState('Cra 80 # 45-12, Bogotá');
-  const [microbiotaRecipientContact, setMicrobiotaRecipientContact] = useState('Dr. Alejandro Morales');
-  const [microbiotaRecipientPhone, setMicrobiotaRecipientPhone] = useState('310 456 7890');
+  const clinicInfo = clinicContact(activeClinic, currentUser || authService.getCurrentUser());
+  const [microbiotaDeliverySede, setMicrobiotaDeliverySede] = useState(clinicInfo.sedeNombre);
+  const [microbiotaDeliveryAddress, setMicrobiotaDeliveryAddress] = useState([clinicInfo.direccion, clinicInfo.ciudad].filter(Boolean).join(', '));
+  const [microbiotaRecipientContact, setMicrobiotaRecipientContact] = useState(() => getLoggedInDoctorName());
+  const [microbiotaRecipientPhone, setMicrobiotaRecipientPhone] = useState(clinicInfo.telefono);
   const [microbiotaDeliveryNotes, setMicrobiotaDeliveryNotes] = useState('');
   const [microbiotaCollectionDate, setMicrobiotaCollectionDate] = useState(() => {
     const d = new Date();
     return d.toISOString().split('T')[0];
   });
-  const [microbiotaCollectionSede, setMicrobiotaCollectionSede] = useState('Sede Principal - Calle 80');
+  const [microbiotaCollectionSede, setMicrobiotaCollectionSede] = useState(clinicInfo.sedeNombre);
   const [microbiotaSampleCondition, setMicrobiotaSampleCondition] = useState('Tubo con buffer estabilizador de ADN fecal (4°C)');
   const [microbiotaCollectionNotes, setMicrobiotaCollectionNotes] = useState('');
 
@@ -7405,6 +7405,8 @@ export default function ModalSolicitudExamen({
               isSubmitting={isSubmitting}
               onClose={onClose}
               isModal={isModal}
+              activeClinic={activeClinic}
+              currentUser={currentUser || authService.getCurrentUser()}
             />
           )}
 
@@ -7420,6 +7422,8 @@ export default function ModalSolicitudExamen({
               isSubmitting={isSubmitting}
               onClose={onClose}
               isModal={isModal}
+              activeClinic={activeClinic}
+              currentUser={currentUser || authService.getCurrentUser()}
             />
           )}
         </div>

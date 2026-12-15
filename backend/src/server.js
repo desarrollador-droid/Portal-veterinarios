@@ -9,8 +9,10 @@ import voiceRoutes from './routes/voiceRoutes.js';
 import authRoutes from './routes/authRoutes.js';
 import fileRoutes from './routes/fileRoutes.js';
 import intakeRoutes from './routes/intakeRoutes.js';
+import resultsRoutes from './routes/resultsRoutes.js';
 import { clinicService } from './services/clinicService.js';
 import { patientService } from './services/patientService.js';
+import { resultNotifyService } from './services/resultNotifyService.js';
 
 dotenv.config();
 
@@ -69,6 +71,9 @@ app.use('/api/auth', authRoutes);
 // Archivos clínicos (hemogramas, historias clínicas, documentos) almacenados en Cloudinary de forma privada
 app.use('/api/files', fileRoutes);
 
+// Resultados qPCR emitidos (Kea RESULTADO_AGENTE) para el portal del veterinario
+app.use('/api/results', resultsRoutes);
+
 // Pre-registro público de tutores desde el QR de cada veterinaria (sin sesión)
 app.use('/api/public/intake', intakeRoutes);
 
@@ -89,4 +94,7 @@ app.listen(PORT, () => {
   }).catch((err) => {
     console.warn('[Kea DB] Aviso en sincronización inicial de pacientes:', err.message);
   });
+
+  // Aviso por correo cuando se emite un resultado
+  resultNotifyService.start();
 });

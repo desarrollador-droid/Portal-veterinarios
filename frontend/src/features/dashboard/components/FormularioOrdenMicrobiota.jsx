@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { IMAGES } from '../../../config/cloudinaryImages.js';
+import { firstVetName } from '../utils/vetNames.js';
+import { clinicContact } from '../utils/clinicContact.js';
 
 export default function FormularioOrdenMicrobiota({
   activePatient,
@@ -9,7 +11,12 @@ export default function FormularioOrdenMicrobiota({
   isSubmitting,
   onClose,
   isModal = false,
+  activeClinic = null,
+  currentUser = null,
 }) {
+  // Datos de la veterinaria con sesión iniciada para prellenar (vacíos si no existen)
+  const contact = useMemo(() => clinicContact(activeClinic, currentUser), [activeClinic, currentUser]);
+
   // Subtipo de solicitud: 'kit' | 'recoleccion' (Default 'kit' según solicitud del usuario)
   const [subtype, setSubtype] = useState('kit');
 
@@ -26,17 +33,13 @@ export default function FormularioOrdenMicrobiota({
   const [kitUserRole, setKitUserRole] = useState('Médico veterinario');
 
   // Información general de la veterinaria (información oficial de la clínica)
-  const [kitNameOrBusiness, setKitNameOrBusiness] = useState(
-    activePatient?.owner?.name && kitUserRole === 'Propietario de mascota'
-      ? activePatient.owner.name
-      : 'Clínica Veterinaria On Site Diagnostic'
-  );
-  const [kitDocId, setKitDocId] = useState('901458789'); // NIT o documento (Sin dígito de verificación)
-  const [kitCity, setKitCity] = useState('Bogotá');
-  const [kitShippingAddress, setKitShippingAddress] = useState('Cra 80 # 45-12, Bogotá');
-  const [kitPhone, setKitPhone] = useState('310 456 7890');
-  const [kitReportEmail, setKitReportEmail] = useState('resultados.microbiota@osdiagnostic.com');
-  const [kitBillingEmail, setKitBillingEmail] = useState('facturacion@osdiagnostic.com');
+  const [kitNameOrBusiness, setKitNameOrBusiness] = useState(contact.nombre);
+  const [kitDocId, setKitDocId] = useState(contact.nit); // NIT o documento (Sin dígito de verificación)
+  const [kitCity, setKitCity] = useState(contact.ciudad);
+  const [kitShippingAddress, setKitShippingAddress] = useState(contact.direccion);
+  const [kitPhone, setKitPhone] = useState(contact.telefono);
+  const [kitReportEmail, setKitReportEmail] = useState(contact.correoResultados);
+  const [kitBillingEmail, setKitBillingEmail] = useState(contact.correoFacturacion);
 
   // Información de la mascota (sin datos precargados, con buscador dinámico interactivo)
   const [kitPetName, setKitPetName] = useState(activePatient?.name || '');
@@ -60,15 +63,36 @@ export default function FormularioOrdenMicrobiota({
   // 2. ESTADOS PARA RECOLECCIÓN Y LOGÍSTICA
   // ============================================================================
   const [userRole, setUserRole] = useState('Médico veterinario'); // 'Médico veterinario' | 'Propietario de mascota'
-  const [clinicName, setClinicName] = useState('VetLab / On Site Diagnostic Sede Principal');
-  const [clinicNit, setClinicNit] = useState('901.458.789-2');
-  const [attendingVet, setAttendingVet] = useState(activePatient?.attendingVet || 'Dr. Alejandro Morales');
+  const [clinicName, setClinicName] = useState(contact.nombre);
+  const [clinicNit, setClinicNit] = useState(contact.nit);
+  const [attendingVet, setAttendingVet] = useState(firstVetName(contact.vetNombre, activePatient?.attendingVet));
   const [ownerName, setOwnerName] = useState(activePatient?.owner?.name || '');
-  const [city, setCity] = useState(activePatient?.owner?.city || 'Bogotá');
+  const [city, setCity] = useState(activePatient?.owner?.city || contact.ciudad);
   const [collectionAddress, setCollectionAddress] = useState(activePatient?.owner?.address || '');
   const [contactPhone, setContactPhone] = useState(activePatient?.owner?.phone || '');
-  const [reportEmail, setReportEmail] = useState(activePatient?.owner?.email || '');
-  const [billingEmail, setBillingEmail] = useState('facturacion@osdiagnostic.com');
+  const [reportEmail, setReportEmail] = useState(activePatient?.owner?.email || contact.correoResultados);
+  const [billingEmail, setBillingEmail] = useState(contact.correoFacturacion);
+
+  // Los datos de la veterinaria pueden llegar después de abrir el formulario: se completan solo los campos vacíos
+  useEffect(() => {
+    const fillIfEmpty = (setter, value) => { if (value) setter((prev) => prev || value); };
+    if (kitUserRole === 'Médico veterinario') {
+      fillIfEmpty(setKitNameOrBusiness, contact.nombre);
+      fillIfEmpty(setKitDocId, contact.nit);
+      fillIfEmpty(setKitCity, contact.ciudad);
+      fillIfEmpty(setKitShippingAddress, contact.direccion);
+      fillIfEmpty(setKitPhone, contact.telefono);
+      fillIfEmpty(setKitReportEmail, contact.correoResultados);
+      fillIfEmpty(setKitBillingEmail, contact.correoFacturacion);
+    }
+    fillIfEmpty(setClinicName, contact.nombre);
+    fillIfEmpty(setClinicNit, contact.nit);
+    fillIfEmpty(setAttendingVet, contact.vetNombre);
+    fillIfEmpty(setCity, contact.ciudad);
+    fillIfEmpty(setReportEmail, contact.correoResultados);
+    fillIfEmpty(setBillingEmail, contact.correoFacturacion);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [contact]);
   const [sampleDate, setSampleDate] = useState(() => new Date().toISOString().split('T')[0]);
   const [collectionDate, setCollectionDate] = useState('');
   const [collectionNotes, setCollectionNotes] = useState('');
@@ -544,7 +568,7 @@ export default function FormularioOrdenMicrobiota({
         sampleType: 'Muestra fecal en buffer estabilizador (4°C)',
         totalPrice: '$285.000 COP',
         urgency: 'Programada',
-        requestedBy: attendingVet || 'Dr. Alejandro Morales',
+        requestedBy: firstVetName(attendingVet),
         targets: 'Secuenciación metagenómica masiva 16S rRNA V3-V4 (Disbiosis y Taxonomía)',
 
         // Datos logísticos
@@ -829,13 +853,13 @@ export default function FormularioOrdenMicrobiota({
                 type="button"
                 onClick={() => {
                   setKitUserRole('Médico veterinario');
-                  setKitNameOrBusiness('Clínica Veterinaria On Site Diagnostic');
-                  setKitDocId('901458789');
-                  setKitCity('Bogotá');
-                  setKitShippingAddress('Cra 80 # 45-12, Bogotá');
-                  setKitPhone('310 456 7890');
-                  setKitReportEmail('resultados.microbiota@osdiagnostic.com');
-                  setKitBillingEmail('facturacion@osdiagnostic.com');
+                  setKitNameOrBusiness(contact.nombre);
+                  setKitDocId(contact.nit);
+                  setKitCity(contact.ciudad);
+                  setKitShippingAddress(contact.direccion);
+                  setKitPhone(contact.telefono);
+                  setKitReportEmail(contact.correoResultados);
+                  setKitBillingEmail(contact.correoFacturacion);
                   setHasPaymentAgreement('Sí');
                 }}
                 className={`p-4 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between ${

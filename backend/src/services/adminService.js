@@ -34,6 +34,10 @@ const clinicDisplayName = (c) => (c?.type === 'independiente'
 
 const clinicNit = (c) => cleanNumber(c?.nit || c?.cedula);
 
+const normalizeText = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').trim().toLowerCase();
+/** Estado de SOLICITUD_MUESTRA en el que el laboratorio ya emitió el resultado */
+const isResultadoEmitido = (estado) => ['resultado emitido', 'resultado enviado'].includes(normalizeText(estado));
+
 /**
  * Índice NIT -> clínica para resolver relaciones de pacientes, solicitudes y veterinarios
  */
@@ -426,61 +430,7 @@ export const adminService = {
    * Filtros: search (muestra, solicitud, veterinaria, paciente, agente), resultado (positivo|negativo|pendiente), clinicId.
    */
   async getResultados({ search, resultado, clinicId, force } = {}) {
-    const rows = await resultadosService.fetchAll(force === 'true' || force === true);
-    const index = buildClinicIndex();
-    const patientByCode = buildPatientIndex();
-
-    let solicitudByCode = new Map();
-    try {
-      const { records } = await fetchSolicitudes();
-      solicitudByCode = new Map(records.map((r) => [String(r.CODIGO || '').trim(), r]));
-    } catch (_) { /* sin solicitudes: el informe se muestra sin paciente */ }
-
-    const informesMap = new Map();
-    for (const r of rows) {
-      const key = r.muestra || `sin-muestra-${r.solicitud || r.id}`;
-      let inf = informesMap.get(key);
-      if (!inf) {
-        const clinic = r.veterinariaNit ? index.byNit.get(r.veterinariaNit) : null;
-        const sol = r.solicitud ? solicitudByCode.get(r.solicitud) : null;
-        const patientCode = String(sol?.PACIENTE || '').trim();
-        const patient = patientCode
-          ? (patientByCode.get(patientCode) || patientByCode.get(patientCode.replace(/^PAC-/i, '')))
-          : null;
-        inf = {
-          muestra: r.muestra,
-          solicitud: r.solicitud,
-          examen: r.examen,
-          versionInforme: r.versionInforme,
-          veterinario: r.veterinario,
-          veterinariaNit: r.veterinariaNit,
-          clinicId: clinic?.id || null,
-          clinicNombre: clinic ? clinicDisplayName(clinic) : (r.veterinariaNit ? `NIT ${r.veterinariaNit}` : 'Sin veterinaria'),
-          pacienteCodigo: patientCode,
-          pacienteNombre: patient ? (patient.fullName || patient.name) : '',
-          pacienteEspecie: patient?.species || '',
-          fechaSolicitud: sol?.FECHA_CREACION || null,
-          agentes: [],
-        };
-        informesMap.set(key, inf);
-      }
-      // Completar datos que vengan solo en algunas filas de la misma muestra
-      inf.solicitud = inf.solicitud || r.solicitud;
-      inf.examen = inf.examen || r.examen;
-      inf.versionInforme = inf.versionInforme || r.versionInforme;
-      inf.agentes.push({
-        id: r.id, agente: r.agente, resultado: r.resultado, valor: r.valor,
-        ct: r.ct, copiasUl: r.copiasUl, observaciones: r.observaciones,
-      });
-    }
-
-    let informes = [...informesMap.values()].map((inf) => {
-      const positivos = inf.agentes.filter((a) => a.resultado === 'positivo').length;
-      const negativos = inf.agentes.filter((a) => a.resultado === 'negativo').length;
-      const pendientes = inf.agentes.filter((a) => a.resultado === 'pendiente').length;
-      const conclusion = positivos > 0 ? 'positivo' : pendientes > 0 ? 'pendiente' : 'negativo';
-      return { ...inf, positivos, negativos, pendientes, conclusion };
-    });
+    let informes = await this.buildInformes(force === 'true' || force === true);
 
     if (clinicId && clinicId !== 'all') informes = informes.filter((i) => i.clinicId === clinicId);
     if (resultado && resultado !== 'all') informes = informes.filter((i) => i.conclusion === resultado);
@@ -491,13 +441,134 @@ export const adminService = {
           .some((f) => String(f || '').toLowerCase().includes(q))
       );
     }
-    informes.sort((a, b) =>
-      new Date(b.fechaSolicitud || 0) - new Date(a.fechaSolicitud || 0) || String(b.muestra).localeCompare(String(a.muestra))
-    );
 
     // El resumen respeta los filtros aplicados
     const filteredRows = informes.flatMap((i) => i.agentes.map((a) => ({ ...a, muestra: i.muestra })));
     return { resumen: resultadosService.summarize(filteredRows), informes };
+  },
+
+  /**
+   * Informes emitidos de una veterinaria, para el portal del médico veterinario.
+   * Solo se incluyen los que el laboratorio ya emitió: nunca preliminares ni muestras retenidas.
+   */
+  async getResultadosVeterinaria({ nit, force } = {}) {
+    const cleanNit = cleanNumber(nit);
+    if (!cleanNit) {
+      const err = new Error('Falta el NIT de la veterinaria para consultar sus resultados.');
+      err.status = 400;
+      throw err;
+    }
+    const informes = (await this.buildInformes(force === 'true' || force === true))
+      .filter((i) => i.emitido && (i.veterinariaNit === cleanNit || i.solicitudNit === cleanNit))
+      // Los correos solo los usa el servidor para los avisos
+      .map(({ clinicId, correoReporte, correoSede, correoClinica, veterinarioCorreo, ...rest }) => rest);
+    const rows = informes.flatMap((i) => i.agentes.map((a) => ({ ...a, muestra: i.muestra })));
+    return { resumen: resultadosService.summarize(rows), informes };
+  },
+
+  /**
+   * Resultados de RESULTADO_AGENTE agrupados por muestra (un informe por muestra con sus agentes),
+   * enlazados con la solicitud (estado, paciente, correo de reporte) y la veterinaria.
+   */
+  async buildInformes(force = false) {
+    const rows = await resultadosService.fetchAll(force);
+    const index = buildClinicIndex();
+    const patientByCode = buildPatientIndex();
+
+    let solicitudByCode = new Map();
+    try {
+      const { records } = await fetchSolicitudes(force);
+      solicitudByCode = new Map(records.map((r) => [String(r.CODIGO || '').trim(), r]));
+    } catch (_) { /* sin solicitudes: el informe se muestra sin paciente */ }
+
+    const informesMap = new Map();
+    for (const r of rows) {
+      const key = r.muestra || `sin-muestra-${r.solicitud || r.id}`;
+      let inf = informesMap.get(key);
+      if (!inf) {
+        inf = {
+          muestra: r.muestra,
+          solicitud: '',
+          examen: '',
+          versionInforme: '',
+          veterinario: '',
+          veterinariaNit: r.veterinariaNit,
+          agentes: [],
+        };
+        informesMap.set(key, inf);
+      }
+      // Completar datos que vengan solo en algunas filas de la misma muestra
+      inf.solicitud = inf.solicitud || r.solicitud;
+      inf.examen = inf.examen || r.examen;
+      inf.versionInforme = inf.versionInforme || r.versionInforme;
+      inf.veterinario = inf.veterinario || r.veterinario;
+      inf.veterinariaNit = inf.veterinariaNit || r.veterinariaNit;
+      inf.agentes.push({
+        id: r.id, agente: r.agente, resultado: r.resultado, valor: r.valor,
+        ct: r.ct, copiasUl: r.copiasUl, observaciones: r.observaciones,
+      });
+    }
+
+    const informes = [...informesMap.values()].map((inf) => {
+      const sol = inf.solicitud ? solicitudByCode.get(String(inf.solicitud).trim()) : null;
+      const solicitudNit = cleanNumber(sol?.VETERINARIA);
+      const clinic = (inf.veterinariaNit && index.byNit.get(inf.veterinariaNit)) || (solicitudNit && index.byNit.get(solicitudNit)) || null;
+      const patientCode = String(sol?.PACIENTE || '').trim();
+      const patient = patientCode
+        ? (patientByCode.get(patientCode) || patientByCode.get(patientCode.replace(/^PAC-/i, '')))
+        : null;
+      // En Kea VETERINARIO guarda la tarjeta profesional: se resuelve el nombre con el equipo de la clínica
+      const vetCode = String(inf.veterinario || sol?.VETERINARIO || '').trim();
+      const vet = vetCode && Array.isArray(clinic?.veterinariosAsociados)
+        ? clinic.veterinariosAsociados.find((v) => String(v.tarjetaProfesional || '').trim().toLowerCase() === vetCode.toLowerCase())
+        : null;
+
+      const positivos = inf.agentes.filter((a) => a.resultado === 'positivo').length;
+      const negativos = inf.agentes.filter((a) => a.resultado === 'negativo').length;
+      const pendientes = inf.agentes.filter((a) => a.resultado === 'pendiente').length;
+      const conclusion = positivos > 0 ? 'positivo' : pendientes > 0 ? 'pendiente' : 'negativo';
+      const estadoSolicitud = String(sol?.ESTADO || '').trim();
+      // Emitido: la solicitud está en "Resultado emitido". Sin solicitud enlazada, solo si no quedan
+      // agentes pendientes y el informe no es preliminar.
+      const emitido = sol
+        ? isResultadoEmitido(estadoSolicitud)
+        : pendientes === 0 && !/preliminar/i.test(inf.versionInforme || '');
+
+      return {
+        ...inf,
+        veterinarioCodigo: vetCode,
+        veterinario: vet?.nombre || vetCode,
+        veterinarioCorreo: vet?.email || vet?.correo || '',
+        solicitudNit,
+        clinicId: clinic?.id || null,
+        clinicNombre: clinic ? clinicDisplayName(clinic) : (inf.veterinariaNit ? `NIT ${inf.veterinariaNit}` : 'Sin veterinaria'),
+        pacienteCodigo: patientCode,
+        pacienteId: patient?.id || '',
+        pacienteNombre: patient ? (patient.fullName || patient.name) : '',
+        pacienteEspecie: patient?.species || '',
+        fechaSolicitud: sol?.FECHA_CREACION || null,
+        correoReporte: String(sol?.CORREO_REPORTE || '').trim(),
+        correoSede: (() => {
+          const sedeRef = normalizeText(sol?.SEDE);
+          const sede = sedeRef && Array.isArray(clinic?.sedes)
+            ? clinic.sedes.find((s) => normalizeText(s.id) === sedeRef || normalizeText(s.nombre) === sedeRef)
+            : null;
+          return String(sede?.correoResultadosSede || '').trim();
+        })(),
+        correoClinica: String(clinic?.correos?.resultados || '').trim(),
+        estadoSolicitud,
+        emitido,
+        positivos,
+        negativos,
+        pendientes,
+        conclusion,
+      };
+    });
+
+    informes.sort((a, b) =>
+      new Date(b.fechaSolicitud || 0) - new Date(a.fechaSolicitud || 0) || String(b.muestra).localeCompare(String(a.muestra))
+    );
+    return informes;
   },
 
   async getClinics({ search, type, status } = {}) {

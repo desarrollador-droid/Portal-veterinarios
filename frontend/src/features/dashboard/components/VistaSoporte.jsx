@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+import { authService } from '../../auth/services/authService.js';
+import { sessionVetName } from '../utils/vetNames.js';
 
 // Preguntas frecuentes estructuradas según Figma
 const FAQ_CATEGORIES = [
@@ -82,7 +84,7 @@ export default function VistaSoporte() {
       name: 'Dra. Camila Ospina',
       role: 'Soporte Molecular VetLab',
       time: 'Justo ahora',
-      text: '¡Hola Dr. Morales! Bienvenido al soporte técnico de VetLab (On Site Diagnostic). ¿En qué podemos asesorarte hoy sobre tus órdenes qPCR o recolección de muestras?',
+      text: '¡Hola! Bienvenido al soporte técnico de VetLab (On Site Diagnostic). ¿En qué podemos asesorarte hoy sobre tus órdenes qPCR o recolección de muestras?',
     },
   ]);
   const [chatInput, setChatInput] = useState('');
@@ -102,7 +104,7 @@ export default function VistaSoporte() {
     const userText = chatInput.trim();
     const newMsg = {
       sender: 'user',
-      name: 'Dr. Alejandro Morales',
+      name: sessionVetName(authService.getCurrentUser()) || 'Tú',
       time: 'Justo ahora',
       text: userText,
     };

@@ -2,6 +2,7 @@ import { patientsStore, PATIENT_STATUSES, calculateAgeFromBirthDate, savePatient
 import { keaService } from './keaService.js';
 import { clinicService } from './clinicService.js';
 import { qpcrService } from './qpcrService.js';
+import { realVetName } from '../utils/vetNames.js';
 
 export const PAUSE_DATABASE_CONNECTION = false;
 
@@ -220,7 +221,7 @@ function cleanNumber(val) {
 function isPatientAssociatedWithClinic(patient, targetNit, targetClinicId) {
   if (!targetNit && !targetClinicId) return true;
 
-  // Soporte para clínica Animal Health IPS (clínica principal por defecto con Dr. Alejandro Morales)
+  // Soporte para clínica Animal Health IPS (clínica principal por defecto)
   // que utiliza el conjunto de pacientes de demostración y pruebas (NIT 900000001 o ID cli-001)
   const isDefaultClinic = targetNit === '900845129' || targetClinicId === 'clinica-animal-health';
   const isDemoPatient = cleanNumber(patient.clinicNit) === '900000001' || cleanNumber(patient.nit) === '900000001' || patient.clinicId === 'cli-001';
@@ -460,7 +461,8 @@ export const patientService = {
     }
 
     // Campos inmutables protegidos: name, lastName, sex, birthDate
-    const { name, lastName, sex, birthDate, age, id: ignoredId, ...allowedUpdates } = updateData;
+    const { name, lastName, sex, birthDate, age, id: ignoredId, editedBy, ...allowedUpdates } = updateData;
+    const editorName = realVetName(editedBy) || 'Sin registrar';
 
     const now = new Date();
     const dateStr = now.toLocaleDateString('es-CO', { day: '2-digit', month: '2-digit', year: 'numeric' }) +
@@ -623,8 +625,8 @@ export const patientService = {
       id: `AUD-${Date.now()}`,
       fecha: dateStr,
       timestamp: now.toISOString(),
-      veterinario: 'Dr. Alejandro Morales',
-      rol: 'Director Médico / Admin',
+      veterinario: editorName,
+      rol: 'Médico veterinario',
       accion: auditChanges.length > 0 ? `Modificación de ${auditChanges.length} campo(s)` : 'Edición y verificación de ficha',
       cambios: auditChanges.length > 0 ? auditChanges : [{ campo: 'Expediente', categoria: 'General', anterior: 'Revisión médica', nuevo: 'Guardado actualizado' }],
     };
@@ -636,8 +638,8 @@ export const patientService = {
             id: 'AUD-0',
             fecha: currentPatient.lastVisit || '10/01/2026',
             timestamp: new Date(Date.now() - 86400000 * 30).toISOString(),
-            veterinario: 'Dr. Alejandro Morales',
-            rol: 'Director Médico',
+            veterinario: realVetName(currentPatient.attendingVet) || 'Sin registrar',
+            rol: 'Médico veterinario',
             accion: 'Registro y admisión inicial de paciente',
             cambios: [
               { campo: 'Expediente Inicial', categoria: 'General', anterior: 'No existía', nuevo: 'Ficha médica creada' },
@@ -712,7 +714,7 @@ export const patientService = {
     const newConsultation = {
       date: formattedDate,
       time: formattedTime,
-      vet: data.vet || data.doctorName || patient.attendingVet || 'Dr. Alejandro Morales',
+      vet: realVetName(data.vet) || realVetName(data.doctorName) || realVetName(patient.attendingVet),
       weight: data.weight || patient.weight || '',
       clinicalStatus: data.clinicalStatus || 'Bueno',
       vitalSigns: {
@@ -782,9 +784,7 @@ export const patientService = {
     const formattedDate = `${now.toLocaleDateString('es-ES')} - ${now.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}`;
 
     // Resolver responsable médico respetando sesión autenticada y descartando 'Dr. Asignado'
-    const resolvedDoctor = (examData.requestedBy && examData.requestedBy !== 'Dr. Asignado')
-      ? examData.requestedBy
-      : (patient.attendingVet && patient.attendingVet !== 'Dr. Asignado' ? patient.attendingVet : 'Dr. Alejandro Morales');
+    const resolvedDoctor = realVetName(examData.requestedBy) || realVetName(patient.attendingVet);
 
     if ((!patient.attendingVet || patient.attendingVet === 'Dr. Asignado') && resolvedDoctor && resolvedDoctor !== 'Dr. Asignado') {
       patient.attendingVet = resolvedDoctor;
@@ -1313,7 +1313,7 @@ export const patientService = {
       allergies: data.hasAllergies ? (data.allergies || 'Alergia reportada') : '',
       medicalBackground: data.medicalBackground || 'Sin antecedentes médicos previos reportados.',
       lastVisit: new Date().toLocaleDateString('es-ES'),
-      attendingVet: data.attendingVet || (keaPatient?.attendingVet && keaPatient.attendingVet !== 'Dr. Asignado' ? keaPatient.attendingVet : 'Dr. Alejandro Morales'),
+      attendingVet: realVetName(data.attendingVet) || realVetName(keaPatient?.attendingVet),
       notes: data.notes || '',
       healthMetrics: {
         weightHistory: data.weight ? [{ date: new Date().toLocaleDateString('es-ES'), weight: data.weight }] : [],
@@ -1331,7 +1331,7 @@ export const patientService = {
         {
           id: `CON-${Date.now().toString().slice(-4)}`,
           date: new Date().toLocaleDateString('es-ES'),
-          vet: data.attendingVet || (keaPatient?.attendingVet && keaPatient.attendingVet !== 'Dr. Asignado' ? keaPatient.attendingVet : 'Dr. Alejandro Morales'),
+          vet: realVetName(data.attendingVet) || realVetName(keaPatient?.attendingVet),
           reason: data.consultationType ? `Ingreso por ${data.consultationType}` : 'Apertura de expediente',
           diagnosis: data.physicalFindings || 'Evaluación inicial.',
           treatment: 'Apertura de ficha clínica y anamnesis.',

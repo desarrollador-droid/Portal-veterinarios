@@ -20,6 +20,15 @@ import VistaPermisosEquipo from '../components/VistaPermisosEquipo.jsx';
 import VistaGestionClinicaUnificada from '../components/VistaGestionClinicaUnificada.jsx';
 import SelectorTema from '../components/SelectorTema.jsx';
 import { showAestheticAlert, showAestheticConfirm } from '../components/ModalEstetico.jsx';
+import { firstVetName, sessionVetName } from '../utils/vetNames.js';
+import { useResultadosLaboratorio } from '../hooks/useResultadosLaboratorio.js';
+
+// El enlace del correo "Resultado disponible" abre el portal en ?modulo=resultados
+const initialModuleFromUrl = () => {
+  if (typeof window === 'undefined') return 'pacientes';
+  const mod = new URLSearchParams(window.location.search).get('modulo');
+  return mod === 'resultados' ? 'resultados' : 'pacientes';
+};
 
 export default function PortalVeterinarios({ currentUser = null, onLogout = null }) {
   const [stats, setStats] = useState(null);
@@ -34,8 +43,19 @@ export default function PortalVeterinarios({ currentUser = null, onLogout = null
   });
 
   // Módulo activo en el panel administrativo: 'pacientes' | 'nuevo-examen' | 'seguimiento' | 'resultados' | 'catalogo' | 'evolucion-temporal' | 'perfil-veterinaria' | 'soporte'
-  const [activeModule, setActiveModule] = useState('pacientes');
+  const [activeModule, setActiveModule] = useState(initialModuleFromUrl);
   const [activeClinic, setActiveClinic] = useState(null);
+
+  // Quitar ?modulo= de la barra de direcciones una vez usado
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (url.searchParams.has('modulo')) {
+      url.searchParams.delete('modulo');
+      window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+    }
+  }, []);
+
+  const labResults = useResultadosLaboratorio(currentUser?.nit || activeClinic?.nit || activeClinic?.cedula || '');
   const [examModulePatient, setExamModulePatient] = useState(null);
   const [examModuleType, setExamModuleType] = useState('nuevo');
   const [examModuleCategory, setExamModuleCategory] = useState(null);
@@ -235,13 +255,7 @@ export default function PortalVeterinarios({ currentUser = null, onLogout = null
     try {
       const activeNit = getActiveClinicNit();
       const activeId = getActiveClinicId();
-      const resolvedAttendingVet = patientData.attendingVet ||
-        (currentUser?.isVeterinarioAsociado ? currentUser.vetNombre : '') ||
-        activeClinic?.directorMedico?.nombre ||
-        activeClinic?.nombreMedico ||
-        currentUser?.director ||
-        currentUser?.nombre ||
-        'Dr. Alejandro Morales';
+      const resolvedAttendingVet = firstVetName(patientData.attendingVet, sessionVetName(currentUser, activeClinic));
 
       const payload = {
         ...patientData,
@@ -273,7 +287,7 @@ export default function PortalVeterinarios({ currentUser = null, onLogout = null
   // Actualizar paciente (con bloqueo de fallecido)
   const handleUpdatePatient = async (id, updatedData) => {
     try {
-      const updated = await patientApi.updatePatient(id, updatedData);
+      const updated = await patientApi.updatePatient(id, { ...updatedData, editedBy: sessionVetName(currentUser, activeClinic) });
       showToast(`Ficha de ${updated.name} actualizada correctamente.`);
       setSelectedPatient(updated);
       await Promise.all([loadPatients(), loadStats(filters.sedeId)]);
@@ -295,14 +309,7 @@ export default function PortalVeterinarios({ currentUser = null, onLogout = null
     try {
       const activeNit = getActiveClinicNit();
       const activeId = getActiveClinicId();
-      const resolvedDoctor = (examData.requestedBy && examData.requestedBy !== 'Dr. Asignado')
-        ? examData.requestedBy
-        : (currentUser?.isVeterinarioAsociado ? currentUser.vetNombre : '') ||
-          activeClinic?.directorMedico?.nombre ||
-          activeClinic?.nombreMedico ||
-          currentUser?.director ||
-          currentUser?.nombre ||
-          'Dr. Alejandro Morales';
+      const resolvedDoctor = firstVetName(examData.requestedBy, sessionVetName(currentUser, activeClinic));
 
       const vetList = Array.isArray(activeClinic?.veterinariosAsociados) ? activeClinic.veterinariosAsociados.filter((v) => vetBelongsToClinic(v, activeClinic)) : [];
       const matchedVet = vetList.find(
@@ -400,6 +407,7 @@ export default function PortalVeterinarios({ currentUser = null, onLogout = null
         isCollapsed={isSidebarCollapsed}
         onToggleCollapse={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
         onLogout={onLogout}
+        newResultsCount={labResults.newCount}
       />
 
       {/* 2. CONTENEDOR PRINCIPAL DERECHO */}
@@ -511,6 +519,7 @@ export default function PortalVeterinarios({ currentUser = null, onLogout = null
               currentUser={currentUser}
               onSelectPatient={(p) => setSelectedPatient(p)}
               onNavigateToNewExam={(p, type) => handleOpenExamModule(p || null, type || 'nuevo')}
+              labResults={labResults}
             />
           )}
 
