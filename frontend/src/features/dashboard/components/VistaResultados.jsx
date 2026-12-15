@@ -1,9 +1,76 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { downloadClinicalHistoryDocument } from '../utils/clinicalHistoryDocument.js';
 import { authService } from '../../auth/services/authService.js';
 import { displayVetName } from '../utils/vetNames.js';
 import { can } from '../utils/permissions.js';
-import InformesLaboratorio from './InformesLaboratorio.jsx';
+
+// ----------------------------------------------------------------------------
+// Informes emitidos por el laboratorio (Kea RESULTADO_AGENTE): se muestran como
+// tarjetas de Biología Molecular junto con los demás resultados.
+// ----------------------------------------------------------------------------
+
+/** Kea guarda el examen como "107 · qPCR Hemotrópico Felino": se quita el código del perfil */
+const cleanExamName = (examen) => String(examen || '').replace(/^\s*\d+\s*[·\-–:]\s*/, '').trim() || 'Panel qPCR Molecular';
+
+const fmtDateTime = (value) => {
+  if (!value) return 'Sin fecha';
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return String(value);
+  return d.toLocaleString('es-CO', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+};
+
+const fmtNumber = (n, digits = 0) => Number(n).toLocaleString('es-CO', { maximumFractionDigits: digits });
+
+/** Paciente local del informe, o uno mínimo si el laboratorio no lo enlazó a una solicitud */
+const findLabPatient = (inf, patients) => {
+  const codes = [inf.pacienteId, inf.pacienteCodigo, String(inf.pacienteCodigo || '').replace(/^PAC-/i, '')]
+    .filter(Boolean)
+    .map((c) => String(c).toLowerCase());
+  const local = patients.find((p) => codes.includes(String(p.id || '').toLowerCase()));
+  if (local) return { patient: local, linked: true };
+  return {
+    linked: false,
+    patient: {
+      id: inf.pacienteCodigo || '',
+      name: inf.pacienteNombre || 'Paciente sin identificar',
+      lastName: '',
+      species: inf.pacienteEspecie || 'Sin especie',
+      breed: 'Sin raza registrada',
+      owner: null,
+    },
+  };
+};
+
+function labInformeToResult(inf, patients) {
+  const { patient, linked } = findLabPatient(inf, patients);
+  const version = String(inf.versionInforme || '').trim();
+  return {
+    id: inf.solicitud || inf.muestra,
+    rawId: inf.solicitud || inf.muestra,
+    source: 'laboratorio',
+    informe: inf,
+    patientLinked: linked,
+    testName: cleanExamName(inf.examen),
+    category: 'qpcr',
+    patient,
+    timestamp: new Date(inf.fechaSolicitud || 0).getTime() || 0,
+    requestedAt: fmtDateTime(inf.fechaSolicitud),
+    receivedAt: version && !/^v?1$/i.test(version) ? `Emitido · versión ${version}` : 'Emitido por el laboratorio',
+    sampleType: inf.muestra ? `Muestra ${inf.muestra}` : 'Muestra de laboratorio',
+    doctor: inf.veterinario || 'Sin asignar',
+    observations: '',
+    agents: (inf.agentes || []).map((a) => ({
+      name: a.agente,
+      isPositive: a.resultado === 'positivo',
+      isPending: a.resultado === 'pendiente',
+      ct: a.ct != null && a.resultado === 'positivo' ? `Ct ${fmtNumber(a.ct, 2)}` : '',
+      load: a.resultado === 'positivo'
+        ? (a.copiasUl != null ? `${fmtNumber(a.copiasUl)} copias/µL` : 'Detectado')
+        : a.resultado === 'pendiente' ? 'En proceso' : 'No detectado',
+    })),
+    searchText: [inf.muestra, inf.solicitud, ...(inf.agentes || []).map((a) => a.agente)].join(' ').toLowerCase(),
+  };
+}
 
 export default function VistaResultados({
   patients = [],
@@ -15,6 +82,28 @@ export default function VistaResultados({
   const [searchTerm, setSearchTerm] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('all'); // 'all' | 'qpcr' | 'clinicas' | 'microbiota'
   const [filterResult, setFilterResult] = useState('all'); // 'all' | 'positive' | 'negative'
+
+  // Informes del laboratorio: los que eran nuevos al abrir el módulo conservan la marca
+  // "Nuevo" durante la visita y se dan por vistos (así se apaga el aviso del menú).
+  const labInformes = useMemo(() => labResults?.informes || [], [labResults?.informes]);
+  const [newLabKeys, setNewLabKeys] = useState(() => new Set());
+  const markedSeenRef = useRef(new Set());
+  useEffect(() => {
+    if (!labResults?.isNew || !labInformes.length) return;
+    const fresh = labInformes.filter((inf) => labResults.isNew(inf));
+    if (!fresh.length) return;
+    setNewLabKeys((prev) => {
+      const next = new Set(prev);
+      fresh.forEach((inf) => next.add(`|${inf.muestra}`));
+      return next;
+    });
+    fresh.forEach((inf) => {
+      const key = `|${inf.muestra}`;
+      if (markedSeenRef.current.has(key)) return;
+      markedSeenRef.current.add(key);
+      labResults.markSeen?.(inf);
+    });
+  }, [labInformes, labResults]);
 
   // Resolver nombre del médico veterinario o director de la sesión actual
   const loggedInDoctorName = useMemo(() => {
@@ -131,6 +220,7 @@ export default function VistaResultados({
       );
       if (!isNaN(d.getTime())) return d.getTime();
     }
+    if (item?.timestamp) return item.timestamp;
     const raw = String(item?.receivedAt || item?.requestedAt || '').trim();
     const matchDmy = raw.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})(?:[^\d]*(\d{1,2}):(\d{2})(?:\s*(am|pm))?)?/i);
     if (matchDmy) {
@@ -150,6 +240,16 @@ export default function VistaResultados({
   const allResults = useMemo(() => {
     const list = [];
     const seenIds = new Set();
+
+    // 0. Informes emitidos por el laboratorio: son el dato oficial, así que ganan
+    //    frente a la copia local de la misma solicitud.
+    labInformes.forEach((inf) => {
+      const item = labInformeToResult(inf, patients);
+      item.key = `lab-${inf.solicitud}-${inf.muestra}`;
+      item.isNew = newLabKeys.has(`|${inf.muestra}`);
+      if (inf.solicitud) seenIds.add(inf.solicitud);
+      list.push(item);
+    });
 
     patients.forEach((patient) => {
       // Función para resolver el doctor responsable descartando 'Dr. Asignado'
@@ -349,9 +449,16 @@ export default function VistaResultados({
       }
     });
 
-    list.sort((a, b) => getResultTimestamp(b) - getResultTimestamp(a));
-    return list;
-  }, [patients, loggedInDoctorName]);
+    // Copias locales de solicitudes que el laboratorio ya emitió (enlazadas por código de solicitud)
+    const labIds = new Set(labInformes.map((inf) => inf.solicitud).filter(Boolean));
+    const deduped = list.filter((item) =>
+      item.source === 'laboratorio' ||
+      !(labIds.has(item.id) || labIds.has(item.rawId) || labIds.has(item.patient?.activeExamOrder?.solicitudCodigo) && item.rawId === item.patient?.activeExamOrder?.id)
+    );
+
+    deduped.sort((a, b) => Number(Boolean(b.isNew)) - Number(Boolean(a.isNew)) || getResultTimestamp(b) - getResultTimestamp(a));
+    return deduped;
+  }, [patients, loggedInDoctorName, labInformes, newLabKeys]);
 
   // Contadores por categoría para tabs
   const categoryCounts = useMemo(() => {
@@ -370,7 +477,7 @@ export default function VistaResultados({
       const tName = item.testName.toLowerCase();
       const q = searchTerm.trim().toLowerCase();
 
-      const matchesSearch = !q || pName.includes(q) || code.includes(q) || tName.includes(q);
+      const matchesSearch = !q || pName.includes(q) || code.includes(q) || tName.includes(q) || (item.searchText || '').includes(q);
       const matchesCategory = categoryFilter === 'all' || item.category === categoryFilter;
 
       const hasPositives = item.agents.some((a) => a.isPositive || a.isAltered);
@@ -436,9 +543,6 @@ export default function VistaResultados({
         </div>
       </div>
 
-      {/* Informes emitidos por el laboratorio (Kea) */}
-      <InformesLaboratorio labResults={labResults} patients={patients} onSelectPatient={onSelectPatient} />
-
       {/* Barra de Filtros Principales: Búsqueda, Categoría y Estado */}
       <div className="space-y-3">
         {/* Pestañas de Selección de Categoría */}
@@ -473,6 +577,11 @@ export default function VistaResultados({
             <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-black/10 dark:bg-white/20">
               {categoryCounts.qpcr}
             </span>
+            {newLabKeys.size > 0 && (
+              <span className="px-1.5 py-0.2 rounded-full text-[10px] font-black bg-rose-600 text-white">
+                {newLabKeys.size} nuevo{newLabKeys.size === 1 ? '' : 's'}
+              </span>
+            )}
           </button>
 
           <button
@@ -576,10 +685,13 @@ export default function VistaResultados({
             const isQpcr = item.category === 'qpcr';
             const isClinicas = item.category === 'clinicas';
             const isMicrobiota = item.category === 'microbiota';
+            const fromLab = item.source === 'laboratorio';
+            // Un informe del laboratorio sin paciente enlazado no tiene ficha que abrir
+            const hasFicha = !fromLab || item.patientLinked;
 
             return (
               <div
-                key={item.id}
+                key={item.key || item.id}
                 className="bg-white dark:bg-[#150f28] rounded-3xl border border-slate-200/90 dark:border-[#2f2257] p-5 sm:p-6 shadow-sm space-y-4 hover:border-slate-300 dark:hover:border-purple-800/60 transition-all"
               >
                 {/* Cabecera del Examen con Alta Trazabilidad del Paciente */}
@@ -616,6 +728,12 @@ export default function VistaResultados({
                           <span>Código: {item.id}</span>
                         </span>
 
+                        {item.isNew && (
+                          <span className="text-[11px] font-black uppercase tracking-wider bg-rose-600 text-white px-2.5 py-0.5 rounded-full shadow-2xs">
+                            Nuevo
+                          </span>
+                        )}
+
                         <span className="text-xs font-black bg-purple-100 dark:bg-purple-950/70 text-[#2B017C] dark:text-purple-200 px-3 py-0.5 rounded-full border border-purple-300/80 dark:border-purple-800 flex items-center gap-1.5 shadow-2xs">
                           <span>🐾</span>
                           <span>Paciente: <strong className="underline decoration-purple-400">{item.patient.name} {item.patient.lastName || ''}</strong></span>
@@ -646,6 +764,7 @@ export default function VistaResultados({
                   </div>
 
                   <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
+                    {hasFicha && (
                     <button
                       onClick={() => onSelectPatient(item.patient)}
                       className="px-3.5 py-1.5 rounded-xl border border-slate-200 dark:border-[#2f2257] hover:border-purple-300 hover:bg-purple-50/50 dark:hover:bg-[#1f163d] text-slate-700 dark:text-slate-200 hover:text-[#6F2BCC] dark:hover:text-[#01FADA] font-bold text-xs cursor-pointer transition-all flex items-center gap-1"
@@ -653,7 +772,8 @@ export default function VistaResultados({
                       <span>Ver Ficha</span>
                       <span>→</span>
                     </button>
-                    {can(currentUser, 'descargar_reportes') && (
+                    )}
+                    {hasFicha && can(currentUser, 'descargar_reportes') && (
                     <button
                       onClick={() => downloadClinicalHistoryDocument(item.patient)}
                       className="px-3.5 py-1.5 rounded-xl bg-[#6F2BCC] hover:bg-[#581ea3] text-white font-bold text-xs shadow-xs cursor-pointer transition-all flex items-center gap-1"
@@ -687,7 +807,7 @@ export default function VistaResultados({
                   </div>
                   <div>
                     <span className="text-[10px] uppercase font-bold text-slate-400 dark:text-slate-500 block tracking-wider">
-                      Resultado Recibido
+                      {fromLab ? 'Estado del Informe' : 'Resultado Recibido'}
                     </span>
                     <span className="font-semibold text-slate-800 dark:text-slate-200">
                       {item.receivedAt}
@@ -727,6 +847,8 @@ export default function VistaResultados({
                         className={`p-3 rounded-2xl border transition-all flex items-center justify-between ${
                           agent.isPositive || agent.isAltered
                             ? 'bg-rose-50/80 dark:bg-rose-950/40 border-rose-300 dark:border-rose-900 ring-1 ring-rose-200 dark:ring-rose-800'
+                            : agent.isPending
+                            ? 'bg-amber-50/60 dark:bg-amber-950/30 border-amber-200 dark:border-amber-900/60'
                             : 'bg-white dark:bg-[#1a1235] border-slate-200/80 dark:border-[#2f2257]'
                         }`}
                       >
@@ -755,10 +877,16 @@ export default function VistaResultados({
                           className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider ${
                             agent.isPositive || agent.isAltered
                               ? 'bg-rose-600 text-white shadow-2xs'
+                              : agent.isPending
+                              ? 'bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300'
                               : 'bg-slate-100 dark:bg-[#251b47] text-slate-600 dark:text-slate-300'
                           }`}
                         >
-                          {agent.isPositive || agent.isAltered ? '🔴 Positivo / Alterado' : 'Negativo / Normal'}
+                          {agent.isPositive || agent.isAltered
+                            ? (fromLab ? '🔴 Detectado' : '🔴 Positivo / Alterado')
+                            : agent.isPending
+                            ? '⏳ En proceso'
+                            : fromLab ? 'No detectado' : 'Negativo / Normal'}
                         </span>
                       </div>
                     ))}
@@ -802,6 +930,12 @@ export default function VistaResultados({
                   </div>
 
                   <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
+                    {!hasFicha && (
+                      <span className="text-[11px] text-slate-400 dark:text-slate-500 font-medium">
+                        Muestra sin paciente enlazado en el portal
+                      </span>
+                    )}
+                    {hasFicha && (
                     <button
                       type="button"
                       onClick={() => onSelectPatient?.(item.patient)}
@@ -809,8 +943,9 @@ export default function VistaResultados({
                     >
                       <span>📄</span> Ver Ficha de {item.patient.name}
                     </button>
+                    )}
 
-                    {positiveAgents.length > 0 && isQpcr && (
+                    {positiveAgents.length > 0 && isQpcr && hasFicha && (
                       <button
                         type="button"
                         onClick={() => onNavigateToNewExam?.(item.patient, 'control')}
