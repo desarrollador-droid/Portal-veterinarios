@@ -3,6 +3,48 @@ import { IMAGES } from '../../../config/cloudinaryImages.js';
 import { firstVetName } from '../utils/vetNames.js';
 import { clinicContact } from '../utils/clinicContact.js';
 
+/**
+ * Edad de la mascota en meses cumplidos: primero por fecha de nacimiento; si no la
+ * tiene, a partir de la edad escrita ("4 años, 8 meses", "11 meses", "3").
+ * Devuelve '' cuando no hay forma de saberla.
+ */
+/** "2021-03-15" se lee como fecha local (new Date() la tomaría en UTC y en Colombia saldría un día antes) */
+function parseBirthDate(raw) {
+  if (!raw) return null;
+  const m = String(raw).match(/^(\d{4})-(\d{2})-(\d{2})(?:$|T00:00:00(?:\.000)?Z?$)/);
+  const d = m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : new Date(raw);
+  return Number.isNaN(d.getTime()) ? null : d;
+}
+
+function patientAgeInMonths(patient) {
+  if (!patient) return '';
+  const birthRaw = patient.birthDate || patient.fechaNacimiento;
+  if (birthRaw) {
+    const birth = parseBirthDate(birthRaw);
+    const now = new Date();
+    if (birth && birth <= now) {
+      let months = (now.getFullYear() - birth.getFullYear()) * 12 + (now.getMonth() - birth.getMonth());
+      if (now.getDate() < birth.getDate()) months -= 1;
+      return Math.max(1, months);
+    }
+  }
+  const explicit = Number(patient.ageMonths);
+  if (patient.ageMonths !== '' && patient.ageMonths != null && Number.isFinite(explicit) && explicit > 0) return Math.round(explicit);
+
+  const text = String(patient.age ?? patient.edad ?? '').toLowerCase();
+  if (!text.trim()) return '';
+  const years = text.match(/(\d+(?:[.,]\d+)?)\s*(?:años?|anos?|a\b)/);
+  const months = text.match(/(\d+)\s*(?:mes(?:es)?|m\b)/);
+  const weeks = text.match(/(\d+)\s*semanas?/);
+  if (years || months || weeks) {
+    const total = (years ? parseFloat(years[1].replace(',', '.')) * 12 : 0) + (months ? parseInt(months[1], 10) : 0) + (weeks ? Math.floor(parseInt(weeks[1], 10) / 4.345) : 0);
+    return Math.max(1, Math.round(total));
+  }
+  // Un número suelto en el campo de edad se interpreta como años
+  const bare = parseFloat(text.replace(',', '.'));
+  return Number.isFinite(bare) && bare > 0 ? Math.max(1, Math.round(bare * 12)) : '';
+}
+
 export default function FormularioOrdenMicrobiota({
   activePatient,
   patients = [],
@@ -103,9 +145,7 @@ export default function FormularioOrdenMicrobiota({
   const [petName, setPetName] = useState(activePatient?.name || '');
   const [petSpecies, setPetSpecies] = useState(activePatient?.species || '');
   const [petBreed, setPetBreed] = useState(activePatient?.breed || '');
-  const [petAgeMonths, setPetAgeMonths] = useState(
-    activePatient?.ageMonths || activePatient?.age || ''
-  );
+  const [petAgeMonths, setPetAgeMonths] = useState(() => patientAgeInMonths(activePatient));
   const [petSex, setPetSex] = useState(activePatient?.sex || '');
   const [petWeight, setPetWeight] = useState(
     activePatient?.weight ? parseFloat(activePatient.weight) || '' : ''
@@ -357,9 +397,8 @@ export default function FormularioOrdenMicrobiota({
       setPetSpecies(activePatient.species || '');
       setPetBreed(activePatient.breed || '');
       setPetSex(activePatient.sex || '');
-      if (activePatient.ageMonths || activePatient.age) {
-        setPetAgeMonths(activePatient.ageMonths || activePatient.age || '');
-      }
+      const ageMonths = patientAgeInMonths(activePatient);
+      if (ageMonths !== '') setPetAgeMonths(ageMonths);
       if (activePatient.weight) {
         const parsedW = parseFloat(activePatient.weight);
         setPetWeight(!isNaN(parsedW) ? parsedW : '');
@@ -1831,6 +1870,11 @@ export default function FormularioOrdenMicrobiota({
                         : 'border border-slate-200'
                     }`}
                   />
+                  {(activePatient?.birthDate || activePatient?.fechaNacimiento) && petAgeMonths !== '' && (
+                    <p className="text-[10px] text-slate-500">
+                      Calculada con la fecha de nacimiento ({parseBirthDate(activePatient.birthDate || activePatient.fechaNacimiento)?.toLocaleDateString('es-CO')}).
+                    </p>
+                  )}
                 </div>
 
                 <div className="space-y-1.5">

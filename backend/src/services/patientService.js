@@ -796,8 +796,17 @@ export const patientService = {
     // Resolver responsable médico respetando sesión autenticada y descartando 'Dr. Asignado'
     const resolvedDoctor = realVetName(examData.requestedBy) || realVetName(patient.attendingVet);
 
-    if ((!patient.attendingVet || patient.attendingVet === 'Dr. Asignado') && resolvedDoctor && resolvedDoctor !== 'Dr. Asignado') {
+    if ((!patient.attendingVet || ['Dr. Asignado', 'Por asignar'].includes(patient.attendingVet)) && resolvedDoctor && resolvedDoctor !== 'Dr. Asignado') {
       patient.attendingVet = resolvedDoctor;
+    }
+
+    // Solicitarle un examen ya es atenderlo: un pre-registro pendiente pasa a activo
+    // (en Kea ya estaba "activo", así que no hay nada que sincronizar).
+    if (String(patient.status || '').toLowerCase() === 'pendiente por atención') {
+      patient.status = 'activo';
+      if (patient.intake) {
+        patient.intake = { ...patient.intake, attendedAt: now.toISOString(), attendedBy: resolvedDoctor || null, attendedVia: 'solicitud_examen' };
+      }
     }
 
     // Determinar categoría exacta del examen

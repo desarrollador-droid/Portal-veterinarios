@@ -427,8 +427,13 @@ export const patientApi = {
         ? examData.requestedBy
         : firstVetName(patient.attendingVet);
 
-      if ((!patient.attendingVet || patient.attendingVet === 'Dr. Asignado') && resolvedDoctor && resolvedDoctor !== 'Dr. Asignado') {
+      if ((!patient.attendingVet || ['Dr. Asignado', 'Por asignar'].includes(patient.attendingVet)) && resolvedDoctor && resolvedDoctor !== 'Dr. Asignado') {
         patient.attendingVet = resolvedDoctor;
+      }
+
+      // Solicitarle un examen ya es atenderlo: un pre-registro pendiente pasa a activo
+      if (String(patient.status || '').toLowerCase() === 'pendiente por atención') {
+        patient.status = 'activo';
       }
 
       const reqCat = examData.requestCategory || (
