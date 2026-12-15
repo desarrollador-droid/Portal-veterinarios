@@ -22,3 +22,7 @@ backend/src/data/result_notifications.json
 .DS_Store
 Thumbs.db
 .vscode/
+
+# Cachés locales de clínicas y pacientes (contienen datos y contraseñas)
+backend/src/data/clinics_cache.json
+backend/src/data/patients_cache.json
