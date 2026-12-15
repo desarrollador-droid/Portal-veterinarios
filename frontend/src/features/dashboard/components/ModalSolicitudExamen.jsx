@@ -6327,23 +6327,6 @@ export default function ModalSolicitudExamen({
                         );
                       })()}
 
-                      {profile.clinicalRationale && (
-                        <div className="mb-2 text-[11px] text-emerald-800 bg-emerald-50/80 border border-emerald-200/80 rounded-xl px-3 py-1.5 flex items-center gap-1.5">
-                          <span>💡</span>
-                          <span>{profile.clinicalRationale}</span>
-                        </div>
-                      )}
-
-                      {/* Alerta de Factor de Riesgo Epidemiológico */}
-                      {profile.epidemiologicalAlert && (
-                        <div className="my-2 px-3 py-2 bg-purple-50/80 border border-purple-200/90 rounded-xl flex items-start gap-2 text-[11px] text-[#2B017C] leading-snug">
-                          <span className="text-xs text-[#6F2BCC] mt-0.5 shrink-0">🧭</span>
-                          <span>
-                            <strong className="text-slate-900">Correlación Epidemiológica:</strong> {profile.epidemiologicalAlert}
-                          </span>
-                        </div>
-                      )}
-
                       {/* Argumentación clínica explicada al propietario (Paso 4) */}
                       {(() => {
                         const clinicalArg = getClinicalArgumentation(profile);
