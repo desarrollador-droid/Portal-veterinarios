@@ -235,6 +235,34 @@ function buildOrderStepsFromStatus(existingSteps, currentStep, solRec, isCancell
   });
 }
 
+/**
+ * Un pre-registro "pendiente por atención" al que ya se le solicitó un examen (no cancelado)
+ * ya fue atendido: pasa a "activo". requestNewExam lo hace al crear la solicitud; esto cubre
+ * a los que la tenían desde antes de esa regla o la recibieron por otra vía (p. ej. Kea).
+ * Devuelve cuántos pacientes cambió.
+ */
+function promoteAttendedIntakes() {
+  let changed = 0;
+  for (const p of patientsStore) {
+    if (String(p.status || '').toLowerCase() !== 'pendiente por atención') continue;
+    const order = p.activeExamOrder && !p.activeExamOrder.isCancelled ? p.activeExamOrder : null;
+    const exam = [...(p.qpcrExams || []), ...(p.clinicalExams || []), ...(p.microbiotaExams || [])]
+      .find((e) => !/cancel/i.test(String(e?.status || '')));
+    if (!order && !exam) continue;
+    p.status = 'activo';
+    if (p.intake) {
+      p.intake = {
+        ...p.intake,
+        attendedAt: p.intake.attendedAt || order?.createdAtIso || new Date().toISOString(),
+        attendedBy: p.intake.attendedBy || order?.requestedBy || exam?.requestedBy || null,
+        attendedVia: p.intake.attendedVia || 'solicitud_examen',
+      };
+    }
+    changed++;
+  }
+  return changed;
+}
+
 function cleanNumber(val) {
   if (!val) return '';
   return String(val).replace(/[^0-9]/g, '').trim();
@@ -300,6 +328,9 @@ export const patientService = {
         this.syncSampleStatusesWithKea(),
       ]);
     }
+
+    // Pre-registros que ya tienen examen solicitado: ya fueron atendidos
+    if (promoteAttendedIntakes() > 0) savePatientsToDisk();
 
     let list = patientsStore;
 
@@ -368,6 +399,9 @@ export const patientService = {
         this.syncSampleStatusesWithKea(),
       ]);
     }
+
+    // Pre-registros que ya tienen examen solicitado: ya fueron atendidos
+    if (promoteAttendedIntakes() > 0) savePatientsToDisk();
 
     const { search, species, breed, sampleStatus, sedeId, clinicId, nit, clinicNit } = filters;
 
