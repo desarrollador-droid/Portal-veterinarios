@@ -1,5 +1,6 @@
 import React from 'react';
 import SelectorTema from './SelectorTema.jsx';
+import { canOpenModule } from '../utils/permissions.js';
 
 /**
  * Iconos vectoriales personalizados para los módulos:
@@ -217,10 +218,7 @@ export default function BarraLateralAdmin({
     if (modulosHabilitados && modulosHabilitados[item.id] === false) {
       return false;
     }
-    if (item.id === 'clinica-equipo' && currentUser?.isVeterinarioAsociado && !currentUser?.vetPermisos?.configuracion_clinica) {
-      return false;
-    }
-    return true;
+    return canOpenModule(currentUser, item.id);
   });
 
   return (
@@ -341,6 +339,7 @@ export default function BarraLateralAdmin({
               Acciones Rápidas
             </div>
             <div className="space-y-2 px-1">
+              {onOpenNewPatientWizard && (
               <button
                 onClick={onOpenNewPatientWizard}
                 className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-bold text-[#6F2BCC] bg-white hover:bg-purple-50/70 border border-[#6F2BCC]/30 transition-all cursor-pointer shadow-xs"
@@ -348,7 +347,9 @@ export default function BarraLateralAdmin({
                 <span className="text-[#009e8a] font-extrabold text-sm">+</span>
                 <span>Registrar Paciente</span>
               </button>
+              )}
 
+              {canOpenModule(currentUser, 'nuevo-examen') && (
               <button
                 onClick={onOpenNewExam}
                 className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-bold text-white bg-[#6F2BCC] hover:bg-[#5b20a8] transition-all cursor-pointer shadow-md shadow-[#6F2BCC]/25 border border-[#01FADA]/50"
@@ -356,6 +357,7 @@ export default function BarraLateralAdmin({
                 <span className="text-[#01FADA]">✨</span>
                 <span>Solicitar Nuevo Examen</span>
               </button>
+              )}
             </div>
           </div>
         )}

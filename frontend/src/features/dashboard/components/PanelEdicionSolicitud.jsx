@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { patientApi } from '../services/patientApi.js';
 import { getOrderEditState, formatRemaining, LOGISTICS_PHONE, LOGISTICS_PHONE_DISPLAY } from '../utils/orderEditWindow.js';
 import ModalEditarPerfilSolicitud from './ModalEditarPerfilSolicitud.jsx';
+import { can, EXAM_PERMISSIONS } from '../utils/permissions.js';
 
 /**
  * Bajo el seguimiento de la solicitud qPCR activa: durante los primeros 20 minutos permite cambiar
@@ -26,6 +27,8 @@ export default function PanelEdicionSolicitud({ patient, order, currentUser, onC
   }, [open]);
 
   if (!order || order.requestCategory !== 'qpcr' || order.isCancelled) return null;
+  // Solo quien puede solicitar exámenes puede editar o cancelar la solicitud
+  if (!can(currentUser, ...EXAM_PERMISSIONS)) return null;
 
   const requestedBy = currentUser?.isVeterinarioAsociado ? currentUser.vetNombre : (currentUser?.director || currentUser?.nombre || '');
 

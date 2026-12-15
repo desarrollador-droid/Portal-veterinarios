@@ -3,8 +3,8 @@ import { clinicApi, VETERINARY_SPECIALTIES } from '../../dashboard/services/clin
 import { showAestheticAlert } from '../../dashboard/components/ModalEstetico.jsx';
 
 export default function FormularioRegistroVeterinario({ onBackToLogin }) {
-  const [clinics, setClinics] = useState([]);
-  const [loadingClinics, setLoadingClinics] = useState(true);
+  const [matchedClinic, setMatchedClinic] = useState(null);
+  const [loadingClinics, setLoadingClinics] = useState(false);
 
   // Estados del formulario
   const [formData, setFormData] = useState({
@@ -31,41 +31,45 @@ export default function FormularioRegistroVeterinario({ onBackToLogin }) {
   const [registrationSuccess, setRegistrationSuccess] = useState(false);
   const [registeredData, setRegisteredData] = useState(null);
 
-  useEffect(() => {
-    loadAvailableClinics();
-  }, []);
-
-  const loadAvailableClinics = async () => {
-    setLoadingClinics(true);
-    try {
-      const res = await clinicApi.getClinics();
-      const list = Array.isArray(res) ? res : (res?.data || []);
-      setClinics(list);
-    } catch (_) {
-      setGeneralError('No se pudieron cargar las clínicas veterinarias disponibles.');
-    } finally {
-      setLoadingClinics(false);
-    }
-  };
-
   const cleanNumber = (v) => (v ? String(v).replace(/[^0-9]/g, '').trim() : '');
 
-  const matchedClinic = clinics.find((c) => {
-    const qClean = cleanNumber(formData.clinicNit);
-    if (!qClean || qClean.length < 5) return false;
-    return cleanNumber(c.nit) === qClean || cleanNumber(c.cedula) === qClean;
-  }) || null;
+  // La veterinaria se busca en el servidor por NIT exacto (solo nombre, ciudad y sedes)
+  const nitQuery = cleanNumber(formData.clinicNit);
+  useEffect(() => {
+    if (nitQuery.length < 5) {
+      setMatchedClinic(null);
+      setLoadingClinics(false);
+      return undefined;
+    }
+    let cancelled = false;
+    setLoadingClinics(true);
+    const t = setTimeout(async () => {
+      try {
+        const found = await clinicApi.lookupByNit(nitQuery);
+        if (cancelled) return;
+        setMatchedClinic(found);
+        setFormData((prev) => ({ ...prev, clinicId: found?.id || '', sedeId: found?.sedes?.[0]?.id || '' }));
+      } catch (err) {
+        if (!cancelled) {
+          setMatchedClinic(null);
+          setGeneralError(err.message || 'No se pudo consultar la veterinaria.');
+        }
+      } finally {
+        if (!cancelled) setLoadingClinics(false);
+      }
+    }, 500);
+    return () => { cancelled = true; clearTimeout(t); };
+  }, [nitQuery]);
 
   const handleNitChange = (e) => {
     const raw = e.target.value;
-    const clean = cleanNumber(raw);
-    const matched = clean.length >= 5 ? clinics.find((c) => cleanNumber(c.nit) === clean || cleanNumber(c.cedula) === clean) : null;
-
+    setMatchedClinic(null);
+    setLoadingClinics(cleanNumber(raw).length >= 5);
     setFormData((prev) => ({
       ...prev,
       clinicNit: raw,
-      clinicId: matched ? matched.id : '',
-      sedeId: matched?.sedes?.[0]?.id || '',
+      clinicId: '',
+      sedeId: '',
     }));
 
     if (validationErrors.clinicNit) {
@@ -138,7 +142,8 @@ export default function FormularioRegistroVeterinario({ onBackToLogin }) {
         fechaSolicitud: new Date().toISOString(),
       };
 
-      await clinicApi.addVeterinarian(targetClinic.id, vetPayload);
+      // El servidor fija rol, estado y permisos: el registro queda pendiente de aprobación
+      await clinicApi.selfRegisterVeterinarian(targetClinic.id, vetPayload);
 
       setRegisteredData({
         ...vetPayload,
@@ -361,7 +366,12 @@ export default function FormularioRegistroVeterinario({ onBackToLogin }) {
               )}
 
               {/* Si ingresó caracteres pero no se encontró */}
-              {formData.clinicNit.trim().length >= 5 && !matchedClinic && (
+              {nitQuery.length >= 5 && !matchedClinic && loadingClinics && (
+                <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400">
+                  Buscando la veterinaria...
+                </div>
+              )}
+              {nitQuery.length >= 5 && !matchedClinic && !loadingClinics && (
                 <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-800 text-xs text-amber-800 dark:text-amber-300 flex items-center gap-2 animate-in fade-in duration-150">
                   <span className="text-base shrink-0">⚠️</span>
                   <span>No se encontró ninguna clínica veterinaria registrada con el NIT <strong>{formData.clinicNit}</strong>. Verifica el número con el administrador de tu clínica.</span>

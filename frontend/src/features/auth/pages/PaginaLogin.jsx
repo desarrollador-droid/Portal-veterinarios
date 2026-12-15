@@ -1,9 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import SelectorTema from '../../dashboard/components/SelectorTema.jsx';
 import FormularioRegistroCliente from '../components/FormularioRegistroCliente.jsx';
 import FormularioRegistroVeterinario from '../components/FormularioRegistroVeterinario.jsx';
 import { authService } from '../services/authService.js';
-import { clinicApi } from '../../dashboard/services/clinicApi.js';
 import { passwordResetApi } from '../services/passwordResetApi.js';
 
 const LOGIN_INPUT_CLASS =
@@ -103,7 +102,9 @@ const RESEND_SECONDS = 60;
  * 1) identificar la cuenta y enviar el código al correo registrado;
  * 2) ingresar el código y la nueva contraseña.
  */
-function RecuperarContrasena({ initialIdentifier = '', onBack, onDone }) {
+function RecuperarContrasena({ initialIdentifier = '', mode = 'reset', onBack, onDone }) {
+  // mode 'create': la cuenta aún no tiene contraseña; el código se envía de una vez
+  const isCreate = mode === 'create';
   const [step, setStep] = useState('identify'); // 'identify' | 'code'
   const [identifier, setIdentifier] = useState(initialIdentifier);
   const [maskedEmail, setMaskedEmail] = useState('');
@@ -123,6 +124,15 @@ function RecuperarContrasena({ initialIdentifier = '', onBack, onDone }) {
     return () => clearTimeout(t);
   }, [cooldown]);
 
+  // Crear contraseña: se envía el código apenas se abre (una sola vez, también en StrictMode)
+  const autoSentRef = useRef(false);
+  useEffect(() => {
+    if (!isCreate || autoSentRef.current || !initialIdentifier.trim()) return;
+    autoSentRef.current = true;
+    sendCode(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const sendCode = async (isResend = false) => {
     setError('');
     setResentNotice(false);
@@ -132,7 +142,7 @@ function RecuperarContrasena({ initialIdentifier = '', onBack, onDone }) {
     }
     setBusy(true);
     try {
-      const data = await passwordResetApi.requestCode(identifier.trim());
+      const data = await passwordResetApi.requestCode(identifier.trim(), isCreate ? 'create' : 'reset');
       setMaskedEmail(data?.maskedEmail || '');
       setExpiresIn(data?.expiresInMinutes || 15);
       setCooldown(RESEND_SECONDS);
@@ -167,7 +177,7 @@ function RecuperarContrasena({ initialIdentifier = '', onBack, onDone }) {
     setBusy(true);
     try {
       await passwordResetApi.confirm({ identifier: identifier.trim(), code, newPassword });
-      onDone(identifier.trim());
+      await onDone(identifier.trim(), newPassword);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -183,14 +193,16 @@ function RecuperarContrasena({ initialIdentifier = '', onBack, onDone }) {
             {step === 'identify' ? <IconKey className="w-6 h-6" /> : <IconMail className="w-6 h-6" />}
           </div>
           <h2 className="text-2xl font-black tracking-tight text-slate-900 dark:text-white">
-            {step === 'identify' ? 'Recuperar contraseña' : 'Revisa tu correo'}
+            {step === 'identify' ? (isCreate ? 'Crea tu contraseña' : 'Recuperar contraseña') : (isCreate ? 'Crea tu contraseña' : 'Revisa tu correo')}
           </h2>
           <p className="text-sm text-slate-500 dark:text-slate-400 leading-relaxed">
             {step === 'identify' ? (
-              'Ingresa el dato con el que inicias sesión y te enviaremos un código a tu correo registrado.'
+              isCreate
+                ? (busy ? 'Enviando un código de verificación a tu correo registrado...' : 'Tu cuenta todavía no tiene contraseña. Te enviaremos un código a tu correo registrado para que la crees.')
+                : 'Ingresa el dato con el que inicias sesión y te enviaremos un código a tu correo registrado.'
             ) : (
               <>
-                Enviamos un código de 6 dígitos a{' '}
+                {isCreate ? 'Por seguridad, tu cuenta necesita una contraseña. ' : ''}Enviamos un código de 6 dígitos a{' '}
                 <strong className="text-slate-800 dark:text-slate-200">{maskedEmail || 'tu correo registrado'}</strong>.
                 {' '}Vence en {expiresIn} minutos.
               </>
@@ -278,7 +290,7 @@ function RecuperarContrasena({ initialIdentifier = '', onBack, onDone }) {
               />
             </div>
             <button type="submit" disabled={busy} className={PRIMARY_BUTTON(busy)}>
-              {busy ? 'Guardando...' : 'Cambiar contraseña'}
+              {busy ? 'Guardando...' : (isCreate ? 'Crear contraseña e ingresar' : 'Cambiar contraseña')}
             </button>
             <div className="flex items-center justify-between text-xs">
               <button
@@ -314,33 +326,42 @@ function RecuperarContrasena({ initialIdentifier = '', onBack, onDone }) {
   );
 }
 
-export default function PaginaLogin({ onLoginSuccess }) {
+export default function PaginaLogin({ onLoginSuccess, initialNotice = '' }) {
   const [activeTab, setActiveTab] = useState('login'); // 'login' | 'register'
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loginError, setLoginError] = useState('');
-  const [loginNotice, setLoginNotice] = useState('');
+  const [loginNotice, setLoginNotice] = useState(initialNotice);
   const [isLoading, setIsLoading] = useState(false);
   // Verificación en dos pasos del administrador: { challengeId, phoneHint }
   const [adminChallenge, setAdminChallenge] = useState(null);
   const [adminCode, setAdminCode] = useState('');
 
+  // 'reset' = olvidé mi contraseña; 'create' = la cuenta aún no tiene contraseña
+  const [recoveryMode, setRecoveryMode] = useState('reset');
+
   const openRecovery = () => {
     setLoginError('');
     setLoginNotice('');
+    setRecoveryMode('reset');
     setActiveTab('recover');
   };
 
-  const handleRecoveryDone = (recoveredIdentifier) => {
+  // Con la contraseña nueva ya guardada se inicia la sesión directamente
+  const handleRecoveryDone = async (recoveredIdentifier, newPassword) => {
     setIdentifier(recoveredIdentifier);
     setPassword('');
     setShowPassword(false);
     setLoginError('');
-    setLoginNotice('Tu contraseña se actualizó. Ingresa con la nueva contraseña.');
+    setLoginNotice('');
+    const res = await authService.login({ identifier: recoveredIdentifier, password: newPassword });
+    if (res.success && res.session) {
+      onLoginSuccess(res.session);
+      return;
+    }
+    setLoginNotice('Tu contraseña quedó guardada. Ingresa con la nueva contraseña.');
     setActiveTab('login');
-    // Refrescar el listado local para que el inicio de sesión use la nueva contraseña
-    clinicApi.syncKea().catch(() => {});
   };
 
   const handleLogin = async (e) => {
@@ -356,7 +377,14 @@ export default function PaginaLogin({ onLoginSuccess }) {
     setIsLoading(true);
     try {
       const res = await authService.login({ identifier, password });
-      if (res.success) {
+      if (res.success && res.needsPassword) {
+        if (res.hasEmail) {
+          setRecoveryMode('create');
+          setActiveTab('recover');
+        } else {
+          setLoginError('Tu cuenta todavía no tiene contraseña y no tiene un correo registrado para enviarte el código. Comunícate con On Site Diagnostic para actualizar tu correo.');
+        }
+      } else if (res.success) {
         onLoginSuccess(res.session);
       } else {
         setLoginError(res.message || 'No se pudo iniciar sesión. Verifica la identificación ingresada.');
@@ -759,8 +787,10 @@ export default function PaginaLogin({ onLoginSuccess }) {
         {/* RECUPERACIÓN DE CONTRASEÑA (código por correo) */}
         {activeTab === 'recover' && (
           <RecuperarContrasena
+            key={recoveryMode}
+            mode={recoveryMode}
             initialIdentifier={identifier}
-            onBack={() => { setActiveTab('login'); setLoginError(''); }}
+            onBack={() => { setActiveTab('login'); setLoginError(''); setRecoveryMode('reset'); }}
             onDone={handleRecoveryDone}
           />
         )}

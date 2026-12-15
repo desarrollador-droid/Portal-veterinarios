@@ -1,7 +1,9 @@
-import express, { Router } from 'express';
+﻿import express, { Router } from 'express';
 import { voiceService } from '../services/voiceService.js';
+import { requireSession } from '../middlewares/sessionAuth.js';
 
 const router = Router();
+router.use(requireSession);
 
 const handle = (fn) => async (req, res) => {
   try {
@@ -13,10 +15,10 @@ const handle = (fn) => async (req, res) => {
   }
 };
 
-// Estado de configuración del asistente
+// Estado de configuraciÃ³n del asistente
 router.get('/status', handle(async () => voiceService.getStatus()));
 
-// Transcripción: el cuerpo es el audio crudo (audio/webm, audio/ogg, audio/mp4...)
+// TranscripciÃ³n: el cuerpo es el audio crudo (audio/webm, audio/ogg, audio/mp4...)
 router.post(
   '/transcribe',
   express.raw({ type: ['audio/*', 'application/octet-stream'], limit: '25mb' }),
@@ -28,7 +30,7 @@ router.post(
   })
 );
 
-// Extracción estructurada de la consulta a partir de la transcripción
+// ExtracciÃ³n estructurada de la consulta a partir de la transcripciÃ³n
 router.post('/extract', handle(async (req) => {
   const { transcript, currentSection, scope } = req.body || {};
   return voiceService.extract(transcript, currentSection, scope);

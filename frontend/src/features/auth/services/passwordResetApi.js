@@ -25,11 +25,14 @@ export const passwordResetApi = {
     }
   },
 
-  /** Envía el código al correo registrado. Devuelve { maskedEmail, expiresInMinutes }. */
-  async requestCode(identifier) {
+  /**
+   * Envía el código al correo registrado. Devuelve { maskedEmail, expiresInMinutes }.
+   * purpose: 'reset' (olvidé mi contraseña) o 'create' (cuenta que aún no tiene contraseña).
+   */
+  async requestCode(identifier, purpose = 'reset') {
     if (!API_BASE_URL) throw new Error(UNAVAILABLE);
     try {
-      const res = await axios.post(`${API_BASE_URL}/request`, { identifier }, { timeout: 30000 });
+      const res = await axios.post(`${API_BASE_URL}/request`, { identifier, purpose }, { timeout: 30000 });
       return res.data?.data;
     } catch (err) {
       throw toError(err);

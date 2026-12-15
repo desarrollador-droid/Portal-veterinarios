@@ -22,6 +22,7 @@ import SelectorTema from '../components/SelectorTema.jsx';
 import { showAestheticAlert, showAestheticConfirm } from '../components/ModalEstetico.jsx';
 import { firstVetName, sessionVetName } from '../utils/vetNames.js';
 import { useResultadosLaboratorio } from '../hooks/useResultadosLaboratorio.js';
+import { can, canOpenModule, EXAM_PERMISSIONS } from '../utils/permissions.js';
 
 // El enlace del correo "Resultado disponible" abre el portal en ?modulo=resultados
 const initialModuleFromUrl = () => {
@@ -55,7 +56,8 @@ export default function PortalVeterinarios({ currentUser = null, onLogout = null
     }
   }, []);
 
-  const labResults = useResultadosLaboratorio(currentUser?.nit || activeClinic?.nit || activeClinic?.cedula || '');
+  // Sin permiso de ver resultados no se consultan (el servidor también lo rechazaría)
+  const labResults = useResultadosLaboratorio(can(currentUser, 'ver_resultados') ? (currentUser?.nit || activeClinic?.nit || activeClinic?.cedula || '') : '');
   const [examModulePatient, setExamModulePatient] = useState(null);
   const [examModuleType, setExamModuleType] = useState('nuevo');
   const [examModuleCategory, setExamModuleCategory] = useState(null);
@@ -400,7 +402,7 @@ export default function PortalVeterinarios({ currentUser = null, onLogout = null
             setTemporalEvolutionPatient(null);
           }
         }}
-        onOpenNewPatientWizard={() => setShowNewPatientWizard(true)}
+        onOpenNewPatientWizard={can(currentUser, 'crear_pacientes') ? () => setShowNewPatientWizard(true) : undefined}
         onOpenNewExam={() => handleOpenExamModule(null)}
         stats={stats}
         patientCount={patients.length}
@@ -424,7 +426,17 @@ export default function PortalVeterinarios({ currentUser = null, onLogout = null
               </p>
             </div>
           )}
-          {activeClinic?.adminControl?.modulosHabilitados?.[activeModule] !== false && (<>
+          {/* Módulo que el rol del médico no tiene habilitado */}
+          {activeClinic?.adminControl?.modulosHabilitados?.[activeModule] !== false && !canOpenModule(currentUser, activeModule) && (
+            <div className="max-w-2xl mx-auto mt-16 text-center bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-10 shadow-sm">
+              <div className="text-4xl mb-3">🔒</div>
+              <h2 className="text-xl font-extrabold text-[#2B017C] dark:text-white">Sin permiso para este módulo</h2>
+              <p className="text-sm text-slate-500 dark:text-slate-400 mt-2">
+                Tu rol en la veterinaria no incluye este módulo. Si lo necesitas, pídeselo al administrador de tu veterinaria.
+              </p>
+            </div>
+          )}
+          {activeClinic?.adminControl?.modulosHabilitados?.[activeModule] !== false && canOpenModule(currentUser, activeModule) && (<>
           {/* MÓDULO 1: PACIENTES */}
           {activeModule === 'pacientes' && (
             <div className="max-w-7xl mx-auto space-y-6 animate-in fade-in duration-150">
@@ -441,6 +453,7 @@ export default function PortalVeterinarios({ currentUser = null, onLogout = null
 
                 <div className="flex items-center gap-3 flex-wrap">
                   {/* Botón: QR para que el tutor se pre-registre sin iniciar sesión */}
+                  {can(currentUser, 'crear_pacientes') && (
                   <button
                     onClick={() => setShowIntakeQr(true)}
                     title="QR y enlace para que el tutor registre sus datos y los de su mascota antes de la cita"
@@ -448,22 +461,27 @@ export default function PortalVeterinarios({ currentUser = null, onLogout = null
                   >
                     <span className="text-base">📲</span> QR de pre-registro
                   </button>
+                  )}
 
                   {/* Botón: + Registrar nuevo paciente (Wizard) */}
+                  {can(currentUser, 'crear_pacientes') && (
                   <button
                     onClick={() => setShowNewPatientWizard(true)}
                     className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border-2 border-[#6F2BCC] text-[#6F2BCC] hover:bg-[#6F2BCC]/10 font-bold text-sm transition-all shadow-2xs cursor-pointer"
                   >
                     <span className="text-base font-bold">+</span> Registrar nuevo paciente
                   </button>
+                  )}
 
                   {/* Botón: + Solicitar nuevo examen */}
+                  {can(currentUser, ...EXAM_PERMISSIONS) && (
                   <button
                     onClick={() => handleOpenExamModule(null)}
                     className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#6F2BCC] hover:bg-[#5b20a8] text-white font-bold text-sm transition-all shadow-md shadow-[#6F2BCC]/30 border border-[#01FADA]/30 cursor-pointer"
                   >
                     <span className="text-base font-bold">+</span> Solicitar nuevo examen
                   </button>
+                  )}
                 </div>
               </div>
 

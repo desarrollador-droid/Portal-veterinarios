@@ -6,15 +6,37 @@ import PortalAdmin from './features/admin/pages/PortalAdmin.jsx';
 import BienvenidaAsociadoPendiente from './features/auth/components/BienvenidaAsociadoPendiente.jsx';
 import { authService } from './features/auth/services/authService.js';
 import AestheticModalContainer from './features/dashboard/components/ModalEstetico.jsx';
+import { installSessionHttp, SESSION_EXPIRED_EVENT } from './features/auth/services/sessionHttp.js';
+
+// Token de la sesión en cada petición al backend
+installSessionHttp();
 
 export default function App() {
+  const [loginNotice, setLoginNotice] = useState('');
   const [currentUser, setCurrentUser] = useState(() => {
     try {
-      return authService.getCurrentUser();
+      const session = authService.getCurrentUser();
+      // Sesiones anteriores al inicio de sesión validado en el servidor (o vencidas): volver a ingresar
+      if (authService.isStalePortalSession(session)) {
+        authService.logout();
+        return null;
+      }
+      return session;
     } catch (_) {
       return null;
     }
   });
+
+  // El servidor rechazó la sesión (venció o la cuenta fue bloqueada)
+  useEffect(() => {
+    const onExpired = (e) => {
+      authService.logout();
+      setLoginNotice(e.detail?.message || 'Tu sesión venció. Inicia sesión de nuevo.');
+      setCurrentUser(null);
+    };
+    window.addEventListener(SESSION_EXPIRED_EVENT, onExpired);
+    return () => window.removeEventListener(SESSION_EXPIRED_EVENT, onExpired);
+  }, []);
 
   useEffect(() => {
     const handleStorageChange = (e) => {
@@ -32,6 +54,7 @@ export default function App() {
   }, []);
 
   const handleLoginSuccess = (session) => {
+    setLoginNotice('');
     authService.saveSession(session);
     setCurrentUser(session);
   };
@@ -55,7 +78,7 @@ export default function App() {
       ) : currentUser ? (
         <PortalVeterinarios currentUser={currentUser} onLogout={handleLogout} />
       ) : (
-        <PaginaLogin onLoginSuccess={handleLoginSuccess} />
+        <PaginaLogin key={loginNotice} initialNotice={loginNotice} onLoginSuccess={handleLoginSuccess} />
       )}
       {/* Diálogo y Alertas Estéticas centradas sobrepuestas */}
       <AestheticModalContainer />

@@ -218,7 +218,7 @@ function cleanNumber(val) {
 /**
  * Determina con precisión si un paciente pertenece a la clínica o médico actual
  */
-function isPatientAssociatedWithClinic(patient, targetNit, targetClinicId) {
+export function isPatientAssociatedWithClinic(patient, targetNit, targetClinicId) {
   if (!targetNit && !targetClinicId) return true;
 
   // Soporte para clínica Animal Health IPS (clínica principal por defecto)
@@ -401,6 +401,16 @@ export const patientService = {
     }
 
     return result;
+  },
+
+  /** true si el paciente existe y pertenece a la veterinaria indicada (NIT o id) */
+  patientBelongsTo(id, nit, clinicId) {
+    const p = patientsStore.find((pat) => pat.id === id);
+    if (!p) return null;
+    const targetNit = cleanNumber(nit);
+    const targetClinicId = clinicId ? String(clinicId).trim().toLowerCase() : '';
+    if (!targetNit && !targetClinicId) return false;
+    return isPatientAssociatedWithClinic(p, targetNit, targetClinicId);
   },
 
   getPatientById(id) {

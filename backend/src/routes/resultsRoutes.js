@@ -1,15 +1,16 @@
-import { Router } from 'express';
+﻿import { Router } from 'express';
 import { adminService } from '../services/adminService.js';
+import { requireSession, requirePermission } from '../middlewares/sessionAuth.js';
 
 /**
- * Resultados qPCR emitidos para el portal del médico veterinario (tabla RESULTADO_AGENTE de Kea).
- * Igual que las rutas de pacientes, la veterinaria se identifica por su NIT.
+ * Resultados qPCR emitidos para el portal del mÃ©dico veterinario (tabla RESULTADO_AGENTE de Kea).
+ * Solo se entregan los de la veterinaria de la sesión.
  */
 const router = Router();
 
-router.get('/', async (req, res) => {
+router.get('/', requireSession, requirePermission('ver_resultados'), async (req, res) => {
   try {
-    const data = await adminService.getResultadosVeterinaria({ nit: req.query.nit, force: req.query.force });
+    const data = await adminService.getResultadosVeterinaria({ nit: req.auth.nit, force: req.query.force });
     res.json({ success: true, data });
   } catch (error) {
     console.error('[Resultados API]', error.message);

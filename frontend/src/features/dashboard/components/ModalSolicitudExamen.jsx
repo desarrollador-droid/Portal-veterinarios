@@ -23,6 +23,7 @@ import { authService } from '../../auth/services/authService.js';
 import { showAestheticAlert, showAestheticConfirm } from './ModalEstetico.jsx';
 import { firstVetName } from '../utils/vetNames.js';
 import { clinicContact } from '../utils/clinicContact.js';
+import { can } from '../utils/permissions.js';
 
 
 // ============================================================================
@@ -799,9 +800,17 @@ export default function ModalSolicitudExamen({
   // 2. Biología Molecular (qPCR)
   // 3. Microbiota Gastrointestinal
   // ============================================================================
-  const [requestCategory, setRequestCategory] = useState(
-    initialRequestCategory || (initialExamType === 'control' ? 'qpcr' : null)
-  );
+  // Tipos de solicitud que permite el rol del médico (el servidor también lo valida)
+  const canCategory = {
+    clinicas: can(currentUser, 'solicitar_clinicas'),
+    qpcr: can(currentUser, 'solicitar_examenes'),
+    microbiota: can(currentUser, 'solicitar_microbiota'),
+    control: can(currentUser, 'solicitar_control'),
+  };
+  const [requestCategory, setRequestCategory] = useState(() => {
+    const wanted = initialRequestCategory || (initialExamType === 'control' ? 'qpcr' : null);
+    return wanted && !canCategory[wanted] ? null : wanted;
+  });
 
   // ============================================================================
   // ESTADOS PARA SOLICITUD DE CLÍNICAS (PORTAFOLIO OFICIAL 2026 - 223 PRUEBAS)
@@ -3145,6 +3154,7 @@ export default function ModalSolicitudExamen({
               {/* Selector de Modalidad Principal (Orden Oficial: 1. Clínicas, 2. qPCR, 3. Microbiota) */}
               {requestCategory && (
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 p-1.5 bg-slate-100/90 dark:bg-[#13002E] border border-slate-200/80 dark:border-[#2f2257] rounded-2xl mb-3 shadow-inner">
+                  {canCategory.clinicas && (
                   <button
                     type="button"
                     onClick={() => setRequestCategory('clinicas')}
@@ -3168,7 +3178,9 @@ export default function ModalSolicitudExamen({
                       </div>
                     </div>
                   </button>
+                  )}
 
+                  {canCategory.qpcr && (
                   <button
                     type="button"
                     onClick={() => setRequestCategory('qpcr')}
@@ -3192,7 +3204,9 @@ export default function ModalSolicitudExamen({
                       </div>
                     </div>
                   </button>
+                  )}
 
+                  {canCategory.microbiota && (
                   <button
                     type="button"
                     onClick={() => setRequestCategory('microbiota')}
@@ -3216,6 +3230,7 @@ export default function ModalSolicitudExamen({
                       </div>
                     </div>
                   </button>
+                  )}
                 </div>
               )}
 
@@ -4103,6 +4118,7 @@ export default function ModalSolicitudExamen({
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-5 max-w-4xl mx-auto">
                 {/* 1. CLÍNICAS */}
+                {canCategory.clinicas && (
                 <button
                   type="button"
                   onClick={() => setRequestCategory('clinicas')}
@@ -4129,8 +4145,10 @@ export default function ModalSolicitudExamen({
                     <span className="text-base group-hover:translate-x-1.5 transition-transform">➔</span>
                   </div>
                 </button>
+                )}
 
                 {/* 2. qPCR */}
+                {canCategory.qpcr && (
                 <button
                   type="button"
                   onClick={() => setRequestCategory('qpcr')}
@@ -4157,8 +4175,10 @@ export default function ModalSolicitudExamen({
                     <span className="text-base group-hover:translate-x-1.5 transition-transform">➔</span>
                   </div>
                 </button>
+                )}
 
                 {/* 3. MICROBIOTA */}
+                {canCategory.microbiota && (
                 <button
                   type="button"
                   onClick={() => setRequestCategory('microbiota')}
@@ -4185,6 +4205,7 @@ export default function ModalSolicitudExamen({
                     <span className="text-base group-hover:translate-x-1.5 transition-transform">➔</span>
                   </div>
                 </button>
+                )}
               </div>
             </div>
           )}
@@ -4363,7 +4384,7 @@ export default function ModalSolicitudExamen({
                           </p>
                         </div>
 
-                        {examType !== 'control' ? (
+                        {examType !== 'control' ? (canCategory.control && 
                           <button
                             type="button"
                             onClick={() => {

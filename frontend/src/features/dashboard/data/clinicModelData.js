@@ -7,89 +7,23 @@
  * 2. 'independiente': Médico Independiente con tarjeta profesional, consultorio o domiciliario.
  */
 
-export const AVAILABLE_PERMISSIONS = [
-  { id: 'crearPacientes', label: 'Crear Pacientes', desc: 'Registrar y admitir nuevos pacientes en el sistema' },
-  { id: 'solicitarExamenes', label: 'Solicitar Exámenes', desc: 'Solicitar pruebas qPCR y del catálogo clínico' },
-  { id: 'verResultados', label: 'Ver Resultados', desc: 'Consultar curvas qPCR e informes diagnósticos' },
-  { id: 'descargarInformes', label: 'Descargar Informes', desc: 'Descargar informes oficiales en PDF' },
-  { id: 'accesoTodasLasSedes', label: 'Acceso Multi-sede', desc: 'Ver pacientes y exámenes de todas las sedes de la clínica' },
-  { id: 'editarHistorias', label: 'Editar Historias Clínicas', desc: 'Modificar anamnesis, factores de riesgo y antecedentes' },
-  { id: 'gestionarSedes', label: 'Gestionar Sedes', desc: 'Administrar información de sedes y logística' },
-  { id: 'anularOrdenes', label: 'Anular Órdenes', desc: 'Cancelar o anular solicitudes de exámenes' },
-];
+import { AVAILABLE_PERMISSIONS, ROLE_PERMISSIONS } from '../utils/permissions.js';
 
-export const ROLE_PRESETS = {
-  director_medico: {
-    nombre: 'Director Médico / Admin Principal',
-    descripcion: 'Control total de la clínica, todas las sedes, gestión de equipo y permisos',
-    permisos: {
-      crearPacientes: true,
-      solicitarExamenes: true,
-      verResultados: true,
-      descargarInformes: true,
-      accesoTodasLasSedes: true,
-      editarHistorias: true,
-      gestionarSedes: true,
-      anularOrdenes: true,
-    },
-  },
-  veterinario_especialista: {
-    nombre: 'Veterinario Especialista',
-    descripcion: 'Atención clínica, solicitud y revisión especializada de exámenes',
-    permisos: {
-      crearPacientes: true,
-      solicitarExamenes: true,
-      verResultados: true,
-      descargarInformes: true,
-      accesoTodasLasSedes: false,
-      editarHistorias: true,
-      gestionarSedes: false,
-      anularOrdenes: false,
-    },
-  },
-  veterinario_planta: {
-    nombre: 'Veterinario de Planta',
-    descripcion: 'Consultas de rutina, admisión de pacientes y solicitud de pruebas',
-    permisos: {
-      crearPacientes: true,
-      solicitarExamenes: true,
-      verResultados: true,
-      descargarInformes: true,
-      accesoTodasLasSedes: false,
-      editarHistorias: false,
-      gestionarSedes: false,
-      anularOrdenes: false,
-    },
-  },
-  veterinario_rotativo: {
-    nombre: 'Veterinario Rotativo Inter-sedes',
-    descripcion: 'Atención en múltiples sedes rotativas con acceso a sedes asignadas',
-    permisos: {
-      crearPacientes: true,
-      solicitarExamenes: true,
-      verResultados: true,
-      descargarInformes: true,
-      accesoTodasLasSedes: true,
-      editarHistorias: true,
-      gestionarSedes: false,
-      anularOrdenes: false,
-    },
-  },
-  asistente: {
-    nombre: 'Asistente / Auxiliar Veterinario',
-    descripcion: 'Pre-registro de pacientes y consulta básica de resultados',
-    permisos: {
-      crearPacientes: true,
-      solicitarExamenes: false,
-      verResultados: true,
-      descargarInformes: false,
-      accesoTodasLasSedes: false,
-      editarHistorias: false,
-      gestionarSedes: false,
-      anularOrdenes: false,
-    },
-  },
+// Catálogo de permisos y permisos por rol: viven en utils/permissions.js
+export { AVAILABLE_PERMISSIONS };
+
+const ROLE_INFO = {
+  director_medico: ['Director Médico / Admin Principal', 'Control total de la clínica, todas las sedes, gestión de equipo y permisos'],
+  veterinario_especialista: ['Veterinario Especialista', 'Atención clínica, solicitud y revisión especializada de exámenes'],
+  veterinario_planta: ['Veterinario de Planta', 'Consultas de rutina, admisión de pacientes y solicitud de pruebas'],
+  veterinario_rotativo: ['Veterinario Rotativo Inter-sedes', 'Atención en múltiples sedes rotativas con acceso a sedes asignadas'],
+  asistente: ['Asistente / Auxiliar Veterinario', 'Pre-registro de pacientes y consulta básica de resultados'],
 };
+
+export const ROLE_PRESETS = Object.fromEntries(Object.entries(ROLE_INFO).map(([id, [nombre, descripcion]]) => [
+  id,
+  { nombre, descripcion, permisos: { ...ROLE_PERMISSIONS[id] } },
+]));
 
 const FALLBACK_DEMO_CLINICS = [
   {

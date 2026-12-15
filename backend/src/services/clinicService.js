@@ -3,6 +3,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { INITIAL_CLINICS, ROLE_PRESETS } from '../models/clinicModel.js';
+import { normalizePermissions, rolePermissions } from '../utils/permissions.js';
 import { keaService, clinicToKeaVeterinariaFields, mergeKeaClinicIntoLocal } from './keaService.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -153,6 +154,15 @@ export const clinicService = {
       saveClinicsToDisk();
     }
     return { code: clinic.intakeCode, updatedAt: clinic.intakeCodeUpdatedAt || null };
+  },
+
+  /** Veterinaria cuyo NIT o cédula coincide (ignorando puntos, guiones y dígito de verificación) */
+  findByNit(nit) {
+    const clean = cleanNumber(nit);
+    if (!clean) return null;
+    return clinics.find((c) => cleanNumber(c.nit) === clean || cleanNumber(c.cedula) === clean)
+      || clinics.find((c) => nitMatches(c.nit, clean) || nitMatches(c.cedula, clean))
+      || null;
   },
 
   /** Veterinaria dueña de un código de pre-registro (o null si no existe o fue regenerado) */
@@ -761,7 +771,7 @@ export const clinicService = {
       observaciones: obsWithPwd,
       rol: vetData.rol || 'veterinario_planta',
       rolNombre: ROLE_PRESETS[vetData.rol]?.nombre || 'Veterinario de Planta',
-      permisos: accesoPendiente ? {} : (vetData.permisos || (ROLE_PRESETS[vetData.rol]?.permisos) || {}),
+      permisos: accesoPendiente ? {} : (normalizePermissions(vetData.permisos) || rolePermissions(vetData.rol)),
       accesoPendiente,
       fechaSolicitud: accesoPendiente ? (vetData.fechaSolicitud || new Date().toISOString()) : undefined,
       tipoAsignacion: vetData.tipoAsignacion || 'fija',
@@ -814,6 +824,14 @@ export const clinicService = {
       ...prevVet,
       ...updates,
     };
+    if (updates.rol !== undefined) {
+      if (!ROLE_PRESETS[updates.rol]) throw new Error('Rol no válido');
+      updatedVet.rolNombre = ROLE_PRESETS[updates.rol].nombre;
+      updatedVet.esDirector = updates.rol === 'director_medico';
+    }
+    if (updates.permisos !== undefined) {
+      updatedVet.permisos = normalizePermissions(updates.permisos) || prevVet.permisos;
+    }
 
     if (newPassword) {
       updatedVet.password = newPassword;
@@ -933,16 +951,7 @@ export const clinicService = {
     vet.motivoBloqueo = null;
     vet.fechaBloqueo = null;
     vet.bloqueadoPor = null;
-    vet.permisos = vet.permisosPrevios || (ROLE_PRESETS[vet.rol]?.permisos) || {
-      crearPacientes: true,
-      solicitarExamenes: true,
-      verResultados: true,
-      descargarInformes: true,
-      accesoTodasLasSedes: false,
-      editarHistorias: true,
-      gestionarSedes: false,
-      anularOrdenes: false,
-    };
+    vet.permisos = normalizePermissions(vet.permisosPrevios) || rolePermissions(vet.rol);
 
     clinic.updatedAt = new Date().toISOString();
     return { clinic, vet };
@@ -959,17 +968,19 @@ export const clinicService = {
     if (!vet) throw new Error('Veterinario asociado no encontrado');
 
     if (rol) {
+      if (!ROLE_PRESETS[rol]) throw new Error('Rol no válido');
+      const roleChanged = vet.rol !== rol;
       vet.rol = rol;
-      if (ROLE_PRESETS[rol]?.nombre) {
-        vet.rolNombre = ROLE_PRESETS[rol].nombre;
-      }
+      vet.rolNombre = ROLE_PRESETS[rol].nombre;
+      vet.esDirector = rol === 'director_medico';
+      // Cambiar de rol sin enviar permisos aplica los permisos del nuevo rol
+      if (roleChanged && !permisos) vet.permisos = rolePermissions(rol);
     }
 
     if (permisos && typeof permisos === 'object') {
-      vet.permisos = {
-        ...(vet.permisos || {}),
-        ...permisos,
-      };
+      // Se guarda la matriz completa con los nombres actuales (los antiguos se descartan)
+      const normalized = normalizePermissions(permisos);
+      if (normalized) vet.permisos = normalized;
     }
 
     // Al asignar permisos a un asociado pendiente se le da acceso al portal

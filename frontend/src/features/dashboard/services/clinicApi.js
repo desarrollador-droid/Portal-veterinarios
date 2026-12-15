@@ -132,6 +132,18 @@ function saveStoredClinics(list) {
   } catch (_) {}
 }
 
+/**
+ * Borra la copia local de veterinarias. Versiones anteriores guardaban aquí el listado completo
+ * (con datos de otras clínicas); ahora solo se guarda la veterinaria de la sesión.
+ */
+export function clearClinicCache() {
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+    ['vetlab_clinics_data', 'vetlab_clinics_data_v2', 'vetlab_clinics_data_v3', 'vetlab_clinics_data_v4', 'vetlab_clinics_data_v5']
+      .forEach((k) => localStorage.removeItem(k));
+  } catch (_) {}
+}
+
 export function formatSedeNitLabel(clinicNit, sede) {
   if (!sede) return '';
   const consecutivo = sede.consecutivoNit || 1;
@@ -386,6 +398,55 @@ export const clinicApi = {
     }
 
     return { success: false, clinics: getStoredClinics() };
+  },
+
+  /** Deja en el almacén local únicamente la veterinaria de la sesión */
+  cacheOwnClinic(clinic) {
+    if (clinic?.id) saveStoredClinics([clinic]);
+  },
+
+  /**
+   * Registro público de un cliente nuevo. El servidor crea la cuenta y devuelve la sesión iniciada.
+   * @returns {Promise<{ clinic: object, session: object }>}
+   */
+  async registerClinic(clinicData) {
+    requireBackend();
+    let res;
+    try {
+      res = await axios.post(API_BASE_URL, clinicData, { timeout: 30000 });
+    } catch (err) {
+      throw backendError(err);
+    }
+    if (!res.data?.success || !res.data?.data || !res.data?.session?.token) {
+      throw new Error(res.data?.message || 'No se pudo completar el registro. Intenta de nuevo.');
+    }
+    return { clinic: res.data.data, session: res.data.session };
+  },
+
+  /**
+   * Busca una veterinaria por NIT exacto (sin sesión) para el autorregistro del médico asociado.
+   * Devuelve solo nombre, ciudad y sedes, o null si no existe.
+   */
+  async lookupByNit(nit) {
+    requireBackend();
+    try {
+      const res = await axios.get(`${API_BASE_URL}/public/lookup`, { params: { nit: onlyDigits(nit) }, timeout: 10000 });
+      return res.data?.data || null;
+    } catch (err) {
+      if (err.response?.status === 404) return null;
+      throw backendError(err);
+    }
+  },
+
+  /** Autorregistro del médico asociado (sin sesión): queda pendiente de que la veterinaria le dé permisos */
+  async selfRegisterVeterinarian(clinicId, vetData) {
+    requireBackend();
+    try {
+      const res = await axios.post(`${API_BASE_URL}/${encodeURIComponent(clinicId)}/veterinarians/registro`, vetData, { timeout: 30000 });
+      return res.data;
+    } catch (err) {
+      throw backendError(err);
+    }
   },
 
   /**

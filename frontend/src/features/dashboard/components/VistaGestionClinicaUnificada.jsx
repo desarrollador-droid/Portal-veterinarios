@@ -2,107 +2,10 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { clinicApi, vetBelongsToClinic, COLOMBIAN_CITIES, VETERINARY_SPECIALTIES, ROLE_PRESETS } from '../services/clinicApi.js';
 import { colombiaGeoApi } from '../services/colombiaGeoApi.js';
 
-// Lista oficial de permisos clínicos disponibles (sin emojis, diseño limpio)
-export const AVAILABLE_PERMISSIONS = [
-  { id: 'solicitar_examenes', label: 'Solicitar Exámenes qPCR', desc: 'Crear nuevas órdenes moleculares qPCR y solicitar recolección', category: 'Diagnóstico Molecular' },
-  { id: 'solicitar_clinicas', label: 'Solicitar Catálogo Clínicas', desc: 'Acceso a las 223 pruebas diagnósticas del catálogo clínico', category: 'Diagnóstico Clínico' },
-  { id: 'solicitar_microbiota', label: 'Solicitar Microbiota', desc: 'Solicitud de Kits y Recolección de Microbiota Gastrointestinal', category: 'Microbiota' },
-  { id: 'solicitar_control', label: 'Solicitar Exámenes de Control', desc: 'Generar seguimiento sobre agentes positivos previos', category: 'Diagnóstico Molecular' },
-  { id: 'ver_resultados', label: 'Ver Resultados de Laboratorio', desc: 'Consultar informes, cargas virales y curvas de amplificación', category: 'Resultados & Reportes' },
-  { id: 'descargar_reportes', label: 'Descargar Informes PDF', desc: 'Descarga de informes oficiales validados por patólogo', category: 'Resultados & Reportes' },
-  { id: 'crear_pacientes', label: 'Registrar Nuevos Pacientes', desc: 'Ingresar mascotas y tutores a la base de datos de la clínica', category: 'Gestión de Pacientes' },
-  { id: 'editar_pacientes', label: 'Editar Fichas de Pacientes', desc: 'Actualizar peso, constantes vitales, alergias y antecedentes', category: 'Gestión de Pacientes' },
-  { id: 'registrar_consultas', label: 'Registrar Consultas Médicas', desc: 'Anotar evoluciones clínicas, diagnósticos presuntivos y recetas', category: 'Gestión de Pacientes' },
-  { id: 'acceso_todas_sedes', label: 'Acceso Multi-sede', desc: 'Ver pacientes y exámenes de todas las sedes de la clínica', category: 'Operaciones Multi-sede' },
-  { id: 'ver_trazabilidad', label: 'Rastrear Muestras & Delivery', desc: 'Ver estado en tiempo real de recolección y logística', category: 'Logística' },
-  { id: 'gestionar_equipo', label: 'Administrar Equipo Médico & Sedes', desc: 'Crear usuarios, modificar sedes y asignar roles', category: 'Administración' },
-  { id: 'bloquear_usuarios', label: 'Bloquear y Desactivar Accesos', desc: 'Suspender cuentas por rotación, despido o auditoría', category: 'Administración' },
-];
+// Catálogo de permisos y permisos por rol: un solo lugar para todo el portal
+import { AVAILABLE_PERMISSIONS, getPermissionsForRole, checkVetPermission, can } from '../utils/permissions.js';
 
-export function getPermissionsForRole(role = 'veterinario_planta') {
-  const newPerms = {};
-  if (role === 'director_medico') {
-    AVAILABLE_PERMISSIONS.forEach((p) => { newPerms[p.id] = true; });
-  } else if (role === 'asistente') {
-    AVAILABLE_PERMISSIONS.forEach((p) => {
-      newPerms[p.id] = ['crear_pacientes', 'ver_resultados'].includes(p.id);
-    });
-  } else if (role === 'veterinario_rotativo') {
-    AVAILABLE_PERMISSIONS.forEach((p) => {
-      newPerms[p.id] = [
-        'solicitar_examenes',
-        'solicitar_clinicas',
-        'solicitar_microbiota',
-        'solicitar_control',
-        'ver_resultados',
-        'descargar_reportes',
-        'crear_pacientes',
-        'editar_pacientes',
-        'registrar_consultas',
-        'acceso_todas_sedes',
-        'ver_trazabilidad',
-      ].includes(p.id);
-    });
-  } else if (role === 'veterinario_especialista') {
-    AVAILABLE_PERMISSIONS.forEach((p) => {
-      newPerms[p.id] = [
-        'solicitar_examenes',
-        'solicitar_clinicas',
-        'solicitar_microbiota',
-        'solicitar_control',
-        'ver_resultados',
-        'descargar_reportes',
-        'crear_pacientes',
-        'editar_pacientes',
-        'registrar_consultas',
-        'ver_trazabilidad',
-      ].includes(p.id);
-    });
-  } else {
-    // veterinario_planta por defecto
-    AVAILABLE_PERMISSIONS.forEach((p) => {
-      newPerms[p.id] = [
-        'solicitar_examenes',
-        'solicitar_clinicas',
-        'solicitar_microbiota',
-        'solicitar_control',
-        'ver_resultados',
-        'descargar_reportes',
-        'crear_pacientes',
-        'registrar_consultas',
-      ].includes(p.id);
-    });
-  }
-  return newPerms;
-}
-
-const PERMISSION_ALIASES = {
-  solicitar_examenes: ['solicitarExamenes', 'solicitar_examenes'],
-  solicitar_clinicas: ['solicitarClinicas', 'solicitar_clinicas'],
-  solicitar_microbiota: ['solicitarMicrobiota', 'solicitar_microbiota'],
-  solicitar_control: ['solicitarControl', 'solicitar_control'],
-  ver_resultados: ['verResultados', 'ver_resultados'],
-  descargar_reportes: ['descargarInformes', 'descargar_reportes', 'descargar_informes'],
-  crear_pacientes: ['crearPacientes', 'crear_pacientes'],
-  editar_pacientes: ['editarHistorias', 'editar_pacientes', 'editar_historias'],
-  registrar_consultas: ['registrarConsultas', 'registrar_consultas'],
-  acceso_todas_sedes: ['accesoTodasLasSedes', 'acceso_todas_sedes'],
-  ver_trazabilidad: ['verTrazabilidad', 'ver_trazabilidad'],
-  gestionar_equipo: ['gestionarSedes', 'gestionar_equipo', 'gestionar_sedes'],
-  bloquear_usuarios: ['anularOrdenes', 'bloquear_usuarios', 'bloquearUsuarios'],
-};
-
-export function checkVetPermission(vetPermisos, permId) {
-  if (!vetPermisos) return false;
-  const aliases = PERMISSION_ALIASES[permId] || [permId];
-  if (Array.isArray(vetPermisos)) {
-    return aliases.some((a) => vetPermisos.includes(a));
-  }
-  if (typeof vetPermisos === 'object') {
-    return aliases.some((a) => Boolean(vetPermisos[a]));
-  }
-  return false;
-}
+export { AVAILABLE_PERMISSIONS, getPermissionsForRole, checkVetPermission };
 
 export default function VistaGestionClinicaUnificada({ currentUser = null, activeClinic: propActiveClinic = null, onNotify }) {
   const [activeTab, setActiveTab] = useState('equipo'); // 'equipo' | 'sedes' | 'clinica'
@@ -223,6 +126,15 @@ export default function VistaGestionClinicaUnificada({ currentUser = null, activ
     }
   };
 
+  // Quién puede administrar: la cuenta de la veterinaria o un médico con el permiso
+  const canManage = can(currentUser, 'gestionar_equipo');
+  const canBlock = can(currentUser, 'bloquear_usuarios', 'gestionar_equipo');
+  const isDirectorSession = !currentUser?.isVeterinarioAsociado || currentUser?.vetRol === 'director_medico';
+  // Nadie edita su propio acceso desde aquí, y solo un director modifica a otro director
+  const canEditVet = (vet) => canManage
+    && !(currentUser?.isVeterinarioAsociado && vet.id === currentUser.vetId)
+    && (isDirectorSession || vet.rol !== 'director_medico');
+
   const handleNotify = (msg) => {
     if (onNotify) onNotify(msg);
   };
@@ -266,22 +178,10 @@ export default function VistaGestionClinicaUnificada({ currentUser = null, activ
       initialPerms[p.id] = checkVetPermission(vet.permisos, p.id);
     });
 
+    // Sin permisos asignados (p. ej. asociado pendiente): se proponen los de su rol
     const hasAnyPerm = Object.values(initialPerms).some(Boolean);
     if (!hasAnyPerm) {
-      if (vet.esDirector || vet.rol === 'director_medico') {
-        AVAILABLE_PERMISSIONS.forEach((p) => {
-          initialPerms[p.id] = true;
-        });
-      } else {
-        const defaultRole = vet.rol || 'veterinario_planta';
-        AVAILABLE_PERMISSIONS.forEach((p) => {
-          if (defaultRole === 'asistente') {
-            initialPerms[p.id] = ['crear_pacientes', 'ver_resultados'].includes(p.id);
-          } else {
-            initialPerms[p.id] = !['gestionar_equipo', 'bloquear_usuarios'].includes(p.id);
-          }
-        });
-      }
+      Object.assign(initialPerms, getPermissionsForRole(vet.esDirector ? 'director_medico' : (vet.rol || 'veterinario_planta')));
     }
 
     setEditVetForm({
@@ -597,12 +497,14 @@ export default function VistaGestionClinicaUnificada({ currentUser = null, activ
               </select>
             </div>
 
+            {canManage && (
             <button
               onClick={() => setShowAddVetModal(true)}
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#6F2BCC] hover:bg-[#581ea3] text-white font-bold text-xs shadow-xs transition-all cursor-pointer shrink-0"
             >
               <span>+</span> Nuevo Profesional Médico
             </button>
+            )}
           </div>
 
           {/* LISTADO LIMPIO DE VETERINARIOS (NO SATURADO) */}
@@ -623,7 +525,7 @@ export default function VistaGestionClinicaUnificada({ currentUser = null, activ
                     : 'Como es una clínica nueva, todo comienza limpio. Puedes registrar a tu director médico y equipo haciendo clic en "+ Nuevo Profesional Médico".'}
                 </p>
               </div>
-              {!searchTerm && statusFilter === 'all' && (
+              {canManage && !searchTerm && statusFilter === 'all' && (
                 <button
                   type="button"
                   onClick={() => setShowAddVetModal(true)}
@@ -723,6 +625,7 @@ export default function VistaGestionClinicaUnificada({ currentUser = null, activ
                       <span>👁️</span> Ver Ficha & Permisos
                     </button>
 
+                    {canEditVet(vet) && (
                     <button
                       type="button"
                       onClick={() => handleOpenEditModal(vet)}
@@ -730,6 +633,7 @@ export default function VistaGestionClinicaUnificada({ currentUser = null, activ
                     >
                       <span>✏️</span> Editar
                     </button>
+                    )}
                   </div>
                 </div>
               );
@@ -753,12 +657,14 @@ export default function VistaGestionClinicaUnificada({ currentUser = null, activ
                 Cada sede comparte el mismo NIT matriz de la clínica con un identificador consecutivo legal (#nit-1, #nit-2, etc.).
               </p>
             </div>
+            {canManage && (
             <button
               onClick={() => setShowAddSedeModal(true)}
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#6F2BCC] hover:bg-[#581ea3] text-white font-bold text-xs shadow-xs transition-all cursor-pointer shrink-0"
             >
               <span>+</span> Agregar Sucursal / Sede
             </button>
+            )}
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -820,12 +726,14 @@ export default function VistaGestionClinicaUnificada({ currentUser = null, activ
                 Datos de razón social, NIT principal y correos de notificación de VetLab.
               </p>
             </div>
+            {canManage && (
             <button
               onClick={() => setIsEditingClinicData(!isEditingClinicData)}
               className="px-4 py-2 rounded-xl bg-purple-50 text-[#6F2BCC] font-bold text-xs hover:bg-purple-100 transition-colors cursor-pointer"
             >
               {isEditingClinicData ? '✕ Cancelar' : '✏️ Editar Datos'}
             </button>
+            )}
           </div>
 
           <form onSubmit={handleSaveClinicData} className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
@@ -1118,7 +1026,7 @@ export default function VistaGestionClinicaUnificada({ currentUser = null, activ
                     }}
                     className="w-full px-3.5 py-2 border border-slate-200 rounded-xl font-semibold bg-white cursor-pointer"
                   >
-                    <option value="director_medico">Director Médico / Admin Principal</option>
+                    <option value="director_medico" disabled={!isDirectorSession}>Director Médico / Admin Principal</option>
                     <option value="veterinario_especialista">Veterinario Especialista</option>
                     <option value="veterinario_planta">Veterinario de Planta</option>
                     <option value="veterinario_rotativo">Veterinario Rotativo Inter-sedes</option>
@@ -1309,11 +1217,15 @@ export default function VistaGestionClinicaUnificada({ currentUser = null, activ
                 <label className="block font-bold text-slate-800 uppercase tracking-wider text-[11px]">
                   Estado de la Cuenta
                 </label>
+                {!canBlock && (
+                  <p className="text-[11px] text-slate-500">Solo quien tenga el permiso de bloquear accesos puede cambiar el estado.</p>
+                )}
                 <div>
                   <select
                     value={editVetForm.estado}
+                    disabled={!canBlock}
                     onChange={(e) => setEditVetForm({ ...editVetForm, estado: e.target.value })}
-                    className="w-full px-3.5 py-2 border border-slate-200 rounded-xl bg-white font-semibold text-xs cursor-pointer"
+                    className="w-full px-3.5 py-2 border border-slate-200 rounded-xl bg-white font-semibold text-xs cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
                   >
                     <option value="activo">Activo</option>
                     <option value="inactivo">Inactivo</option>
@@ -1463,7 +1375,7 @@ export default function VistaGestionClinicaUnificada({ currentUser = null, activ
                     }}
                     className="w-full px-3.5 py-2 border border-slate-200 rounded-xl font-semibold bg-white cursor-pointer"
                   >
-                    <option value="director_medico">Director Médico / Admin Principal</option>
+                    <option value="director_medico" disabled={!isDirectorSession}>Director Médico / Admin Principal</option>
                     <option value="veterinario_especialista">Veterinario Especialista</option>
                     <option value="veterinario_planta">Veterinario de Planta</option>
                     <option value="veterinario_rotativo">Veterinario Rotativo Inter-sedes</option>

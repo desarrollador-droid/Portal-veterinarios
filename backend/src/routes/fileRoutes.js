@@ -1,9 +1,10 @@
-import { Router } from 'express';
+﻿import { Router } from 'express';
 import { fileStorageService, parseFileToken } from '../services/fileStorageService.js';
+import { requireSession } from '../middlewares/sessionAuth.js';
 
 const router = Router();
 
-// Límite simple de subidas por IP (30 cada 10 minutos)
+// LÃ­mite simple de subidas por IP (30 cada 10 minutos)
 const UPLOAD_WINDOW_MS = 10 * 60 * 1000;
 const UPLOAD_MAX = 30;
 const uploadsByIp = new Map();
@@ -20,9 +21,9 @@ const publicBase = (req) => (process.env.PUBLIC_API_URL || `${req.protocol}://${
 /**
  * POST /api/files
  * Body: { dataUrl, fileName, category, ownerId }
- * Responde: { success, data: { ...ref, url } } donde url es la dirección del backend que entrega el archivo.
+ * Responde: { success, data: { ...ref, url } } donde url es la direcciÃ³n del backend que entrega el archivo.
  */
-router.post('/', async (req, res) => {
+router.post('/', requireSession, async (req, res) => {
   try {
     if (uploadRateLimited(req.ip)) {
       return res.status(429).json({ success: false, message: 'Demasiadas subidas seguidas. Intenta de nuevo en unos minutos.' });
@@ -39,7 +40,7 @@ router.post('/', async (req, res) => {
 
 /**
  * GET /api/files/:token
- * Entrega el archivo (en línea). ?download=1 fuerza la descarga con su nombre original.
+ * Entrega el archivo (en lÃ­nea). ?download=1 fuerza la descarga con su nombre original.
  */
 router.get('/:token', async (req, res) => {
   const ref = parseFileToken(req.params.token);

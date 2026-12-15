@@ -9,6 +9,7 @@ import { patientApi } from '../services/patientApi.js';
 import { downloadClinicalHistoryDocument } from '../utils/clinicalHistoryDocument.js';
 import { hasReportedAllergy, getAllergyDisplay } from '../utils/allergyHelpers.js';
 import { displayVetName, sessionVetName } from '../utils/vetNames.js';
+import { can, EXAM_PERMISSIONS } from '../utils/permissions.js';
 
 import { SAMPLE_DOCS_BY_PATIENT } from '../data/sampleDocumentsData.js';
 export { SAMPLE_DOCS_BY_PATIENT };
@@ -120,6 +121,10 @@ export default function ModalFichaPaciente({
   };
 
   const isDeceased = patient.status === 'fallecido';
+  // Acciones según el rol del médico en su veterinaria
+  const canEditPatient = can(currentUser, 'editar_pacientes');
+  const canConsult = can(currentUser, 'registrar_consultas');
+  const canRequestExam = can(currentUser, ...EXAM_PERMISSIONS);
   const fullPatientName = `${patient.name} ${patient.lastName || ''}`.trim();
 
   const getStatusBadge = (status) => {
@@ -317,7 +322,7 @@ export default function ModalFichaPaciente({
                   >
                     <span>🔒</span> Editar información (Bloqueada)
                   </button>
-                ) : (
+                ) : canEditPatient && (
                   <button
                     onClick={() => setShowEditModal(true)}
                     className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#6F2BCC] text-[#6F2BCC] dark:text-[#a78bfa] dark:border-[#a78bfa] hover:bg-sky-50 dark:hover:bg-purple-950/40 font-semibold text-xs transition-colors shadow-2xs cursor-pointer"
@@ -427,7 +432,7 @@ export default function ModalFichaPaciente({
                 />
               </div>
             ) : (
-              !isDeceased && (
+              !isDeceased && canRequestExam && (
                 <div className="mt-4 p-4 rounded-xl bg-slate-50 border border-dashed border-slate-200 flex items-center justify-between text-xs text-slate-500">
                   <div className="flex items-center gap-2">
                     <span>🔬</span>
@@ -1010,7 +1015,7 @@ export default function ModalFichaPaciente({
                         Evolución médica, constantes vitales y tratamientos registrados
                       </p>
                     </div>
-                    {!isDeceased && (
+                    {!isDeceased && canConsult && (
                       <button
                         onClick={() => setShowConsultationModal(true)}
                         className="px-3.5 py-1.5 rounded-xl bg-sky-50 text-sky-700 hover:bg-sky-100 font-bold text-xs border border-sky-200 cursor-pointer shadow-2xs transition-colors flex items-center gap-1.5"
@@ -1135,7 +1140,7 @@ export default function ModalFichaPaciente({
                         Resultados moleculares, amplificación genética y diagnósticos de laboratorio
                       </p>
                     </div>
-                    {!isDeceased && (
+                    {!isDeceased && canRequestExam && (
                       <button
                         onClick={handleOpenExam}
                         className="px-3.5 py-1.5 rounded-xl bg-[#6F2BCC] text-white hover:bg-[#581ea3] font-bold text-xs shadow-xs cursor-pointer"
@@ -1382,12 +1387,14 @@ export default function ModalFichaPaciente({
                               </div>
 
                               <div className="flex items-center gap-2">
+                                {can(currentUser, 'descargar_reportes') && (
                                 <button
                                   onClick={() => handleDownloadHistory()}
                                   className="text-xs text-[#6F2BCC] hover:text-[#581ea3] font-bold underline cursor-pointer flex items-center gap-1"
                                 >
                                   <span>📄</span> Descargar Informe Completo en PDF / Historia Clínica →
                                 </button>
+                                )}
                               </div>
                             </div>
                           </div>

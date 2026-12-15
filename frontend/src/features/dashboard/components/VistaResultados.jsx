@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { downloadClinicalHistoryDocument } from '../utils/clinicalHistoryDocument.js';
 import { authService } from '../../auth/services/authService.js';
 import { displayVetName } from '../utils/vetNames.js';
+import { can } from '../utils/permissions.js';
 import InformesLaboratorio from './InformesLaboratorio.jsx';
 
 export default function VistaResultados({
@@ -652,12 +653,14 @@ export default function VistaResultados({
                       <span>Ver Ficha</span>
                       <span>→</span>
                     </button>
+                    {can(currentUser, 'descargar_reportes') && (
                     <button
                       onClick={() => downloadClinicalHistoryDocument(item.patient)}
                       className="px-3.5 py-1.5 rounded-xl bg-[#6F2BCC] hover:bg-[#581ea3] text-white font-bold text-xs shadow-xs cursor-pointer transition-all flex items-center gap-1"
                     >
                       <span>📥</span> Informe Visual
                     </button>
+                    )}
                   </div>
                 </div>
 

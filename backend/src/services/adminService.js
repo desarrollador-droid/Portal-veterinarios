@@ -5,6 +5,8 @@ import qpcrService from './qpcrService.js';
 import { resultadosService } from './resultadosService.js';
 import { patientsStore, calculateAgeFromBirthDate } from '../models/patientModel.js';
 import { ROLE_PRESETS, AVAILABLE_PERMISSIONS } from '../models/clinicModel.js';
+import { normalizePermissions } from '../utils/permissions.js';
+import { sanitizeClinic as sanitizeClinicBase, sanitizeVet } from '../utils/sanitize.js';
 
 /**
  * Módulos del portal veterinario que el administrador puede habilitar / deshabilitar por cliente.
@@ -57,26 +59,8 @@ const resolvePatientClinic = (p, index) => {
   return (nit && index.byNit.get(nit)) || (p.clinicId && index.byId.get(p.clinicId)) || null;
 };
 
-/** Quita datos sensibles antes de enviar al panel */
-const sanitizeClinic = (c) => {
-  if (!c) return c;
-  const { contrasena, password, ...rest } = c;
-  return {
-    ...rest,
-    tieneContrasena: Boolean(contrasena || password),
-    veterinariosAsociados: (c.veterinariosAsociados || []).map(sanitizeVet),
-  };
-};
-
-const sanitizeVet = (v) => {
-  if (!v) return v;
-  const { contrasena, password, pin, ...rest } = v;
-  return {
-    ...rest,
-    observaciones: String(rest.observaciones || '').replace(/\[PWD:[^\]]+\]\s*/gi, '').trim(),
-    tieneContrasena: Boolean(contrasena || password || pin),
-  };
-};
+/** Quita datos sensibles antes de enviar al panel (el panel conserva el código del QR) */
+const sanitizeClinic = (c) => sanitizeClinicBase(c, { keepIntakeCode: true });
 
 const fetchAllKeaVets = async (force = false) => {
   const now = Date.now();
@@ -907,7 +891,7 @@ export const adminService = {
         if (!permisos) localVet.permisos = { ...ROLE_PRESETS[rol].permisos };
       }
       if (permisos && typeof permisos === 'object') {
-        localVet.permisos = { ...(localVet.permisos || {}), ...permisos };
+        localVet.permisos = normalizePermissions(permisos) || localVet.permisos;
       }
       if (estado === 'bloqueado') {
         localVet.estado = 'bloqueado';

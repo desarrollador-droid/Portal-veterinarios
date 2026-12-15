@@ -77,7 +77,7 @@ export function maskEmail(email) {
 }
 
 /** Correo principal de la cuenta (columna EMAIL de Kea); si no tiene, el de facturación. */
-function clinicEmail(clinic) {
+export function clinicEmail(clinic) {
   return [clinic?.correos?.resultados, clinic?.email, clinic?.correos?.facturacion]
     .map(normEmail)
     .find(isEmail) || '';
@@ -87,7 +87,7 @@ function clinicEmail(clinic) {
  * Busca la cuenta con las mismas prioridades del inicio de sesión:
  * NIT exacto de veterinaria → médico asociado (correo, cédula, tarjeta profesional) → veterinaria por correo.
  */
-function findAccount(identifier) {
+export function findAccount(identifier) {
   const raw = String(identifier || '').trim();
   if (!raw) return null;
   const q = raw.toLowerCase();
@@ -151,12 +151,15 @@ function registerIpRequest(ip) {
   ipRequests.set(ip, list);
 }
 
-function buildEmail({ name, code }) {
+function buildEmail({ name, code, purpose = 'reset' }) {
   const minutes = Math.round(CODE_TTL_MS / 60000);
+  const isCreate = purpose === 'create';
   const text = [
     `Hola, ${name}:`,
     '',
-    'Recibimos una solicitud para restablecer la contraseña de tu cuenta en el Portal Veterinario de On Site Diagnostic.',
+    isCreate
+      ? 'Para proteger tu cuenta, el Portal Veterinario de On Site Diagnostic ahora pide contraseña. Usa este código para crear la tuya.'
+      : 'Recibimos una solicitud para restablecer la contraseña de tu cuenta en el Portal Veterinario de On Site Diagnostic.',
     '',
     `Tu código de verificación es: ${code}`,
     '',
@@ -182,9 +185,9 @@ function buildEmail({ name, code }) {
         <tr><td align="center" style="padding:32px 32px 8px">${logo}</td></tr>
         <tr><td align="center" style="padding:0 32px 24px;font-size:12px;font-weight:bold;letter-spacing:1.5px;text-transform:uppercase;color:#8b7bb0">Portal Veterinario</td></tr>
         <tr><td style="padding:0 32px">
-          <h1 style="margin:0 0 16px;font-size:22px;line-height:1.3;color:#2B017C">Restablece tu contraseña</h1>
+          <h1 style="margin:0 0 16px;font-size:22px;line-height:1.3;color:#2B017C">${isCreate ? 'Crea tu contraseña' : 'Restablece tu contraseña'}</h1>
           <p style="margin:0 0 12px;font-size:15px;line-height:1.6">Hola, <strong>${escapeHtml(name)}</strong>:</p>
-          <p style="margin:0 0 24px;font-size:15px;line-height:1.6">Recibimos una solicitud para restablecer la contraseña de tu cuenta en el Portal Veterinario de On Site Diagnostic. Usa este código para continuar:</p>
+          <p style="margin:0 0 24px;font-size:15px;line-height:1.6">${isCreate ? 'Para proteger tu cuenta, el Portal Veterinario de On Site Diagnostic ahora pide contraseña. Usa este código para crear la tuya:' : 'Recibimos una solicitud para restablecer la contraseña de tu cuenta en el Portal Veterinario de On Site Diagnostic. Usa este código para continuar:'}</p>
         </td></tr>
         <tr><td align="center" style="padding:0 32px">
           <div style="display:inline-block;padding:18px 28px;background:#f5f0ff;border:1px solid #e4d8fb;border-radius:14px;font-size:34px;font-weight:bold;letter-spacing:10px;color:${BRAND};font-family:'Courier New',Courier,monospace">${code}</div>
@@ -270,7 +273,7 @@ export const passwordResetService = {
     };
   },
 
-  async requestCode(identifier, ip = 'unknown') {
+  async requestCode(identifier, ip = 'unknown', { purpose = 'reset' } = {}) {
     if (!String(identifier || '').trim()) {
       throw httpError('Ingresa tu NIT, cédula, tarjeta profesional o correo electrónico.');
     }
@@ -307,8 +310,9 @@ export const passwordResetService = {
     }
 
     const code = String(crypto.randomInt(0, 1_000_000)).padStart(6, '0');
-    const { text, html, attachments } = buildEmail({ name: accountName(account), code });
-    await emailService.send({ to: email, subject: `${code} es tu código para restablecer la contraseña · OSD`, text, html, attachments });
+    const { text, html, attachments } = buildEmail({ name: accountName(account), code, purpose });
+    const subjectAction = purpose === 'create' ? 'crear tu contraseña' : 'restablecer la contraseña';
+    await emailService.send({ to: email, subject: `${code} es tu código para ${subjectAction} · OSD`, text, html, attachments });
 
     pendingCodes.set(key, {
       hash: hashCode(key, code),

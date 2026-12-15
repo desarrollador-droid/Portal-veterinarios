@@ -7,87 +7,50 @@
  * 2. 'independiente': Médico Independiente con tarjeta profesional, consultorio o domiciliario.
  */
 
+import { ROLE_PERMISSIONS } from '../utils/permissions.js';
+
+// Catálogo de permisos (los ids y los permisos de cada rol viven en utils/permissions.js)
 export const AVAILABLE_PERMISSIONS = [
-  { id: 'crearPacientes', label: 'Crear Pacientes', desc: 'Registrar y admitir nuevos pacientes en el sistema' },
-  { id: 'solicitarExamenes', label: 'Solicitar Exámenes', desc: 'Solicitar pruebas qPCR y del catálogo clínico' },
-  { id: 'verResultados', label: 'Ver Resultados', desc: 'Consultar curvas qPCR e informes diagnósticos' },
-  { id: 'descargarInformes', label: 'Descargar Informes', desc: 'Descargar informes oficiales en PDF' },
-  { id: 'accesoTodasLasSedes', label: 'Acceso Multi-sede', desc: 'Ver pacientes y exámenes de todas las sedes de la clínica' },
-  { id: 'editarHistorias', label: 'Editar Historias Clínicas', desc: 'Modificar anamnesis, factores de riesgo y antecedentes' },
-  { id: 'gestionarSedes', label: 'Gestionar Sedes', desc: 'Administrar información de sedes y logística' },
-  { id: 'anularOrdenes', label: 'Anular Órdenes', desc: 'Cancelar o anular solicitudes de exámenes' },
+  { id: 'solicitar_examenes', label: 'Solicitar Exámenes qPCR', desc: 'Crear nuevas órdenes moleculares qPCR y solicitar recolección' },
+  { id: 'solicitar_clinicas', label: 'Solicitar Catálogo Clínicas', desc: 'Acceso a las pruebas diagnósticas del catálogo clínico' },
+  { id: 'solicitar_microbiota', label: 'Solicitar Microbiota', desc: 'Solicitud de kits y recolección de microbiota gastrointestinal' },
+  { id: 'solicitar_control', label: 'Solicitar Exámenes de Control', desc: 'Generar seguimiento sobre agentes positivos previos' },
+  { id: 'ver_resultados', label: 'Ver Resultados de Laboratorio', desc: 'Consultar informes y resultados emitidos' },
+  { id: 'descargar_reportes', label: 'Descargar Informes PDF', desc: 'Descargar informes oficiales' },
+  { id: 'crear_pacientes', label: 'Registrar Nuevos Pacientes', desc: 'Ingresar mascotas y tutores, y usar el QR de pre-registro' },
+  { id: 'editar_pacientes', label: 'Editar Fichas de Pacientes', desc: 'Actualizar datos, antecedentes y documentos del paciente' },
+  { id: 'registrar_consultas', label: 'Registrar Consultas Médicas', desc: 'Anotar evoluciones clínicas, diagnósticos y recetas' },
+  { id: 'acceso_todas_sedes', label: 'Acceso Multi-sede', desc: 'Ver pacientes y exámenes de todas las sedes de la clínica' },
+  { id: 'ver_trazabilidad', label: 'Rastrear Muestras', desc: 'Ver el seguimiento de las muestras enviadas' },
+  { id: 'gestionar_equipo', label: 'Administrar Equipo Médico & Sedes', desc: 'Editar la veterinaria, sedes, médicos, roles y permisos' },
+  { id: 'bloquear_usuarios', label: 'Bloquear y Desactivar Accesos', desc: 'Suspender cuentas de médicos del equipo' },
 ];
 
 export const ROLE_PRESETS = {
   director_medico: {
     nombre: 'Director Médico / Admin Principal',
     descripcion: 'Control total de la clínica, todas las sedes, gestión de equipo y permisos',
-    permisos: {
-      crearPacientes: true,
-      solicitarExamenes: true,
-      verResultados: true,
-      descargarInformes: true,
-      accesoTodasLasSedes: true,
-      editarHistorias: true,
-      gestionarSedes: true,
-      anularOrdenes: true,
-    },
+    permisos: { ...ROLE_PERMISSIONS.director_medico },
   },
   veterinario_especialista: {
     nombre: 'Veterinario Especialista',
     descripcion: 'Atención clínica, solicitud y revisión especializada de exámenes',
-    permisos: {
-      crearPacientes: true,
-      solicitarExamenes: true,
-      verResultados: true,
-      descargarInformes: true,
-      accesoTodasLasSedes: false,
-      editarHistorias: true,
-      gestionarSedes: false,
-      anularOrdenes: false,
-    },
+    permisos: { ...ROLE_PERMISSIONS.veterinario_especialista },
   },
   veterinario_planta: {
     nombre: 'Veterinario de Planta',
     descripcion: 'Consultas de rutina, admisión de pacientes y solicitud de pruebas',
-    permisos: {
-      crearPacientes: true,
-      solicitarExamenes: true,
-      verResultados: true,
-      descargarInformes: true,
-      accesoTodasLasSedes: false,
-      editarHistorias: false,
-      gestionarSedes: false,
-      anularOrdenes: false,
-    },
+    permisos: { ...ROLE_PERMISSIONS.veterinario_planta },
   },
   veterinario_rotativo: {
     nombre: 'Veterinario Rotativo Inter-sedes',
     descripcion: 'Atención en múltiples sedes rotativas con acceso a sedes asignadas',
-    permisos: {
-      crearPacientes: true,
-      solicitarExamenes: true,
-      verResultados: true,
-      descargarInformes: true,
-      accesoTodasLasSedes: true,
-      editarHistorias: true,
-      gestionarSedes: false,
-      anularOrdenes: false,
-    },
+    permisos: { ...ROLE_PERMISSIONS.veterinario_rotativo },
   },
   asistente: {
     nombre: 'Asistente / Auxiliar Veterinario',
     descripcion: 'Pre-registro de pacientes y consulta básica de resultados',
-    permisos: {
-      crearPacientes: true,
-      solicitarExamenes: false,
-      verResultados: true,
-      descargarInformes: false,
-      accesoTodasLasSedes: false,
-      editarHistorias: false,
-      gestionarSedes: false,
-      anularOrdenes: false,
-    },
+    permisos: { ...ROLE_PERMISSIONS.asistente },
   },
 };
 
