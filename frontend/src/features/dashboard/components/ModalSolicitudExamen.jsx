@@ -946,9 +946,10 @@ export default function ModalSolicitudExamen({
       housingArea: rf.housingArea || '',
       housingType: rf.housingType || '',
       otherHousingType: rf.otherHousingType || '',
-      livesWithOtherAnimals: typeof rf.livesWithOtherAnimals === 'boolean' ? rf.livesWithOtherAnimals : null,
+      // Siempre sin responder: se preguntan en cada solicitud (los datos viejos guardaban "No" por defecto)
+      livesWithOtherAnimals: null,
       cohabitingSpecies: Array.isArray(rf.cohabitingSpecies) ? rf.cohabitingSpecies : [],
-      recentTravel: typeof rf.recentTravel === 'boolean' ? rf.recentTravel : null,
+      recentTravel: null,
       recentTravelDetails: rf.recentTravelDetails || '',
       ruralAccess: Boolean(rf.ruralAccess),
       parasiteExposure: Boolean(rf.parasiteExposure),
@@ -1272,9 +1273,10 @@ export default function ModalSolicitudExamen({
         housingArea: rf.housingArea || '',
         housingType: rf.housingType || '',
         otherHousingType: rf.otherHousingType || '',
-        livesWithOtherAnimals: typeof rf.livesWithOtherAnimals === 'boolean' ? rf.livesWithOtherAnimals : null,
+        // Siempre sin responder: se preguntan en cada solicitud (los datos viejos guardaban "No" por defecto)
+        livesWithOtherAnimals: null,
         cohabitingSpecies: Array.isArray(rf.cohabitingSpecies) ? rf.cohabitingSpecies : [],
-        recentTravel: typeof rf.recentTravel === 'boolean' ? rf.recentTravel : null,
+        recentTravel: null,
         recentTravelDetails: rf.recentTravelDetails || '',
         ruralAccess: Boolean(rf.ruralAccess),
         parasiteExposure: Boolean(rf.parasiteExposure),
@@ -2183,15 +2185,83 @@ export default function ModalSolicitudExamen({
     return missing;
   };
 
+  /* ---- Adjuntos antes de pasar a Perfiles ----
+     Con lo obligatorio completo se pregunta si se van a adjuntar la historia clínica y el examen.
+     "No" pasa a Perfiles; "Sí" espera a que se adjunten (sin avanzar solo). */
+  const [attachChoice, setAttachChoice] = useState(null); // null | 'si' | 'no'
+  const [attachPromptOpen, setAttachPromptOpen] = useState(false);
+  useEffect(() => { setAttachChoice(null); setAttachPromptOpen(false); }, [activePatient?.id]);
+
+  const hemogramaListo = hasCuadroHematico
+    || [cuadroHematicoHematocrito, cuadroHematicoHemoglobina, cuadroHematicoLeucocitos, cuadroHematicoPlaquetas]
+      .some((v) => String(v || '').trim());
+  const adjuntosEsperados = [
+    {
+      key: 'historia',
+      label: 'Historia clínica y exámenes previos',
+      done: hasHistoriaClinica && historiaClinicaUpload.state !== 'uploading',
+      uploading: historiaClinicaUpload.state === 'uploading',
+      target: 'step3-historia-card',
+    },
+    ...(hasPreviousClinicalExam === 'si' ? [{
+      key: 'hemograma',
+      label: 'Examen: hemograma / cuadro hemático (archivo o valores)',
+      done: hemogramaListo && cuadroHematicoUpload.state !== 'uploading',
+      uploading: cuadroHematicoUpload.state === 'uploading',
+      target: 'step3-previous-exam-card',
+    }] : []),
+  ];
+  const adjuntosCompletos = adjuntosEsperados.every((a) => a.done);
+
+  const openAttachPrompt = () => {
+    setAttachPromptOpen(true);
+    setTimeout(() => scrollToField('step3-attach-prompt'), 50);
+  };
+
+  /** Respuesta a "¿Deseas adjuntar…?" (botón o voz). "Sí" espera los adjuntos; "No" pasa a Perfiles. */
+  const chooseAttach = (choice) => {
+    setAttachChoice(choice);
+    if (choice === 'si') {
+      const first = adjuntosEsperados.find((a) => !a.done);
+      if (first) setTimeout(() => scrollToField(first.target), 50);
+      return;
+    }
+    setAttachPromptOpen(false);
+    setStepValidationErrors([]);
+    setCurrentStep(4);
+  };
+
+  /** Paso 3 → 4: valida lo obligatorio y, si faltan adjuntos sin decidir, pregunta antes de avanzar */
+  const tryAdvanceFromStep3 = () => {
+    const missing = getMissingStep3();
+    if (missing.length > 0) {
+      setStepValidationErrors(missing);
+      scrollToField(missing[0]);
+      return false;
+    }
+    setStepValidationErrors([]);
+    if (!adjuntosCompletos && attachChoice !== 'no') {
+      openAttachPrompt();
+      return false;
+    }
+    setAttachPromptOpen(false);
+    setCurrentStep(4);
+    return true;
+  };
+
   /* ---- Avance automático con el dictado ----
      Cuando lo dictado completa los obligatorios del paso, se pasa al siguiente tras una cuenta
      regresiva corta (cancelable). Del paso 2 al 3 se avanza aunque se siga dictando (el asistente
      sigue grabando); del 3 al 4 solo al terminar el dictado, para no cortar lo que falta. */
   const VOICE_ADVANCE_SECONDS = 3;
+  // Del 3 al 4 se espera un poco más: el micrófono puede seguir abierto (el dictado es continuo)
+  // y cada frase nueva reinicia la cuenta, para no cortar lo opcional que se esté dictando.
+  const VOICE_ADVANCE_SECONDS_STEP3 = 6;
   const [voiceArmed, setVoiceArmed] = useState(false); // el último cambio vino del dictado
   const [voiceBusy, setVoiceBusy] = useState(false); // el asistente graba o procesa
   const [voiceAdvance, setVoiceAdvance] = useState(null); // { to, left }
   const [voiceDeclinedStep, setVoiceDeclinedStep] = useState(null);
+  const [voiceApplyTick, setVoiceApplyTick] = useState(0); // sube con cada frase aplicada
   const voiceStepChangeRef = useRef(false);
 
   const voiceStepReady = voiceArmed
@@ -2199,15 +2269,105 @@ export default function ModalSolicitudExamen({
     && voiceDeclinedStep !== currentStep
     && ((currentStep === 2 && getMissingStep2().length === 0)
       || (currentStep === 3 && getMissingStep3().length === 0));
-  const voiceAdvanceTarget = voiceStepReady && (currentStep === 2 || !voiceBusy) ? currentStep + 1 : null;
+  // Del 3 al 4 solo hay cuenta regresiva si los adjuntos ya están o se dijo que no se adjuntan;
+  // si no, se pregunta primero (ver attachPrompt) y no se avanza solo.
+  // Con "Sí, voy a adjuntarlos" se continúa con el botón (puede querer agregar comentarios o valores).
+  const voiceStep3CanGo = attachChoice !== 'si' && (adjuntosCompletos || attachChoice === 'no');
+  const voiceAdvanceTarget = voiceStepReady && (currentStep === 2 || voiceStep3CanGo) ? currentStep + 1 : null;
+  const voiceNeedsAttachPrompt = voiceStepReady && currentStep === 3 && !voiceStep3CanGo;
+
+  useEffect(() => {
+    if (voiceNeedsAttachPrompt && !attachPromptOpen && attachChoice === null) openAttachPrompt();
+  }, [voiceNeedsAttachPrompt]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Si la pregunta aparece mientras se usa el dictado, el asistente la hace en voz alta
+  // y escucha el "sí" o "no" con el mismo micrófono.
+  const [voiceQuestionSeq, setVoiceQuestionSeq] = useState(0);
+  const [voiceQuestionOn, setVoiceQuestionOn] = useState(false);
+  useEffect(() => {
+    if (attachPromptOpen && attachChoice === null && (voiceArmed || voiceBusy)) {
+      setVoiceQuestionSeq((n) => n + 1);
+      setVoiceQuestionOn(true);
+    } else if (!attachPromptOpen || attachChoice !== null) {
+      setVoiceQuestionOn(false);
+    }
+  }, [attachPromptOpen, attachChoice]); // eslint-disable-line react-hooks/exhaustive-deps
+  const attachQuestionText = `Los campos obligatorios están completos. ¿Deseas adjuntar la historia clínica${hasPreviousClinicalExam === 'si' ? ' y el examen' : ''} antes de elegir los perfiles? Responde sí o no.`;
+  const voiceQuestion = voiceQuestionOn && currentStep === 3
+    ? {
+        id: `adjuntos-${voiceQuestionSeq}`,
+        text: attachQuestionText,
+        onAnswer: (answer) => {
+          if (answer === 'no') voiceToStep4Ref.current = true; // en Perfiles se pregunta por voz
+          chooseAttach(answer);
+          // Con "no" la confirmación la da la pregunta de Perfiles ("Pasamos a los perfiles…")
+          return answer === 'si' ? 'Listo, te espero mientras adjuntas los documentos.' : '';
+        },
+      }
+    : null;
+
+  /* ---- Paso 4 por voz: "¿Deseas escuchar los dos primeros perfiles?" ----
+     Al llegar a Perfiles desde el dictado se ofrece leer los dos perfiles con más coincidencia. */
+  const voiceToStep4Ref = useRef(false);
+  const [profilesQuestionSeq, setProfilesQuestionSeq] = useState(0);
+  const [profilesQuestionOn, setProfilesQuestionOn] = useState(false);
+  useEffect(() => {
+    if (currentStep === 4 && requestCategory === 'qpcr' && (voiceToStep4Ref.current || voiceBusy)) {
+      setProfilesQuestionSeq((n) => n + 1);
+      setProfilesQuestionOn(true);
+    } else if (currentStep !== 4) {
+      setProfilesQuestionOn(false);
+    }
+    voiceToStep4Ref.current = false;
+  }, [currentStep]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const porcentajeHablado = (value) => {
+    const n = Math.round(Number(String(value ?? '').replace('%', '').replace(',', '.')));
+    return Number.isFinite(n) ? `${n} por ciento` : '';
+  };
+  // Los nombres vienen en mayúsculas ("FELI-VECTOR"): la voz los deletrea como siglas.
+  // En minúsculas y sin guiones se leen como palabras ("feli vector").
+  const nombrePerfilHablado = (p) => String(p.title || p.code || 'perfil sin nombre')
+    .toLocaleLowerCase('es')
+    .replace(/[-_/]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const describirPerfilHablado = (p) => {
+    const nombre = nombrePerfilHablado(p);
+    const pct = porcentajeHablado(p.matchPercentage);
+    return pct ? `${nombre}, con ${pct} de coincidencia` : nombre;
+  };
+  const leerPerfilesRecomendados = () => {
+    const top = displayedRecommendedProfiles.slice(0, 2);
+    if (top.length === 0) return 'Todavía no hay perfiles recomendados para este paciente.';
+    if (top.length === 1) return `El perfil recomendado es ${describirPerfilHablado(top[0])}.`;
+    return `El primero es ${describirPerfilHablado(top[0])}. El segundo es ${describirPerfilHablado(top[1])}.`;
+  };
+  const profilesQuestion = profilesQuestionOn && currentStep === 4
+    ? {
+        id: `perfiles-${profilesQuestionSeq}`,
+        text: 'Pasamos a los perfiles qPCR. ¿Deseas escuchar los dos primeros perfiles recomendados con su porcentaje de coincidencia?',
+        onAnswer: (answer) => {
+          setProfilesQuestionOn(false);
+          return answer === 'si' ? leerPerfilesRecomendados() : 'Está bien.';
+        },
+      }
+    : null;
+  const voiceAdvanceSeconds = (to) => (to === 4 ? VOICE_ADVANCE_SECONDS_STEP3 : VOICE_ADVANCE_SECONDS);
 
   useEffect(() => {
     if (!voiceAdvanceTarget) { setVoiceAdvance(null); return; }
-    setVoiceAdvance((prev) => (prev?.to === voiceAdvanceTarget ? prev : { to: voiceAdvanceTarget, left: VOICE_ADVANCE_SECONDS }));
-  }, [voiceAdvanceTarget]);
+    setVoiceAdvance((prev) => (prev?.to === voiceAdvanceTarget ? prev : { to: voiceAdvanceTarget, left: voiceAdvanceSeconds(voiceAdvanceTarget) }));
+  }, [voiceAdvanceTarget]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Una frase nueva durante la cuenta hacia Perfiles la reinicia
+  useEffect(() => {
+    setVoiceAdvance((prev) => (prev && prev.to === 4 ? { ...prev, left: VOICE_ADVANCE_SECONDS_STEP3 } : prev));
+  }, [voiceApplyTick]);
 
   const goToVoiceStep = (to) => {
     voiceStepChangeRef.current = true;
+    if (to === 4) voiceToStep4Ref.current = true;
     setVoiceAdvance(null);
     setStepValidationErrors([]);
     setCurrentStep(to);
@@ -2285,6 +2445,7 @@ export default function ModalSolicitudExamen({
   /** Cambios del dictado por voz (paso 2: factores de riesgo; paso 3: evaluación clínica) */
   const handleApplyVoiceChanges = (changes) => {
     setVoiceArmed(true);
+    setVoiceApplyTick((t) => t + 1);
     Object.entries(changes).forEach(([field, value]) => {
       if (!field.startsWith('rf.')) return;
       const key = field.slice(3);
@@ -4795,6 +4956,7 @@ export default function ModalSolicitudExamen({
                 contextLabel={currentStep === 2 ? 'Factores de riesgo' : 'Evaluación clínica'}
                 scope="qpcr"
                 guide={voiceGuide}
+                question={voiceQuestion}
                 mapChanges={(data) => splitDictatedSyndromes(splitDictatedFindings(mapVoiceToSolicitudQpcr(data)))}
                 currentValues={{
                   hasPreviousClinicalExam,
@@ -4830,7 +4992,7 @@ export default function ModalSolicitudExamen({
                   <span className="font-semibold text-emerald-800 dark:text-emerald-200">
                     ✓ Campos obligatorios completos · pasando a{' '}
                     <b>{voiceAdvance.to === 3 ? 'Evaluación clínica' : 'Perfiles qPCR'}</b> en {voiceAdvance.left} s
-                    {voiceAdvance.to === 3 && voiceBusy ? ' (el dictado sigue activo)' : ''}
+                    {voiceBusy ? (voiceAdvance.to === 4 ? ' · si sigues dictando, la cuenta se reinicia' : ' (el dictado sigue activo)') : ''}
                   </span>
                   <span className="flex items-center gap-2">
                     <button type="button" onClick={stayOnVoiceStep} className="px-3 py-1.5 rounded-lg font-bold text-slate-600 dark:text-slate-300 hover:bg-white/70 dark:hover:bg-white/10 cursor-pointer">
@@ -4840,11 +5002,6 @@ export default function ModalSolicitudExamen({
                       Continuar ahora →
                     </button>
                   </span>
-                </div>
-              )}
-              {!voiceAdvance && voiceStepReady && currentStep === 3 && voiceBusy && (
-                <div role="status" className="mt-2 px-3.5 py-2 rounded-xl border border-emerald-200 dark:border-emerald-500/30 bg-emerald-50 dark:bg-emerald-500/10 text-xs font-semibold text-emerald-800 dark:text-emerald-200">
-                  ✓ Campos obligatorios completos. Al detener el dictado pasamos a Perfiles qPCR.
                 </div>
               )}
             </div>
@@ -5313,7 +5470,7 @@ export default function ModalSolicitudExamen({
                   </div>
                   <button
                     type="button"
-                    onClick={() => setCurrentStep(4)}
+                    onClick={tryAdvanceFromStep3}
                     className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-all shrink-0 cursor-pointer shadow-2xs"
                   >
                     Ir a Perfiles qPCR →
@@ -6035,7 +6192,7 @@ export default function ModalSolicitudExamen({
               </div>
 
               {/* 3.5 HISTORIA CLÍNICA (DIRECTAMENTE ABAJO DEL CUADRO HEMÁTICO) */}
-              <div className="bg-white rounded-2xl border border-slate-200/90 p-5 space-y-4 shadow-2xs">
+              <div id="step3-historia-card" className="bg-white rounded-2xl border border-slate-200/90 p-5 space-y-4 shadow-2xs">
                 <div className="flex items-center justify-between pb-2 border-b border-slate-100">
                   <div className="flex items-center gap-2">
                     <span className="text-xl">📁</span>
@@ -6131,6 +6288,112 @@ export default function ModalSolicitudExamen({
                 </div>
               </div>
 
+              {/* PREGUNTA DE ADJUNTOS ANTES DE PASAR A PERFILES */}
+              {attachPromptOpen && (
+                <div
+                  id="step3-attach-prompt"
+                  role="dialog"
+                  aria-label="Adjuntar historia clínica y examen"
+                  className="p-5 rounded-2xl border-2 border-[#6F2BCC]/40 bg-purple-50/70 space-y-4 shadow-sm animate-in fade-in duration-200"
+                >
+                  {attachChoice !== 'si' ? (
+                    <>
+                      <div className="flex items-start gap-3">
+                        <span className="text-2xl shrink-0">📎</span>
+                        <div>
+                          <p className="text-sm font-extrabold text-[#2B017C]">
+                            ¿Deseas adjuntar la historia clínica{hasPreviousClinicalExam === 'si' ? ' y el examen' : ''} antes de elegir los perfiles?
+                          </p>
+                          <p className="text-[11px] text-slate-600 mt-0.5">
+                            Los campos obligatorios ya están completos. Adjuntarlos ayuda al laboratorio a correlacionar el resultado.
+                          </p>
+                          {voiceQuestion && (
+                            <p className="text-[11px] font-bold text-[#6F2BCC] mt-1">
+                              🔊 Te lo pregunté por voz: responde «sí» o «no», o usa los botones.
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <button
+                          type="button"
+                          onClick={() => chooseAttach('si')}
+                          className="p-3.5 rounded-xl border border-[#6F2BCC] bg-white hover:bg-purple-50 text-left cursor-pointer transition-all"
+                        >
+                          <span className="text-xs font-bold text-slate-900 block">Sí, voy a adjuntarlos</span>
+                          <span className="text-[10px] text-slate-500 block mt-0.5">Espero aquí hasta que estén cargados.</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => chooseAttach('no')}
+                          className="p-3.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-left cursor-pointer transition-all"
+                        >
+                          <span className="text-xs font-bold text-slate-900 block">No, ir a Perfiles qPCR →</span>
+                          <span className="text-[10px] text-slate-500 block mt-0.5">Continúo sin adjuntar documentos.</span>
+                        </button>
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <div className="flex items-start gap-3">
+                        <span className="text-2xl shrink-0">{adjuntosCompletos ? '✅' : '⏳'}</span>
+                        <div>
+                          <p className="text-sm font-extrabold text-[#2B017C]">
+                            {adjuntosCompletos ? 'Documentos adjuntos. Ya puedes pasar a los perfiles.' : 'Esperando los documentos'}
+                          </p>
+                          <p className="text-[11px] text-slate-600 mt-0.5">
+                            {adjuntosCompletos
+                              ? 'Puedes agregar comentarios o valores del examen antes de continuar.'
+                              : 'Adjunta lo que falta en las secciones de arriba. No se avanza solo hasta que esté cargado.'}
+                          </p>
+                        </div>
+                      </div>
+                      <ul className="space-y-1.5">
+                        {adjuntosEsperados.map((a) => (
+                          <li key={a.key} className="flex items-center justify-between gap-3 px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs">
+                            <span className="flex items-center gap-2 font-semibold text-slate-800">
+                              <span aria-hidden="true">{a.done ? '✓' : a.uploading ? '⏳' : '○'}</span>
+                              {a.label}
+                            </span>
+                            {a.done ? (
+                              <span className="text-[11px] font-bold text-emerald-700">Adjunto</span>
+                            ) : a.uploading ? (
+                              <span className="text-[11px] font-bold text-sky-700">Subiendo…</span>
+                            ) : (
+                              <button type="button" onClick={() => scrollToField(a.target)} className="text-[11px] font-bold text-[#6F2BCC] hover:underline cursor-pointer">
+                                Ir a adjuntar ↑
+                              </button>
+                            )}
+                          </li>
+                        ))}
+                      </ul>
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setAttachChoice('no');
+                            setAttachPromptOpen(false);
+                            setStepValidationErrors([]);
+                            setCurrentStep(4);
+                          }}
+                          className="text-[11px] font-semibold text-slate-500 hover:text-slate-800 underline cursor-pointer"
+                        >
+                          Continuar sin adjuntar
+                        </button>
+                        <button
+                          type="button"
+                          disabled={!adjuntosCompletos}
+                          onClick={() => { setAttachPromptOpen(false); setStepValidationErrors([]); setCurrentStep(4); }}
+                          className="px-5 py-2.5 bg-[#6F2BCC] hover:bg-[#581ea3] text-white rounded-xl text-xs font-bold transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                        >
+                          Continuar a Perfiles qPCR →
+                        </button>
+                      </div>
+                    </>
+                  )}
+                </div>
+              )}
+
               {/* HALLAZGOS QUE EL MOTOR LEYÓ DE CONSTANTES, HEMOGRAMA Y TEXTO LIBRE */}
               {(() => {
                 const evidenceList = backendProfiles?.[0]?.clinicalEvidence || [];
@@ -6194,6 +6457,18 @@ export default function ModalSolicitudExamen({
                     : 'Los perfiles están ordenados por coincidencia con los hallazgos clínicos'}
                 </p>
               </div>
+
+              {/* Pregunta hablada: leer los dos primeros perfiles (al llegar desde el dictado) */}
+              {profilesQuestion && (
+                <AsistenteVozVeterinario
+                  questionOnly
+                  question={profilesQuestion}
+                  contextSection="examen"
+                  scope="qpcr"
+                  mapChanges={() => []}
+                  onApply={() => {}}
+                />
+              )}
 
               {/* Ficha contextual del paciente (Dato quemado / preguardado) */}
               {activePatient && (
@@ -7633,13 +7908,8 @@ export default function ModalSolicitudExamen({
                       setStepValidationErrors([]);
                     }
                     if (currentStep === 3) {
-                      const missingStep3 = getMissingStep3();
-                      if (missingStep3.length > 0) {
-                        setStepValidationErrors(missingStep3);
-                        scrollToField(missingStep3[0]);
-                        return;
-                      }
-                      setStepValidationErrors([]);
+                      tryAdvanceFromStep3();
+                      return;
                     }
                     setCurrentStep((prev) => prev + 1);
                   }}

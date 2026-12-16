@@ -17,6 +17,10 @@ const LONG_SEGMENT_MS = 25000; // fragmento largo: se corta en la siguiente paus
 const SHORT_PAUSE_MS = 400;
 const HARD_SEGMENT_MS = 45000; // corte obligatorio
 const IDLE_SEGMENT_MS = 20000; // fragmento sin voz: se descarta y se empieza otro
+// Con una pregunta abierta la respuesta es corta ("sí", "no" duran ~0,3 s): se envía con menos voz
+// y tras una pausa más corta, para no quedar esperando a que se diga algo más.
+const ANSWER_SPEECH_MIN_MS = 120;
+const ANSWER_PAUSE_MS = 700;
 
 // Frases que los modelos de transcripción "inventan" con ruido de fondo
 const NOISE_TRANSCRIPT = /amara\.org|subt[ií]tulos|gracias por ver|suscr[ií]bete/i;
@@ -36,6 +40,45 @@ const formatValue = (v) => {
 
 const formatTime = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
+/* ------------------------- preguntas habladas (sí / no) ------------------------- */
+
+const normalizeAnswer = (text) => String(text || '')
+  .toLowerCase()
+  .normalize('NFD')
+  .replace(/\p{M}/gu, '')
+  .replace(/[¿?¡!.,;:"'«»()]/g, ' ')
+  .replace(/\s+/g, ' ')
+  .trim();
+
+/**
+ * Interpreta una respuesta corta de sí / no. Devuelve 'si', 'no' o null (no es una respuesta:
+ * se trata como dictado normal). Frases largas no cuentan, para no confundir un dictado que
+ * empiece con "si el paciente…".
+ */
+export const parseYesNo = (text) => {
+  const t = normalizeAnswer(text);
+  if (!t || t.split(' ').length > 8) return null;
+  if (/^(no|nop|nope|negativo|nada|ninguno)\b/.test(t)
+    || /\bno$/.test(t)
+    || /\bno (deseo|quiero|voy|gracias|por ahora|todavia|tengo|hace falta|es necesario)\b/.test(t)
+    || /\bsin adjuntar\b/.test(t)) return 'no';
+  if (/^(si|sip|claro|dale|ok|okay|de acuerdo|afirmativo|bueno|listo|correcto|por supuesto|vale|perfecto|adelante|por favor|hazlo)\b/.test(t)
+    || /\b(voy a|quiero|deseo|vamos a|necesito) (adjuntar|subir|cargar|escuchar|oir)/.test(t)
+    || /^(dime|dimelos|dimelo|leelos|leelo|lee|leemelos|cuentame|escuchar|escucharlos)\b/.test(t)) return 'si';
+  if (/\b(continuar|continua|seguir|sigue|siguiente|pasa a (los )?perfiles|pasar a (los )?perfiles|ir a (los )?perfiles)\b/.test(t)) return 'no';
+  return null;
+};
+
+const pickSpanishVoice = (voices) => {
+  const es = (voices || []).filter((v) => /^es/i.test(v.lang));
+  const prefer = ['es-CO', 'es-MX', 'es-US', 'es-419', 'es-ES'];
+  for (const lang of prefer) {
+    const found = es.find((v) => v.lang.replace('_', '-').toLowerCase() === lang.toLowerCase());
+    if (found) return found;
+  }
+  return es[0] || null;
+};
+
 /**
  * Asistente de voz veterinario.
  *
@@ -52,6 +95,10 @@ const formatTime = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0
  *  - onActivityChange(active): true mientras se graba o quedan fragmentos por procesar
  *  - guide: guion de dictado del paso visible { title, items: [{ topic, say, required, done, note }], tip }
  *    para que el veterinario sepa qué decir sin abrir nada aparte
+ *  - question: pregunta hablada { id, text, onAnswer(answer: 'si'|'no') → frase de confirmación opcional }.
+ *    El asistente la lee en voz alta (voz del navegador), escucha la respuesta con el mismo dictado
+ *    (si el micrófono estaba apagado lo abre y lo cierra al responder) y descarta lo que se graba
+ *    mientras habla para no oírse a sí mismo.
  */
 export default function AsistenteVozVeterinario({
   contextSection,
@@ -62,6 +109,8 @@ export default function AsistenteVozVeterinario({
   onApply,
   onActivityChange,
   guide = null,
+  question = null,
+  questionOnly = false, // solo la pregunta hablada: sin panel de dictado ni barra lateral
 }) {
   const [status, setStatus] = useState(null);
   const [recording, setRecording] = useState(false);
@@ -144,9 +193,32 @@ export default function AsistenteVozVeterinario({
   onApplyRef.current = onApply;
   const autoApplyRef = useRef(autoApply);
   autoApplyRef.current = autoApply;
+  const questionRef = useRef(question);
+  questionRef.current = question;
+  const questionOnlyRef = useRef(questionOnly);
+  questionOnlyRef.current = questionOnly;
+  // Hay una pregunta hablada esperando su "sí" o "no"
+  const awaitingAnswer = () => Boolean(questionRef.current?.id) && answeredRef.current !== questionRef.current.id;
+  const notConfiguredRef = useRef(false);
+  notConfiguredRef.current = Boolean(status && !status.configured);
+
+  // Voz del asistente: mientras habla, lo que capta el micrófono es su propia voz y se descarta
+  const [speaking, setSpeaking] = useState(false);
+  const [heard, setHeard] = useState(''); // última respuesta que no se entendió como sí / no
+  const repromptsRef = useRef(0);
+  const speakingRef = useRef(false);
+  const speakTokenRef = useRef(0);
+  const speakKindRef = useRef(null); // 'question' | 'ack'
+  const autoStartedRef = useRef(false); // el micrófono se abrió solo para escuchar la respuesta
+  const answeredRef = useRef(null); // id de la última pregunta respondida
+  const canSpeak = typeof window !== 'undefined' && 'speechSynthesis' in window;
 
   const active = recording || queued > 0;
   useEffect(() => { onActivityChange?.(active); }, [active]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Al desaparecer el asistente ya no hay dictado activo
+  const onActivityRef = useRef(onActivityChange);
+  onActivityRef.current = onActivityChange;
+  useEffect(() => () => onActivityRef.current?.(false), []);
 
   const refreshMics = async () => {
     try {
@@ -189,18 +261,48 @@ export default function AsistenteVozVeterinario({
   /* ---------------------------- procesamiento ---------------------------- */
 
   /** Transcribe y organiza un fragmento. Corre en paralelo con los demás fragmentos. */
-  const analyzeSegment = async (blob, session) => {
+  const analyzeSegment = async (blob, session, short = false) => {
     const text = await voiceApi.transcribe(blob, transcriptRef.current.slice(-400));
     if (session !== sessionRef.current || !text || NOISE_TRANSCRIPT.test(text)) return { text: '' };
+    // Con una pregunta abierta, un "sí" o "no" corto es la respuesta (no se manda a organizar)
+    const q = questionRef.current;
+    if (q && answeredRef.current !== q.id) {
+      const answer = parseYesNo(text);
+      if (answer) return { text, answer, questionId: q.id };
+    }
+    // Solo pregunta: si no se entendió un sí / no, se avisa y se vuelve a pedir
+    if (questionOnlyRef.current) {
+      return q && answeredRef.current !== q.id ? { text, unrecognized: true, questionId: q.id } : { text: '' };
+    }
+    // Fragmento demasiado corto para ser dictado: si no es un sí / no, se ignora
+    if (short) return { text: '' };
     const data = await voiceApi.extract(text, contextRef.current, scopeRef.current);
     return { text, data };
   };
 
   /** Escribe el resultado de un fragmento. Se ejecuta en el orden del dictado (las correcciones ganan). */
-  const applySegment = ({ text, data }, session) => {
+  const applySegment = ({ text, data, answer, questionId, unrecognized }, session) => {
     if (session !== sessionRef.current || !text) return;
+    if (unrecognized) {
+      const q = questionRef.current;
+      if (q?.id === questionId && answeredRef.current !== q.id) {
+        setHeard(text);
+        // Se repite por voz hasta dos veces (un ruido no debe volverse un bucle de "no te entendí")
+        if (repromptsRef.current < 2) {
+          repromptsRef.current += 1;
+          speak('No te entendí. Responde sí o no.', { kind: 'question' });
+        }
+      }
+      return;
+    }
+    setHeard('');
     transcriptRef.current = transcriptRef.current ? `${transcriptRef.current} ${text}` : text;
     setTranscript(transcriptRef.current);
+
+    if (answer) {
+      if (questionRef.current?.id === questionId) answerQuestion(answer);
+      return;
+    }
 
     const changes = mapChangesRef.current(data).filter(
       (c) => formatValue(c.value) !== formatValue(valuesRef.current[c.field])
@@ -225,10 +327,10 @@ export default function AsistenteVozVeterinario({
     }
   };
 
-  const enqueue = (blob, session) => {
+  const enqueue = (blob, session, short = false) => {
     setQueued((q) => q + 1);
     // El análisis arranca de inmediato; la cola solo ordena la escritura en el formulario
-    const work = analyzeSegment(blob, session);
+    const work = analyzeSegment(blob, session, short);
     work.catch(() => {}); // el error se reporta al llegar su turno en la cola
     queueRef.current = queueRef.current.then(async () => {
       try {
@@ -247,13 +349,14 @@ export default function AsistenteVozVeterinario({
     if (seg.final) stopTracks();
     if (seg.session !== sessionRef.current) return;
 
-    const minSpeech = seg.final ? FINAL_SPEECH_MIN_MS : SPEECH_MIN_MS;
+    const minSpeech = awaitingAnswer() ? ANSWER_SPEECH_MIN_MS : seg.final ? FINAL_SPEECH_MIN_MS : SPEECH_MIN_MS;
     // Sin medidor de volumen no se puede saber si hubo voz: se envía
     const hasSpeech = !vadRef.current.ok || seg.speechMs >= minSpeech;
     const blob = new Blob(seg.chunks, { type: (seg.recorder.mimeType || 'audio/webm').split(';')[0] });
-    if (!seg.discard && hasSpeech && blob.size >= 1000) {
+    if (!seg.discard && !seg.muted && hasSpeech && blob.size >= 1000) {
       sentAnyRef.current = true;
-      enqueue(blob, seg.session);
+      const short = vadRef.current.ok && seg.speechMs < (seg.final ? FINAL_SPEECH_MIN_MS : SPEECH_MIN_MS);
+      enqueue(blob, seg.session, short);
     }
 
     if (seg.final && !sentAnyRef.current) {
@@ -272,6 +375,7 @@ export default function AsistenteVozVeterinario({
       lastSpeechAt: 0,
       speechMs: 0,
       micLabel: stream.getAudioTracks()[0]?.label || '',
+      muted: speakingRef.current, // grabado mientras habla el asistente: se descarta
     };
     recorder.ondataavailable = (e) => { if (e.data.size > 0) seg.chunks.push(e.data); };
     recorder.onstop = () => finishSegment(seg);
@@ -320,6 +424,7 @@ export default function AsistenteVozVeterinario({
         vad.lastTick = now;
         const threshold = Math.min(SPEECH_RMS_MAX, Math.max(SPEECH_RMS_MIN, vad.noiseFloor * 3));
         const seg = segRef.current;
+        if (seg?.muted) return; // el asistente está hablando
         if (rms > threshold) {
           if (seg) { seg.speechMs += dt; seg.lastSpeechAt = now; }
         } else {
@@ -329,8 +434,9 @@ export default function AsistenteVozVeterinario({
 
         const age = now - seg.startedAt;
         const sinceSpeech = now - (seg.lastSpeechAt || seg.startedAt);
-        if (seg.speechMs >= SPEECH_MIN_MS) {
-          if (sinceSpeech >= PAUSE_MS
+        const answering = awaitingAnswer();
+        if (seg.speechMs >= (answering ? ANSWER_SPEECH_MIN_MS : SPEECH_MIN_MS)) {
+          if (sinceSpeech >= (answering ? ANSWER_PAUSE_MS : PAUSE_MS)
             || (age >= LONG_SEGMENT_MS && sinceSpeech >= SHORT_PAUSE_MS)
             || age >= HARD_SEGMENT_MS) {
             rotateSegment();
@@ -356,6 +462,7 @@ export default function AsistenteVozVeterinario({
   };
 
   const stopRecording = () => {
+    autoStartedRef.current = false;
     clearInterval(timerRef.current);
     setRecording(false);
     const seg = segRef.current;
@@ -425,7 +532,127 @@ export default function AsistenteVozVeterinario({
     stopTracks();
     setRecording(false);
     setQueued(0);
+    autoStartedRef.current = false;
   };
+
+  /* --------------------------- voz del asistente --------------------------- */
+
+  const endSpeaking = (token, onDone) => {
+    // Un respiro tras terminar para que el eco de la última palabra no entre como respuesta
+    setTimeout(() => {
+      if (token !== speakTokenRef.current) return;
+      speakingRef.current = false;
+      speakKindRef.current = null;
+      setSpeaking(false);
+      rotateSegment({ discard: true });
+      onDone?.();
+    }, 350);
+  };
+
+  /** Lee un texto en voz alta con una voz en español del navegador. */
+  const speak = (text, { kind = 'ack', onDone } = {}) => {
+    const synth = canSpeak ? window.speechSynthesis : null;
+    const token = ++speakTokenRef.current;
+    if (!synth || !text) {
+      if (speakingRef.current) { speakingRef.current = false; setSpeaking(false); }
+      onDone?.();
+      return;
+    }
+    let started = false;
+    const run = () => {
+      if (started || token !== speakTokenRef.current) return;
+      started = true;
+      synth.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      const voice = pickSpanishVoice(synth.getVoices());
+      u.lang = voice?.lang || 'es-CO';
+      if (voice) u.voice = voice;
+      u.rate = 1.03;
+      let done = false;
+      const finish = () => {
+        if (done) return;
+        done = true;
+        clearTimeout(safety);
+        endSpeaking(token, onDone);
+      };
+      // Algunos navegadores no avisan al terminar: tope según la longitud del texto
+      const safety = setTimeout(finish, 3000 + text.length * 90);
+      u.onend = finish;
+      u.onerror = finish;
+      speakingRef.current = true;
+      speakKindRef.current = kind;
+      setSpeaking(true);
+      rotateSegment({ discard: true }); // lo que se grabe desde aquí es la voz del asistente
+      synth.speak(u);
+      synth.resume?.();
+    };
+    if (synth.getVoices().length > 0) {
+      run();
+    } else {
+      // Las voces cargan de forma asíncrona la primera vez
+      synth.addEventListener?.('voiceschanged', run, { once: true });
+      setTimeout(run, 700);
+    }
+  };
+
+  const stopSpeaking = () => {
+    speakTokenRef.current += 1;
+    if (canSpeak) window.speechSynthesis.cancel();
+    if (speakingRef.current) {
+      speakingRef.current = false;
+      speakKindRef.current = null;
+      setSpeaking(false);
+      rotateSegment({ discard: true });
+    }
+  };
+
+  /** Registra la respuesta (voz o botón), dice la confirmación y cierra el micrófono si se abrió solo. */
+  const answerQuestion = (answer) => {
+    const q = questionRef.current;
+    if (!q || answeredRef.current === q.id) return;
+    answeredRef.current = q.id;
+    if (speakKindRef.current === 'question') stopSpeaking();
+    const ack = q.onAnswer?.(answer);
+    if (ack) speak(ack, { kind: 'ack' });
+    if (autoStartedRef.current) {
+      autoStartedRef.current = false;
+      stopRecording();
+    }
+  };
+
+  /** Lee la pregunta y deja el micrófono escuchando la respuesta. */
+  const askQuestion = () => {
+    const q = questionRef.current;
+    if (!q?.text || notConfiguredRef.current) return;
+    speak(q.text, {
+      kind: 'question',
+      onDone: () => {
+        const current = questionRef.current;
+        if (!current || current.id !== q.id || answeredRef.current === q.id) return;
+        if (!streamRef.current) {
+          autoStartedRef.current = true;
+          startRecording();
+        }
+      },
+    });
+  };
+
+  const questionId = question?.id || null;
+  useEffect(() => {
+    if (!questionId) return undefined;
+    answeredRef.current = null;
+    repromptsRef.current = 0;
+    setHeard('');
+    askQuestion();
+    return () => {
+      // La pregunta se cerró (respondida con un clic o al cambiar de paso)
+      if (speakKindRef.current === 'question') stopSpeaking();
+      if (autoStartedRef.current && answeredRef.current !== questionId) {
+        autoStartedRef.current = false;
+        cancelRecording();
+      }
+    };
+  }, [questionId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const applyChanges = () => {
     const approved = pending.filter((c) => selected[c.field]);
@@ -452,6 +679,70 @@ export default function AsistenteVozVeterinario({
   const selectedCount = pending.filter((c) => selected[c.field]).length;
   const processingLabel = queued > 0 ? `Organizando ${queued} fragmento${queued === 1 ? '' : 's'}…` : '';
   const levelPct = Math.round(level * 100);
+
+  // Pregunta hablada en curso (sí / no)
+  const questionBanner = !notConfigured && question?.text ? (
+    <div className={`${questionOnly ? '' : 'mt-2.5 '}p-3 rounded-xl bg-white dark:bg-slate-900 border-2 border-[#6F2BCC]/40 flex flex-wrap items-center gap-3 text-xs`} role="status" aria-live="polite">
+      <span className={`text-lg ${speaking ? 'animate-pulse' : ''}`} aria-hidden="true">{speaking ? '🔊' : '🎙️'}</span>
+      <div className="flex-1 min-w-[180px]">
+        <div className="font-bold text-[#2B017C] dark:text-purple-200">{question.text}</div>
+        <div className="text-[11px] text-slate-500 dark:text-slate-400">
+          {speaking
+            ? 'Preguntando…'
+            : recording
+            ? <>Te escucho: responde <b>«sí»</b> o <b>«no»</b>.</>
+            : questionOnly
+            ? 'Responde con los botones o pulsa «Repetir» para contestar por voz.'
+            : 'Responde con los botones del formulario o pulsa «Repetir» para contestar por voz.'}
+        </div>
+        {heard && !speaking && (
+          <div className="mt-1 text-[11px] font-semibold text-amber-700 dark:text-amber-300">
+            Escuché «{heard}» y no lo entendí como sí o no. Inténtalo de nuevo.
+          </div>
+        )}
+        {questionOnly && error && (
+          <div className="mt-1 text-[11px] font-semibold text-red-600 dark:text-red-300">{error}</div>
+        )}
+        {queued > 0 && !speaking && (
+          <div className="mt-1 text-[11px] font-bold text-[#6F2BCC]">Entendiendo tu respuesta…</div>
+        )}
+      </div>
+      <div className="flex items-center gap-2">
+        {questionOnly && (
+          <>
+            <button
+              type="button"
+              onClick={() => answerQuestion('si')}
+              className="px-3 py-1.5 rounded-lg text-[11px] font-bold bg-[#6F2BCC] hover:bg-[#5b20a8] text-white cursor-pointer"
+            >
+              Sí
+            </button>
+            <button
+              type="button"
+              onClick={() => answerQuestion('no')}
+              className="px-3 py-1.5 rounded-lg text-[11px] font-bold text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-white/20 hover:bg-slate-50 dark:hover:bg-white/10 cursor-pointer"
+            >
+              No
+            </button>
+          </>
+        )}
+        {canSpeak && (
+          <button
+            type="button"
+            onClick={askQuestion}
+            disabled={speaking}
+            className="px-3 py-1.5 rounded-lg text-[11px] font-bold text-[#6F2BCC] border border-[#6F2BCC]/40 hover:bg-[#6F2BCC]/[0.06] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            🔊 Repetir
+          </button>
+        )}
+      </div>
+    </div>
+  ) : null;
+
+  if (questionOnly) {
+    return questionBanner ? <div ref={panelRef}>{questionBanner}</div> : null;
+  }
 
   // Barra lateral fija: grabar/detener siempre a la mano, sin importar el scroll del formulario.
   const dock = !notConfigured && typeof document !== 'undefined' && createPortal(
@@ -626,6 +917,8 @@ export default function AsistenteVozVeterinario({
           Llenar el formulario mientras hablo
         </label>
       )}
+
+      {!questionOnly && questionBanner}
 
       {!notConfigured && guide?.items?.length > 0 && (() => {
         const required = guide.items.filter((i) => i.required);

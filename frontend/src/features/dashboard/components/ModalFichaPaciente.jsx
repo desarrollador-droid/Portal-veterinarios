@@ -1769,14 +1769,14 @@ export default function ModalFichaPaciente({
                         <div className="bg-white p-3 rounded-xl border border-slate-200 flex items-center justify-between">
                           <span className="text-slate-700">Convivencia con otros animales:</span>
                           <span className={`px-2 py-0.5 rounded-md font-bold text-[11px] ${rf.livesWithOtherAnimals ? 'bg-sky-100 text-sky-800' : 'bg-slate-100 text-slate-600'}`}>
-                            {rf.livesWithOtherAnimals ? 'Sí' : 'No'}
+                            {rf.livesWithOtherAnimals === true ? 'Sí' : rf.livesWithOtherAnimals === false ? 'No' : 'Sin dato'}
                           </span>
                         </div>
 
                         <div className="bg-white p-3 rounded-xl border border-slate-200 flex items-center justify-between">
                           <span className="text-slate-700">Viajes recientes fuera del departamento:</span>
                           <span className={`px-2 py-0.5 rounded-md font-bold text-[11px] ${rf.recentTravel ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-600'}`}>
-                            {rf.recentTravel ? 'Sí' : 'No'}
+                            {rf.recentTravel === true ? 'Sí' : rf.recentTravel === false ? 'No' : 'Sin dato'}
                           </span>
                         </div>
 

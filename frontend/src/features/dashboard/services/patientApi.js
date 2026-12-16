@@ -841,8 +841,8 @@ export const patientApi = {
         },
         riskFactors: {
           habitat: patientData.habitat || 'Interiores',
-          livesWithOtherAnimals: Boolean(patientData.livesWithOtherAnimals),
-          recentTravel: Boolean(patientData.recentTravel),
+          livesWithOtherAnimals: typeof patientData.livesWithOtherAnimals === 'boolean' ? patientData.livesWithOtherAnimals : null,
+          recentTravel: typeof patientData.recentTravel === 'boolean' ? patientData.recentTravel : null,
           ruralAccess: Boolean(patientData.ruralAccess),
           parasiteExposure: Boolean(patientData.parasiteExposure),
         },

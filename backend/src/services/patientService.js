@@ -80,6 +80,15 @@ export const ORDER_EDIT_WINDOW_MS = 20 * 60 * 1000;
 export const LOGISTICS_PHONE = String(process.env.LOGISTICA_TELEFONO || '3005143877').trim();
 const AGENT_CHANGE_PRICE = 25000;
 
+/** Sí / No / sin responder: true, false o null (acepta booleanos y "si"/"no") */
+const triState = (v) => {
+  if (typeof v === 'boolean') return v;
+  const s = String(v ?? '').trim().toLowerCase();
+  if (['si', 'sí', 'true', '1', 'yes'].includes(s)) return true;
+  if (['no', 'false', '0'].includes(s)) return false;
+  return null;
+};
+
 const normText = (v) => String(v || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim();
 const isOrderCreatedStatus = (estado) => !estado || normText(estado) === 'orden creada';
 
@@ -1401,9 +1410,10 @@ export const patientService = {
         housingArea: data.housingArea || data.riskFactors?.housingArea || '',
         housingType: data.housingType || data.riskFactors?.housingType || '',
         contactOutside: data.contactOutside || data.riskFactors?.contactOutside || { hasContact: false, contactType: '' },
-        livesWithOtherAnimals: Boolean(data.livesWithOtherAnimals ?? data.riskFactors?.livesWithOtherAnimals),
+        // Sí / No / sin responder: sin respuesta se guarda null, no "No"
+        livesWithOtherAnimals: triState(data.livesWithOtherAnimals ?? data.riskFactors?.livesWithOtherAnimals),
         cohabitingSpecies: data.cohabitingSpecies || data.riskFactors?.cohabitingSpecies || [],
-        recentTravel: Boolean(data.recentTravel ?? data.riskFactors?.recentTravel),
+        recentTravel: triState(data.recentTravel ?? data.riskFactors?.recentTravel),
         recentTravelDetails: data.recentTravelDetails || data.riskFactors?.recentTravelDetails || '',
         ruralAccess: Boolean(data.ruralAccess ?? data.riskFactors?.ruralAccess),
         parasiteExposure: Boolean(data.parasiteExposure ?? data.riskFactors?.parasiteExposure),

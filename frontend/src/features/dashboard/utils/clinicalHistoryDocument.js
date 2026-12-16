@@ -1723,11 +1723,11 @@ export function generateClinicalHistoryHtml(patient) {
           </div>
           <div class="data-box">
             <span class="box-label">Convivencia con otros animales</span>
-            <span class="box-val">${rf.livesWithOtherAnimals ? 'Sí' : 'No'}</span>
+            <span class="box-val">${rf.livesWithOtherAnimals === true ? 'Sí' : rf.livesWithOtherAnimals === false ? 'No' : 'Sin dato'}</span>
           </div>
           <div class="data-box">
             <span class="box-label">Viajes recientes fuera del depto.</span>
-            <span class="box-val">${rf.recentTravel ? 'Sí' : 'No'}</span>
+            <span class="box-val">${rf.recentTravel === true ? 'Sí' : rf.recentTravel === false ? 'No' : 'Sin dato'}</span>
           </div>
           <div class="data-box">
             <span class="box-label">Acceso a zonas rurales / boscosas</span>

@@ -235,7 +235,7 @@ export const mapKeaRecordToPatient = (record, index = 0, ownersMap = null) => {
   const hasAllergies = (hasAllergiesRaw || !isNegativeAllergy) && !isNegativeAllergy && allergiesRaw !== '';
   const allergies = hasAllergies ? allergiesRaw : '';
 
-  const recentTravel = parseBoolean(getFieldValue(record, 'VIAJE_EXTERIOR', 'Ha viajado al exterior', 'viajado_exterior'));
+  const recentTravel = parseBoolean(getFieldValue(record, 'VIAJE_EXTERIOR', 'Ha viajado al exterior', 'viajado_exterior'), null);
   const lastVisitedCountry = String(getFieldValue(record, 'ULTIMO_PAIS_VISITADO', 'último pais visitado', 'ultimo_pais_visitado', 'pais_visitado') || '').trim();
 
   const status = String(getFieldValue(record, 'ESTADO', 'Estado del registro', 'estado_registro', 'status') || 'activo').toLowerCase().trim();
