@@ -413,10 +413,30 @@ export const adminService = {
    * Resultados emitidos agrupados por muestra (un informe por muestra con sus agentes).
    * Filtros: search (muestra, solicitud, veterinaria, paciente, agente), resultado (positivo|negativo|pendiente), clinicId.
    */
-  async getResultados({ search, resultado, clinicId, force } = {}) {
+  async getResultados({ search, resultado, clinicId, desde, hasta, estado, examen, veterinario, force } = {}) {
     let informes = await this.buildInformes(force === 'true' || force === true);
 
     if (clinicId && clinicId !== 'all') informes = informes.filter((i) => i.clinicId === clinicId);
+    // Rango de fechas de la solicitud: YYYY-MM-DD, días completos e inclusivos (hora local)
+    const isDay = (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
+    if (isDay(desde) || isDay(hasta)) {
+      const dayKey = (value) => {
+        const d = value ? new Date(value) : null;
+        if (!d || isNaN(d.getTime())) return null;
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      };
+      informes = informes.filter((i) => {
+        const k = dayKey(i.fechaSolicitud);
+        if (!k) return false;
+        if (isDay(desde) && k < desde) return false;
+        if (isDay(hasta) && k > hasta) return false;
+        return true;
+      });
+    }
+    if (estado === 'emitido') informes = informes.filter((i) => i.emitido);
+    if (estado === 'proceso') informes = informes.filter((i) => !i.emitido);
+    if (examen && examen !== 'all') informes = informes.filter((i) => i.examen === examen);
+    if (veterinario && veterinario !== 'all') informes = informes.filter((i) => i.veterinario === veterinario);
     if (resultado && resultado !== 'all') informes = informes.filter((i) => i.conclusion === resultado);
     if (search && search.trim()) {
       const q = search.trim().toLowerCase();

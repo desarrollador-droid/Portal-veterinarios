@@ -9,7 +9,7 @@ import { Card, LoadingState, ErrorState, formatMoney, useAdminData } from './Adm
  *   oscuro (#0f172a): marca #9a79f2 · canceladas #eb6263
  * Texto siempre en tintas de texto; el color va solo en las marcas.
  */
-const BAR_BRAND = 'bg-[#6F2BCC] dark:bg-[#9a79f2]';
+export const BAR_BRAND = 'bg-[#6F2BCC] dark:bg-[#9a79f2]';
 const BAR_CANCEL = 'bg-[#dc3c3d] dark:bg-[#eb6263]';
 
 const PERIODOS = [
@@ -76,7 +76,7 @@ function useTooltip() {
   return { containerRef, bind, node };
 }
 
-function TipRow({ swatch, label, value }) {
+export function TipRow({ swatch, label, value }) {
   return (
     <div className="flex items-center justify-between gap-4 py-0.5">
       <span className="flex items-center gap-2 text-slate-500 dark:text-slate-400">
@@ -90,7 +90,7 @@ function TipRow({ swatch, label, value }) {
 
 /* ----------------------------------------------------------- piezas base */
 
-function KpiTile({ label, value, hint }) {
+export function KpiTile({ label, value, hint }) {
   return (
     <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
       <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">{label}</div>
@@ -100,7 +100,7 @@ function KpiTile({ label, value, hint }) {
   );
 }
 
-function ChartCard({ title, subtitle, children, table, footnote }) {
+export function ChartCard({ title, subtitle, children, table, footnote }) {
   const [showTable, setShowTable] = useState(false);
   return (
     <Card className="flex flex-col">
@@ -126,7 +126,7 @@ function ChartCard({ title, subtitle, children, table, footnote }) {
   );
 }
 
-function SimpleTable({ columns, rows }) {
+export function SimpleTable({ columns, rows }) {
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-xs">
@@ -160,7 +160,7 @@ function SimpleTable({ columns, rows }) {
  * Barras horizontales ordenadas (una sola serie): nombre, barra y un único valor al final.
  * El detalle adicional vive en el tooltip y en la vista de tabla.
  */
-function RankedBars({ items, value, barClass = BAR_BRAND, label, sublabel, tooltip, formatValue = fmtInt, emptyText = 'Sin datos en este periodo.' }) {
+export function RankedBars({ items, value, barClass = BAR_BRAND, label, sublabel, tooltip, formatValue = fmtInt, emptyText = 'Sin datos en este periodo.' }) {
   const { containerRef, bind, node } = useTooltip();
   const max = Math.max(1, ...items.map(value));
   if (items.length === 0) return <p className="text-sm text-slate-400 py-6 text-center">{emptyText}</p>;
@@ -202,8 +202,23 @@ function RankedBars({ items, value, barClass = BAR_BRAND, label, sublabel, toolt
   );
 }
 
-/** Columnas apiladas por semana: activas (marca) + canceladas (rojo), una sola escala. */
-function WeeklyColumns({ semanas }) {
+const PARTES_SOLICITUDES = [
+  { label: 'Activas', value: (s) => s.total - s.canceladas, barClass: BAR_BRAND },
+  { label: 'Canceladas', value: (s) => s.canceladas, barClass: BAR_CANCEL },
+];
+
+/**
+ * Columnas apiladas por semana, una sola escala. `parts` va de abajo hacia arriba
+ * (por defecto: activas en marca + canceladas en rojo).
+ */
+export function WeeklyColumns({
+  semanas,
+  parts = PARTES_SOLICITUDES,
+  unit = 'solicitudes',
+  emptyText = 'Sin solicitudes en este periodo.',
+  formatLabel = fmtWeek,
+  tipTitle = (k) => `Semana del ${fmtWeek(k)}`,
+}) {
   const { containerRef, bind, node } = useTooltip();
   const maxTotal = Math.max(0, ...semanas.map((s) => s.total));
   // Escala "redonda": 4 intervalos de un paso limpio (1, 2, 5, 10, 20, 25, 50…)
@@ -218,7 +233,7 @@ function WeeklyColumns({ semanas }) {
   const labelEvery = Math.max(1, Math.ceil(semanas.length / 10));
   const PLOT_H = 180;
 
-  if (semanas.length === 0) return <p className="text-sm text-slate-400 py-6 text-center">Sin solicitudes en este periodo.</p>;
+  if (semanas.length === 0) return <p className="text-sm text-slate-400 py-6 text-center">{emptyText}</p>;
 
   return (
     <div ref={containerRef} className="relative">
@@ -244,34 +259,37 @@ function WeeklyColumns({ semanas }) {
                 style={{ top: PLOT_H - (t / niceMax) * PLOT_H }}
               />
             ))}
-            <div className="absolute inset-0 flex items-end justify-around gap-1">
+            <div className={`absolute inset-0 flex items-end justify-around ${semanas.length > 30 ? 'gap-px' : 'gap-1'}`}>
               {semanas.map((s) => {
-                const activas = s.total - s.canceladas;
-                const hActivas = (activas / niceMax) * PLOT_H;
-                const hCanceladas = (s.canceladas / niceMax) * PLOT_H;
+                const vals = parts.map((p) => ({ ...p, v: p.value(s) }));
+                // De arriba hacia abajo para pintar; solo las partes con valor
+                const visibles = vals.filter((p) => p.v > 0).reverse();
                 return (
                   <div
                     key={s.semana}
                     tabIndex={0}
-                    aria-label={`Semana del ${fmtWeek(s.semana)}: ${s.total} solicitudes, ${s.canceladas} canceladas`}
+                    aria-label={`${tipTitle(s.semana)}: ${s.total} ${unit}, ${vals.map((p) => `${p.v} ${p.label.toLowerCase()}`).join(', ')}`}
                     {...bind(
                       <>
-                        <div className="font-bold text-slate-900 dark:text-white mb-1">Semana del {fmtWeek(s.semana)}</div>
+                        <div className="font-bold text-slate-900 dark:text-white mb-1">{tipTitle(s.semana)}</div>
                         <TipRow label="Total" value={fmtInt(s.total)} />
-                        <TipRow swatch={BAR_BRAND} label="Activas" value={fmtInt(activas)} />
-                        <TipRow swatch={BAR_CANCEL} label="Canceladas" value={fmtInt(s.canceladas)} />
+                        {vals.slice().reverse().map((p) => (
+                          <TipRow key={p.label} swatch={p.barClass} label={p.label} value={fmtInt(p.v)} />
+                        ))}
                       </>
                     )}
                     className="group relative h-full flex-1 flex flex-col justify-end items-center outline-none focus-visible:bg-[#6F2BCC]/5 rounded hover:bg-slate-50 dark:hover:bg-slate-800/50"
                   >
                     <div className="w-full max-w-[24px] flex flex-col items-stretch group-hover:brightness-110">
-                      {s.canceladas > 0 && (
-                        <div className={`${BAR_CANCEL} rounded-t-[4px]`} style={{ height: Math.max(hCanceladas, 2) }} />
-                      )}
-                      {s.canceladas > 0 && activas > 0 && <div className="h-[2px] bg-white dark:bg-slate-900" />}
-                      {activas > 0 && (
-                        <div className={`${BAR_BRAND} ${s.canceladas > 0 ? '' : 'rounded-t-[4px]'}`} style={{ height: Math.max(hActivas, 2) }} />
-                      )}
+                      {visibles.map((p, i) => (
+                        <React.Fragment key={p.label}>
+                          {i > 0 && <div className="h-[2px] bg-white dark:bg-slate-900" />}
+                          <div
+                            className={`${p.barClass} ${i === 0 ? 'rounded-t-[4px]' : ''}`}
+                            style={{ height: Math.max((p.v / niceMax) * PLOT_H, 2) }}
+                          />
+                        </React.Fragment>
+                      ))}
                     </div>
                   </div>
                 );
@@ -282,16 +300,17 @@ function WeeklyColumns({ semanas }) {
           <div className="flex justify-around gap-1 mt-1.5">
             {semanas.map((s, i) => (
               <span key={s.semana} className="flex-1 text-center text-[10px] text-slate-500 dark:text-slate-400 whitespace-nowrap overflow-visible">
-                {i % labelEvery === 0 ? fmtWeek(s.semana) : ''}
+                {i % labelEvery === 0 ? formatLabel(s.semana) : ''}
               </span>
             ))}
           </div>
         </div>
       </div>
-      {/* Leyenda (2 series) */}
+      {/* Leyenda */}
       <div className="flex items-center gap-4 mt-3 text-xs text-slate-600 dark:text-slate-300">
-        <span className="flex items-center gap-1.5"><span className={`w-2.5 h-2.5 rounded-sm ${BAR_BRAND}`} aria-hidden="true" />Activas</span>
-        <span className="flex items-center gap-1.5"><span className={`w-2.5 h-2.5 rounded-sm ${BAR_CANCEL}`} aria-hidden="true" />Canceladas</span>
+        {parts.map((p) => (
+          <span key={p.label} className="flex items-center gap-1.5"><span className={`w-2.5 h-2.5 rounded-sm ${p.barClass}`} aria-hidden="true" />{p.label}</span>
+        ))}
       </div>
       {node}
     </div>
@@ -299,7 +318,7 @@ function WeeklyColumns({ semanas }) {
 }
 
 /** Reparto de un total en pocas partes (meter list): nombre, barra fina y cifra. */
-function ShareList({ items, total }) {
+export function ShareList({ items, total }) {
   if (!items.length) return <p className="text-sm text-slate-400 py-2">Sin datos.</p>;
   return (
     <ul className="space-y-2.5">
