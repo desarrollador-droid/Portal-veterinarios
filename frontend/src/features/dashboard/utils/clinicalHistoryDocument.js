@@ -1713,7 +1713,7 @@ export function generateClinicalHistoryHtml(patient) {
         <div class="grid-2">
           <div class="data-box">
             <span class="box-label">Hábitat Principal</span>
-            <span class="box-val bold">${rf.habitat || 'Interiores'}</span>
+            <span class="box-val bold">${rf.habitat || 'Sin dato'}</span>
           </div>
           <div class="data-box">
             <span class="box-label">Contacto con animales fuera</span>

@@ -1406,7 +1406,7 @@ export const patientService = {
         vetPlusCode: data.ownerVetPlusCode || data.owner?.vetPlusCode || '',
       },
       riskFactors: {
-        habitat: data.habitat || data.riskFactors?.habitat || 'Interiores',
+        habitat: data.habitat || data.riskFactors?.habitat || '', // sin dato hasta que se responda
         housingArea: data.housingArea || data.riskFactors?.housingArea || '',
         housingType: data.housingType || data.riskFactors?.housingType || '',
         contactOutside: data.contactOutside || data.riskFactors?.contactOutside || { hasContact: false, contactType: '' },

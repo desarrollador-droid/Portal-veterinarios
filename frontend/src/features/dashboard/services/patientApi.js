@@ -840,7 +840,7 @@ export const patientApi = {
           address: patientData.ownerAddress || '',
         },
         riskFactors: {
-          habitat: patientData.habitat || 'Interiores',
+          habitat: patientData.habitat || '',
           livesWithOtherAnimals: typeof patientData.livesWithOtherAnimals === 'boolean' ? patientData.livesWithOtherAnimals : null,
           recentTravel: typeof patientData.recentTravel === 'boolean' ? patientData.recentTravel : null,
           ruralAccess: Boolean(patientData.ruralAccess),

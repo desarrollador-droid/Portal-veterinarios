@@ -45,7 +45,7 @@ export default function ModalEditarPaciente({ patient, onClose, onSave, currentU
     ownerVetPlusCode: patient.owner?.vetPlusCode || '',
 
     // Hábitat y factores de riesgo
-    habitat: patient.riskFactors?.habitat || 'Interiores',
+    habitat: patient.riskFactors?.habitat || '',
     housingArea: patient.riskFactors?.housingArea || '',
     coastalRescue: Boolean(patient.riskFactors?.coastalRescue),
     coastalRescueLocation: patient.riskFactors?.coastalRescueLocation || '',
@@ -365,6 +365,7 @@ export default function ModalEditarPaciente({ patient, onClose, onSave, currentU
                     onChange={handleChange}
                     className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 bg-white"
                   >
+                    <option value="">Sin dato</option>
                     <option value="Interiores">Interiores</option>
                     <option value="Exterior">Exterior</option>
                     <option value="Mixto">Mixto</option>

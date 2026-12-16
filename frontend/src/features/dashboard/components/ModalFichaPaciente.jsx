@@ -1736,7 +1736,7 @@ export default function ModalFichaPaciente({
                       </span>
                       <div className="flex flex-wrap items-center gap-1.5">
                         <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">
-                          Hábitat: {rf.habitat || 'Interiores'}
+                          Hábitat: {rf.habitat || 'Sin dato'}
                         </span>
                         {rf.housingArea && (
                           <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-teal-50 text-teal-800 border border-teal-200">
