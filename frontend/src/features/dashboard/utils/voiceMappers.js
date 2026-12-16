@@ -166,6 +166,10 @@ export function mapVoiceToSolicitudQpcr(data) {
   push(changes, 'Constantes vitales', 'vitalSignsCapillaryRefillTime', 'TLLC', firstNumber(examen.tllc), hasText(examen.tllc) ? `${firstNumber(examen.tllc)} s` : '');
   push(changes, 'Constantes vitales', 'vitalSignsMucosa', 'Mucosas', normalizeMucosa(examen.mucosas));
 
+  // "Sí se le ha hecho hemograma" / "no tiene exámenes previos" (pregunta obligatoria del paso 3)
+  if (typeof laboratorio.examen_previo === 'boolean') {
+    push(changes, 'Hemograma', 'hasPreviousClinicalExam', 'Examen clínico o hemograma previo', laboratorio.examen_previo ? 'si' : 'no', yesNo(laboratorio.examen_previo));
+  }
   push(changes, 'Hemograma', 'cuadroHematicoHematocrito', 'Hematocrito (%)', firstNumber(laboratorio.hematocrito));
   push(changes, 'Hemograma', 'cuadroHematicoHemoglobina', 'Hemoglobina', firstNumber(laboratorio.hemoglobina));
   // Leucocitos: menos de 200 es un valor en miles (10 → 10000). Plaquetas: menos de 2000 (90 → 90000).

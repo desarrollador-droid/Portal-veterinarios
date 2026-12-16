@@ -138,6 +138,19 @@ export default function ModalNuevaConsulta({ patient, onClose, onConsultationSav
             mapChanges={mapVoiceToConsulta}
             currentValues={formData}
             onApply={(changes) => setFormData((prev) => ({ ...prev, ...changes }))}
+            guide={{
+              title: 'Consulta médica',
+              items: [
+                { topic: 'Motivo y evolución', say: '"Consulta por vómito y diarrea de dos días"', required: true, done: Boolean(formData.reason?.trim()) },
+                { topic: 'Peso', say: '"Pesa doce punto cinco kilos"', required: true, done: Boolean(formData.weight?.trim()) },
+                { topic: 'Estado general', say: '"Estado general estable" · "regular" · "malo" · "crítico"' },
+                { topic: 'Constantes vitales', say: '"Temperatura treinta y ocho cinco, frecuencia cardíaca cien, respiratoria veinticuatro, mucosas rosadas"' },
+                { topic: 'Medicación', say: '"Se formula metronidazol cada doce horas por cinco días"' },
+                { topic: 'Antecedentes', say: '"Antecedente de gastritis, alérgico a la penicilina, come concentrado"' },
+                { topic: 'Hallazgos y plan', say: '"Abdomen doloroso a la palpación, deshidratación leve. Control en una semana"' },
+              ],
+              tip: 'Fecha, hora y médico tratante se llenan solos o se eligen a mano. Para corregir di "corrijo, …".',
+            }}
           />
 
           {/* Fecha, Hora y Doctor */}

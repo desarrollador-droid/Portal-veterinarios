@@ -2233,6 +2233,50 @@ export default function ModalSolicitudExamen({
     setVoiceDeclinedStep(null);
   }, [currentStep]);
 
+  /* Guion de dictado del paso visible: frases de ejemplo que el asistente entiende y qué
+     obligatorios faltan. Se ve dentro del panel de voz, sin abrir nada aparte. */
+  const voiceGuide = currentStep === 2
+    ? {
+        title: 'Paso 2 · Factores de riesgo',
+        items: [
+          { topic: 'Hábitat', say: '"Vive en interiores" · "vive afuera" · "es mixto, entra y sale"', required: true, done: Boolean(riskFactors.habitat) },
+          { topic: 'Zona', say: '"Vive en zona urbana" · "vive en zona rural"', required: true, done: Boolean(riskFactors.housingArea) },
+          { topic: 'Vivienda', say: '"Vive en apartamento" · "casa con patio" · "en una finca" · "en un refugio"', required: true, done: Boolean(riskFactors.housingType) },
+          { topic: 'Otros animales', say: '"Convive con dos gatos y un perro" · "no convive con otros animales"', required: true, done: riskFactors.livesWithOtherAnimals !== null && riskFactors.livesWithOtherAnimals !== undefined },
+          { topic: 'Viajes', say: '"No ha viajado" · "viajó a Melgar hace un mes"', required: true, done: riskFactors.recentTravel !== null && riskFactors.recentTravel !== undefined },
+          { topic: 'Garrapatas o pulgas', say: '"Ha tenido garrapatas" · "no ha tenido pulgas ni garrapatas"' },
+          { topic: 'Zonas rurales y agua', say: '"Sale a zonas boscosas" · "tiene contacto con ríos o agua estancada"' },
+          { topic: 'Otros factores', say: '"Fue rescatado de la calle" · "tiene contacto con roedores"' },
+        ],
+        tip: 'Puedes seguir de largo con la evaluación clínica: al completar lo obligatorio pasa solo al paso 3. Para corregir di "corrijo, …".',
+      }
+    : currentStep === 3
+    ? {
+        title: 'Paso 3 · Evaluación clínica',
+        items: [
+          { topic: 'Motivo y evolución', say: '"Consulta por decaimiento y anorexia de tres días"' },
+          { topic: 'Signos clínicos', say: '"Presenta fiebre, vómito, petequias y mucosas pálidas"' },
+          {
+            topic: 'Síndrome observado',
+            say: '"Síndrome hemotrópico" · digestivo · renal · respiratorio · neurológico · dermatológico · ocular · cardíaco · febril',
+            required: true,
+            done: isAsymptomatic === true || selectedSyndromes.length > 0,
+            note: 'Si el paciente no tiene signos, marca "Asintomático" a mano.',
+          },
+          { topic: 'Constantes vitales', say: '"Temperatura treinta y nueve cinco, frecuencia cardíaca ciento veinte, respiratoria treinta, mucosas pálidas, llenado capilar dos segundos"' },
+          {
+            topic: 'Hemograma previo',
+            say: '"Sí se le ha realizado hemograma: hematocrito veintiocho, hemoglobina nueve, leucocitos dieciocho mil, plaquetas noventa mil" · "no tiene exámenes previos"',
+            required: true,
+            done: hasPreviousClinicalExam === 'si' || (hasPreviousClinicalExam === 'no' && Boolean(clinicalRiskDisclaimerAccepted)),
+            note: 'Si dices que no tiene, el aviso de responsabilidad se acepta a mano.',
+          },
+          { topic: 'Antecedentes y diferenciales', say: '"Recibe doxiciclina desde hace una semana" · "diferenciales: ehrlichiosis, babesiosis"' },
+        ],
+        tip: 'Al detener el dictado con lo obligatorio completo, pasa solo a los perfiles recomendados. Para corregir di "corrijo, …".',
+      }
+    : null;
+
   const stayOnVoiceStep = () => {
     setVoiceDeclinedStep(currentStep);
     setVoiceAdvance(null);
@@ -2289,10 +2333,17 @@ export default function ModalSolicitudExamen({
         dictatedLab = true;
       }
     });
-    // Valores de hemograma dictados implican que sí hay evaluación clínica previa
-    if (dictatedLab) {
-      setHasPreviousClinicalExam('si');
+    // "¿Ha realizado un examen clínico o hemograma anteriormente?" dicho de viva voz,
+    // o implícito al dictar valores del hemograma. Hace lo mismo que los botones Sí / No.
+    const dictatedPrevious = dictatedLab ? 'si' : changes.hasPreviousClinicalExam;
+    if (dictatedPrevious === 'si' || dictatedPrevious === 'no') {
+      setHasPreviousClinicalExam(dictatedPrevious);
       clearValidationError('step3-previous-exam-card');
+      if (dictatedPrevious !== hasPreviousClinicalExam) {
+        // Al cambiar la respuesta, el aviso de responsabilidad se vuelve a aceptar a mano
+        setClinicalRiskDisclaimerAccepted(false);
+        setIsClinicalDeclinedConfirmed(false);
+      }
     }
 
     if (changes.historiaClinicaNotes) {
@@ -4743,8 +4794,10 @@ export default function ModalSolicitudExamen({
                 contextSection={currentStep === 2 ? 'riesgo' : 'examen'}
                 contextLabel={currentStep === 2 ? 'Factores de riesgo' : 'Evaluación clínica'}
                 scope="qpcr"
+                guide={voiceGuide}
                 mapChanges={(data) => splitDictatedSyndromes(splitDictatedFindings(mapVoiceToSolicitudQpcr(data)))}
                 currentValues={{
+                  hasPreviousClinicalExam,
                   'rf.habitat': riskFactors.habitat,
                   'rf.housingArea': riskFactors.housingArea,
                   'rf.housingType': riskFactors.housingType,

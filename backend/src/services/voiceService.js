@@ -80,6 +80,7 @@ export const CONSULTATION_SCHEMA = section({
     otros_factores: stringArray,
   }),
   laboratorio: section({
+    examen_previo: nullableBoolean,
     hematocrito: nullableString,
     hemoglobina: nullableString,
     leucocitos: nullableString,
@@ -221,6 +222,10 @@ Reglas:
     observado (ej. "síndrome hemotrópico", "cuadro digestivo", "compromiso neurológico", "síndrome respiratorio",
     "dermatológico"). Escribe cada uno por separado en pocas palabras. No los deduzcas de los síntomas:
     si el veterinario no nombra un síndrome, devuelve una lista vacía.
+16. "examen_previo" indica si al paciente ya se le hizo un examen clínico o hemograma de laboratorio antes
+    de esta solicitud: true si el veterinario dice que sí se realizó ("sí tiene hemograma", "ya se le hizo
+    cuadro hemático", "sí se ha realizado anteriormente") o si dicta valores del hemograma; false si dice
+    que no ("no tiene exámenes previos", "no se le ha hecho hemograma"); null si no lo menciona.
 
 Sección visible cuando el veterinario empezó a dictar: ${SECTION_LABELS[currentSection] || currentSection || 'No especificada'}.
 Esta sección es una pista, no una restricción: extrae también datos de las demás secciones.

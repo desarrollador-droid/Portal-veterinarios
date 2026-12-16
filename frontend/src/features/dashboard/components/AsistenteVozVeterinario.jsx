@@ -5,6 +5,7 @@ import { voiceApi } from '../services/voiceApi.js';
 const MAX_RECORDING_SECONDS = 10 * 60;
 const MIC_STORAGE_KEY = 'vetlab_voice_mic_id';
 const AUTO_APPLY_STORAGE_KEY = 'vetlab_voice_auto_apply';
+const GUIDE_STORAGE_KEY = 'vetlab_voice_guide_open';
 
 // Detección de voz (RMS 0..1). El umbral se adapta al ruido de fondo del consultorio.
 const SPEECH_RMS_MIN = 0.02;
@@ -49,6 +50,8 @@ const formatTime = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0
  *  - currentValues: valores actuales del formulario (para no repetir lo que ya está)
  *  - onApply(partial): recibe { campo: valor } con los cambios a escribir
  *  - onActivityChange(active): true mientras se graba o quedan fragmentos por procesar
+ *  - guide: guion de dictado del paso visible { title, items: [{ topic, say, required, done, note }], tip }
+ *    para que el veterinario sepa qué decir sin abrir nada aparte
  */
 export default function AsistenteVozVeterinario({
   contextSection,
@@ -58,6 +61,7 @@ export default function AsistenteVozVeterinario({
   currentValues = {},
   onApply,
   onActivityChange,
+  guide = null,
 }) {
   const [status, setStatus] = useState(null);
   const [recording, setRecording] = useState(false);
@@ -77,6 +81,15 @@ export default function AsistenteVozVeterinario({
   const [autoApply, setAutoApply] = useState(() => {
     try { return localStorage.getItem(AUTO_APPLY_STORAGE_KEY) !== 'false'; } catch (_) { return true; }
   });
+  const [guideOpen, setGuideOpen] = useState(() => {
+    try { return localStorage.getItem(GUIDE_STORAGE_KEY) !== 'false'; } catch (_) { return true; }
+  });
+  const toggleGuide = () => {
+    setGuideOpen((open) => {
+      try { localStorage.setItem(GUIDE_STORAGE_KEY, String(!open)); } catch (_) { /* nada */ }
+      return !open;
+    });
+  };
 
   const streamRef = useRef(null);
   const timerRef = useRef(null);
@@ -613,6 +626,65 @@ export default function AsistenteVozVeterinario({
           Llenar el formulario mientras hablo
         </label>
       )}
+
+      {!notConfigured && guide?.items?.length > 0 && (() => {
+        const required = guide.items.filter((i) => i.required);
+        const pendingRequired = required.filter((i) => !i.done).length;
+        return (
+          <div className="mt-2.5 rounded-xl bg-white/80 dark:bg-slate-900/70 border border-[#6F2BCC]/20 overflow-hidden">
+            <button
+              type="button"
+              onClick={toggleGuide}
+              aria-expanded={guideOpen}
+              className="w-full px-3 py-2 flex items-center justify-between gap-2 text-left cursor-pointer hover:bg-[#6F2BCC]/[0.04]"
+            >
+              <span className="font-bold text-slate-700 dark:text-slate-200">
+                🗣️ Qué decir · {guide.title}
+              </span>
+              <span className="flex items-center gap-2 shrink-0">
+                {required.length > 0 && (
+                  <span className={`px-2 py-0.5 rounded-full text-[10px] font-black ${pendingRequired ? 'bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300' : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300'}`}>
+                    {pendingRequired ? `Faltan ${pendingRequired} obligatorio${pendingRequired === 1 ? '' : 's'}` : 'Obligatorios completos'}
+                  </span>
+                )}
+                <span className="text-slate-400 text-[10px]">{guideOpen ? 'Ocultar' : 'Ver guion'}</span>
+              </span>
+            </button>
+            {guideOpen && (
+              <div className="px-3 pb-2.5">
+                <ol className="space-y-1.5">
+                  {guide.items.map((item, i) => (
+                    <li key={item.topic} className="flex items-start gap-2">
+                      <span
+                        className={`mt-0.5 w-4 h-4 rounded-full shrink-0 flex items-center justify-center text-[9px] font-black ${
+                          item.required && item.done
+                            ? 'bg-emerald-500 text-white'
+                            : item.required
+                            ? 'bg-amber-400 text-white'
+                            : 'bg-slate-200 text-slate-500 dark:bg-white/10 dark:text-slate-300'
+                        }`}
+                        aria-hidden="true"
+                      >
+                        {item.required && item.done ? '✓' : i + 1}
+                      </span>
+                      <div className="min-w-0 flex-1 leading-snug">
+                        <span className="font-bold text-slate-700 dark:text-slate-200">{item.topic}</span>
+                        {item.required && !item.done && <span className="ml-1 text-[10px] font-bold text-amber-700 dark:text-amber-300">(falta)</span>}
+                        {!item.required && <span className="ml-1 text-[10px] text-slate-400">(opcional)</span>}
+                        <div className="text-[#2B017C] dark:text-purple-200 italic">{item.say}</div>
+                        {item.note && <div className="text-[10px] text-slate-500 dark:text-slate-400">{item.note}</div>}
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+                {guide.tip && (
+                  <p className="mt-2 pt-2 border-t border-slate-100 dark:border-white/10 text-[10px] text-slate-500 dark:text-slate-400">{guide.tip}</p>
+                )}
+              </div>
+            )}
+          </div>
+        );
+      })()}
 
       {notConfigured && (
         <p className="mt-2.5 text-[11px] text-amber-700 dark:text-amber-300">
