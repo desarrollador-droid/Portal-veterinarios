@@ -60,6 +60,8 @@ let agenteFichaAuthInvalidUntil = 0;
 let perfilAgenteCache = null;
 let perfilAgenteCacheAt = 0;
 let keaRateLimitUntil = 0;
+// Última lectura COMPLETA de SOLICITUD_MUESTRA (respaldo si Kea falla a mitad de la lectura)
+let lastSolicitudesCompletas = null;
 
 const DEFAULT_KEA_PROPIETARIOS_URL = process.env.KEA_PROPIETARIOS_URL || 'https://osd.kea.tools/api/v1/databases/PROPIETARIO';
 const DEFAULT_KEA_PROPIETARIOS_TOKEN = process.env.KEA_PROPIETARIOS_TOKEN || 'eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJhdWQiOiIzIiwianRpIjoiZWQ2YWMyZWUwYzE4Njk0ZTU3ODE5Mjc1MjhkYzQ4MzJiMjhmMWI1MjlhNzE1ZjllNjVjNTBhZTViOWQxZDM1NWViM2ZiZjk0Y2Q0MTZlOTQiLCJpYXQiOjE3OTU4MTA4OTIuNTA4NDgsIm5iZiI6MTc5NTgxMDg5Mi41MDg0ODQsImV4cCI6MTgyNzM0Njg5Mi41MDI1MjMsInN1YiI6IjQiLCJzY29wZXMiOlsia2VhLmRhdGFiYXNlIl19.G5lzfGOcxFv9nxy7NSh3v7El24jcJUzsxt14Y5LDzTptbIh9_udkwjhbtwaWOcrgMJOqSQMAvn3kAWNZBUf4qyhiRcjK2xakphuq4_JnG1H5fMqibOinWbozfH7tudyCWTK1uMfQwH0OgaJuKzIU4wSyZkU-1dqKgqSPo_jkEw1sjEL-D5MXnnfocb6qbdW61ZeRC1WG4KX4vHSFCE8kHx-j1zxWB0JHK-91AvpwbsRUWGbJcErM7nf92W0r3WAWL8gH0NgsGu_ETZ2pcmVQq44jYwFFExp2rVnPf_MFmkFzqiqOJb3MHIV5ikmAZtgWnzl27auhw0iHmfv-sDToxtxpE9tgIg3urN26LnCjU1MuBw6OuArwAsPXvQsYUAB35n1L3jQ-7OZdQYbahZTlY7xEhAkkEfZVigECkgWRTwWpYKc4H7bI5GbFz1wQnObFIhBYSA96WHmYZvoVajSPBFILSELy_jAEn2YAdmlMapetszDDmkabmkejJhC6EjpKZ7hGjtkYA4AgyBnc4H8Q8wR3GvC866OKcxQvLWygoBLOt6a-gHtGU8Kcei_cy1amfiNS1tbfywAD1Lx4ZHNfglTd2hF3DMRYoGRVXVKHaSioZCoVKnF6JFFZqrKlZyXdn2R1BaQ9MF65-BeDIFqo6K9m20CYBUQG3UkY94ll4ss';
@@ -310,6 +312,68 @@ export const mapKeaRecordToPatient = (record, index = 0, ownersMap = null) => {
     source: 'Kea Tools DB',
   };
 };
+
+// Lectura paginada de tablas completas: Kea limita las peticiones por minuto ("Too Many Attempts"),
+// así que se hace una pausa entre páginas y, si responde 429, se espera y se reintenta.
+const KEA_PAGE_PAUSE_MS = 700;
+const KEA_MAX_RETRIES = 4;
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+const toRecordsUrl = (url) => {
+  const clean = String(url || '').replace(/\/$/, '');
+  return clean.includes('/records') ? clean : `${clean}/records`;
+};
+
+async function fetchKeaPageWithRetry(baseUrl, token, limit, offset, tableName) {
+  const recordsUrl = toRecordsUrl(baseUrl);
+  const sep = recordsUrl.includes('?') ? '&' : '?';
+  for (let attempt = 0; ; attempt += 1) {
+    const response = await fetch(`${recordsUrl}${sep}limit=${limit}&offset=${offset}`, {
+      headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
+    });
+    const data = await response.json().catch(() => ({}));
+    const throttled = response.status === 429 || /too many attempts/i.test(String(data?.message || ''));
+    if (throttled && attempt < KEA_MAX_RETRIES) {
+      const retryAfter = Number(response.headers.get('retry-after'));
+      const waitMs = Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter * 1000 : 15000 * (attempt + 1);
+      console.warn(`[Kea DB] ${tableName}: límite de peticiones de Kea, reintento en ${Math.round(waitMs / 1000)} s (página offset ${offset}).`);
+      await sleep(waitMs);
+      continue;
+    }
+    if (!response.ok || data?.status === 'error') {
+      const err = new Error(data?.message || `Error HTTP ${response.status} de Kea Tools ${tableName}`);
+      err.status = response.status;
+      err.code = data?.code || `HTTP_${response.status}`;
+      err.details = data;
+      throw err;
+    }
+    return data;
+  }
+}
+
+const KEA_PAGE_SIZE = 100; // Kea entrega como máximo 100 filas por página aunque se pida más
+
+/**
+ * Lee TODAS las filas de una tabla de Kea, página por página, hasta llegar al total.
+ * Si una página falla (después de reintentar), lanza el error: nunca devuelve una lista a medias.
+ */
+export async function fetchAllKeaRecords(baseUrl, token, tableName, { maxPages = 2000 } = {}) {
+  if (!token) throw new Error(`No hay token configurado para la tabla ${tableName} de Kea.`);
+  const rows = [];
+  let total = null;
+  for (let page = 0; page < maxPages; page += 1) {
+    if (page > 0) await sleep(KEA_PAGE_PAUSE_MS);
+    const data = await fetchKeaPageWithRetry(baseUrl, token, KEA_PAGE_SIZE, page * KEA_PAGE_SIZE, tableName);
+    const pageRows = Array.isArray(data) ? data : (data.data || data.records || data.rows || []);
+    if (Number.isFinite(Number(data?.meta?.total))) total = Number(data.meta.total);
+    rows.push(...pageRows);
+    if (pageRows.length < KEA_PAGE_SIZE || (total !== null && rows.length >= total)) break;
+  }
+  if (total !== null && rows.length < total) {
+    console.warn(`[Kea DB ${tableName}] Se leyeron ${rows.length} de ${total} filas (se alcanzó el máximo de páginas).`);
+  }
+  return rows;
+}
 
 /**
  * Mapea un registro de la tabla VETERINARIA de Kea Tools al formato estándar de Clínica / Médico del Portal
@@ -1391,50 +1455,9 @@ export const keaService = {
       throw new Error('No se ha configurado el KEA_API_TOKEN (Bearer token de OAuth).');
     }
 
-    const rawRecords = [];
-    const limit = 100;
-    let offset = 0;
-    let lastPayload = null;
-
-    for (let page = 0; page < 20; page++) {
-      const sep = recordsBase.includes('?') ? '&' : '?';
-      const url = `${recordsBase}${sep}limit=${limit}&offset=${offset}`;
-      const response = await fetch(url, {
-        method: 'GET',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Accept': 'application/json',
-        },
-      });
-
-      const data = await response.json();
-      lastPayload = data;
-
-      if (!response.ok || data.status === 'error' || data.code) {
-        const err = new Error(data.message || `Error HTTP ${response.status} de Kea Tools`);
-        err.code = data.code || `HTTP_${response.status}`;
-        err.status = response.status;
-        err.details = data;
-        throw err;
-      }
-
-      let rows = [];
-      if (Array.isArray(data)) {
-        rows = data;
-      } else if (Array.isArray(data.data)) {
-        rows = data.data;
-      } else if (Array.isArray(data.records)) {
-        rows = data.records;
-      } else if (Array.isArray(data.rows)) {
-        rows = data.rows;
-      }
-
-      if (!rows.length) break;
-      rawRecords.push(...rows);
-      const total = data.meta?.total ?? rows.length;
-      offset += rows.length;
-      if (offset >= total || rows.length < limit) break;
-    }
+    // Toda la tabla PACIENTE, sin tope de páginas; si una página falla, falla la lectura completa
+    const rawRecords = await fetchAllKeaRecords(recordsBase, token, 'PACIENTE');
+    const lastPayload = { meta: { total: rawRecords.length } };
 
     let ownersMap = null;
     try {
@@ -1455,19 +1478,13 @@ export const keaService = {
    * Obtiene un mapa de búsqueda de Propietarios desde la tabla PROPIETARIO
    */
   async fetchOwnersMapFromKea() {
-    const url = (process.env.KEA_PROPIETARIOS_URL || DEFAULT_KEA_PROPIETARIOS_URL).replace(/\/$/, '') + '/records?limit=100';
+    const url = process.env.KEA_PROPIETARIOS_URL || DEFAULT_KEA_PROPIETARIOS_URL;
     const token = process.env.KEA_PROPIETARIOS_TOKEN || DEFAULT_KEA_PROPIETARIOS_TOKEN;
     const map = new Map();
     try {
-      const res = await fetch(url, {
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Accept': 'application/json',
-        },
-      });
-      if (res.ok) {
-        const json = await res.json();
-        (json.data || []).forEach((p) => {
+      const owners = await fetchAllKeaRecords(url, token, 'PROPIETARIO');
+      {
+        owners.forEach((p) => {
           if (p.CODIGO) {
             map.set(String(p.CODIGO).trim(), p);
             map.set(String(p.CODIGO).trim().toLowerCase(), p);
@@ -1617,14 +1634,8 @@ export const keaService = {
         // Si el registro ya existe, buscarlo para actualizarlo con PATCH
         if (errMsg.includes('ya existe') || errMsg.includes('único') || errMsg.includes('Código')) {
           try {
-            const searchRes = await fetch(`${url}?limit=100`, {
-              headers: {
-                'Authorization': `Bearer ${token}`,
-                'Accept': 'application/json',
-              },
-            });
-            const searchJson = await searchRes.json();
-            const existing = (searchJson.data || []).find(
+            const allOwners = await fetchAllKeaRecords(url, token, 'PROPIETARIO');
+            const existing = allOwners.find(
               (p) =>
                 p.CODIGO === currentCode ||
                 (p.NUMERO_DOCUMENTO && payload.NUMERO_DOCUMENTO && String(p.NUMERO_DOCUMENTO).trim() === String(payload.NUMERO_DOCUMENTO).trim()) ||
@@ -2155,6 +2166,49 @@ export const keaService = {
   },
 
   /**
+   * Lee TODA la tabla VETERINARIA de Kea en páginas (solo lectura).
+   * Falla si alguna página falla, para no tomar una lista incompleta como completa.
+   */
+  async fetchAllVeterinariasFromKea({ pageSize = 100, maxPages = 200 } = {}) {
+    const baseUrl = (process.env.KEA_VETERINARIA_URL || DEFAULT_KEA_VET_URL).replace(/\/$/, '');
+    const token = process.env.KEA_VETERINARIA_TOKEN || DEFAULT_KEA_VET_TOKEN;
+    if (!token) throw new Error('No se ha configurado el KEA_VETERINARIA_TOKEN.');
+    const records = await fetchAllKeaRecords(baseUrl, token, 'VETERINARIA', { maxPages });
+    const total = records.length;
+    const seen = new Set();
+    const clinics = [];
+    records.forEach((rec, i) => {
+      const key = rec.id ?? `i${i}`;
+      if (seen.has(key)) return;
+      seen.add(key);
+      clinics.push(mapKeaRecordToClinic(rec, i));
+    });
+    return { success: true, total: total || clinics.length, clinics };
+  },
+
+  /**
+   * Lee TODA la tabla VETERINARIO (médicos) de Kea en páginas (solo lectura).
+   */
+  async fetchAllVeterinariosFromKea({ pageSize = 100, maxPages = 200 } = {}) {
+    const baseUrl = (process.env.KEA_MEDICOS_URL || DEFAULT_KEA_MEDICOS_URL).replace(/\/$/, '');
+    const token = process.env.KEA_MEDICOS_TOKEN || DEFAULT_KEA_MEDICOS_TOKEN;
+    if (!token) throw new Error('No se ha configurado el KEA_MEDICOS_TOKEN.');
+    const records = await fetchAllKeaRecords(baseUrl, token, 'VETERINARIO', { maxPages });
+    const veterinarians = records.map((rec, i) => mapKeaRecordToVeterinarian(rec, i));
+    return { success: true, total: veterinarians.length, veterinarians };
+  },
+
+  /** Médicos de Kea de una veterinaria (lee toda la tabla y filtra por NIT). */
+  async fetchVeterinariosByClinicNit(clinicNit) {
+    const { veterinarians } = await this.fetchAllVeterinariosFromKea();
+    const target = String(clinicNit || '').replace(/[^0-9]/g, '');
+    return veterinarians.filter((v) => {
+      const vNit = String(v.veterinariaNit || '').replace(/[^0-9]/g, '');
+      return vNit && vNit === target;
+    });
+  },
+
+  /**
    * Registra un nuevo médico veterinario en la tabla VETERINARIO de Kea Tools DB y lo asocia al NIT de la clínica
    */
   async createVeterinarioInKea(vetData, clinicNit) {
@@ -2325,25 +2379,11 @@ export const keaService = {
    * Consulta la lista oficial de precios qPCR desde Kea Tools (LISTA_PRECIOS)
    */
   async fetchListaPreciosFromKea() {
-    const url = `${(process.env.KEA_LISTA_PRECIOS_URL || DEFAULT_KEA_LISTA_PRECIOS_URL).replace(/\/$/, '')}/records?limit=100`;
+    const url = process.env.KEA_LISTA_PRECIOS_URL || DEFAULT_KEA_LISTA_PRECIOS_URL;
     const token = process.env.KEA_LISTA_PRECIOS_TOKEN || DEFAULT_KEA_LISTA_PRECIOS_TOKEN;
 
     try {
-      const response = await fetch(url, {
-        method: 'GET',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Accept': 'application/json',
-        },
-      });
-
-      if (!response.ok) {
-        console.warn(`[Kea DB LISTA_PRECIOS] Error HTTP ${response.status} al consultar precios en Kea Tools.`);
-        return [];
-      }
-
-      const data = await response.json();
-      const records = Array.isArray(data) ? data : (data.data || data.records || []);
+      const records = await fetchAllKeaRecords(url, token, 'LISTA_PRECIOS');
       if (Array.isArray(records)) {
         console.log(`[Kea DB LISTA_PRECIOS] Sincronizados ${records.length} registros de precios desde Kea Tools.`);
         return records;
@@ -2360,29 +2400,19 @@ export const keaService = {
    * y cruza sus precios desde la base de datos LISTA_PRECIOS
    */
   async fetchPerfilesFromKea() {
-    const url = `${(process.env.KEA_PERFILES_URL || DEFAULT_KEA_PERFILES_URL).replace(/\/$/, '')}/records?limit=100`;
+    const url = process.env.KEA_PERFILES_URL || DEFAULT_KEA_PERFILES_URL;
     const token = process.env.KEA_PERFILES_TOKEN || DEFAULT_KEA_PERFILES_TOKEN;
 
     try {
-      const [response, priceRecords, perfilAgentes] = await Promise.all([
-        fetch(url, {
-          method: 'GET',
-          headers: {
-            'Authorization': `Bearer ${token}`,
-            'Accept': 'application/json',
-          },
+      const [records, priceRecords, perfilAgentes] = await Promise.all([
+        fetchAllKeaRecords(url, token, 'PERFIL').catch((err) => {
+          console.warn(`[Kea DB PERFIL] Error al consultar perfiles en Kea Tools: ${err.message}`);
+          return null;
         }),
         this.fetchListaPreciosFromKea(),
         this.fetchPerfilAgentesFromKea(),
       ]);
-
-      if (!response.ok) {
-        console.warn(`[Kea DB PERFIL] Error HTTP ${response.status} al consultar perfiles en Kea Tools.`);
-        return null;
-      }
-
-      const data = await response.json();
-      const records = Array.isArray(data) ? data : (data.data || data.records || []);
+      if (records === null) return null;
 
       if (!Array.isArray(records) || records.length === 0) {
         console.warn('[Kea DB PERFIL] Respuesta vacía de registros.');
@@ -2454,8 +2484,7 @@ export const keaService = {
       return null;
     }
 
-    const baseUrl = (customUrl || process.env.KEA_AGENTE_FICHA_URL || DEFAULT_KEA_AGENTE_FICHA_URL).replace(/\/$/, '');
-    const url = baseUrl.includes('/records') ? `${baseUrl}?limit=100` : `${baseUrl}/records?limit=100`;
+    const baseUrl = customUrl || process.env.KEA_AGENTE_FICHA_URL || DEFAULT_KEA_AGENTE_FICHA_URL;
     const token = customToken || process.env.KEA_AGENTE_FICHA_TOKEN || DEFAULT_KEA_AGENTE_FICHA_TOKEN;
 
     if (!token) {
@@ -2464,29 +2493,21 @@ export const keaService = {
     }
 
     try {
-      const response = await fetch(url, {
-        method: 'GET',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Accept': 'application/json',
-        },
-      });
-
-      if (!response.ok) {
-        if (response.status === 401 || response.status === 403) {
+      let records;
+      try {
+        records = await fetchAllKeaRecords(baseUrl, token, 'AGENTE_FICHA');
+      } catch (err) {
+        if (err.status === 401 || err.status === 403) {
           agenteFichaAuthInvalidUntil = Date.now() + 10 * 60 * 1000;
-          console.warn(`[Kea DB AGENTE_FICHA] Token inválido o sin permiso (HTTP ${response.status}). Usando catálogo local durante 10 min.`);
-        } else if (response.status === 429) {
+          console.warn(`[Kea DB AGENTE_FICHA] Token inválido o sin permiso (HTTP ${err.status}). Usando catálogo local durante 10 min.`);
+        } else if (err.status === 429) {
           keaRateLimitUntil = Date.now() + 60 * 1000;
           console.warn('[Kea DB AGENTE_FICHA] Límite de peticiones (HTTP 429). Enfriando 60s.');
         } else {
-          console.warn(`[Kea DB AGENTE_FICHA] Error HTTP ${response.status} al consultar fichas de agentes en Kea Tools.`);
+          console.warn(`[Kea DB AGENTE_FICHA] Error al consultar fichas de agentes en Kea Tools: ${err.message}`);
         }
         return null;
       }
-
-      const data = await response.json();
-      const records = Array.isArray(data) ? data : (data.data || data.records || []);
 
       if (!Array.isArray(records) || records.length === 0) {
         console.warn('[Kea DB AGENTE_FICHA] Respuesta vacía de fichas de agentes.');
@@ -2540,22 +2561,13 @@ export const keaService = {
     if (now < keaRateLimitUntil) return perfilAgenteCache;
 
     try {
-      const records = [];
-      for (let offset = 0; offset < 5000; offset += 100) {
-        const response = await fetch(`${baseUrl}/records?limit=100&offset=${offset}`, {
-          method: 'GET',
-          headers: { 'Authorization': `Bearer ${token}`, 'Accept': 'application/json' },
-        });
-        if (!response.ok) {
-          if (response.status === 429) keaRateLimitUntil = Date.now() + 60 * 1000;
-          console.warn(`[Kea DB PERFIL_AGENTE] Error HTTP ${response.status}; se usan los agentes del catálogo local.`);
-          return perfilAgenteCache;
-        }
-        const data = await response.json();
-        const page = Array.isArray(data) ? data : (data.data || data.records || []);
-        records.push(...page);
-        const total = Number(data?.meta?.total);
-        if (page.length < 100 || (Number.isFinite(total) && records.length >= total)) break;
+      let records;
+      try {
+        records = await fetchAllKeaRecords(baseUrl, token, 'PERFIL_AGENTE');
+      } catch (err) {
+        if (err.status === 429) keaRateLimitUntil = Date.now() + 60 * 1000;
+        console.warn(`[Kea DB PERFIL_AGENTE] ${err.message}; se usan los agentes del catálogo local.`);
+        return perfilAgenteCache;
       }
 
       const map = {};
@@ -3271,20 +3283,12 @@ export const keaService = {
       return cachedEstadoMuestraCatalog;
     }
 
-    const url = `${(process.env.KEA_ESTADO_MUESTRA_URL || DEFAULT_KEA_ESTADO_MUESTRA_URL).replace(/\/$/, '')}/records?limit=100`;
+    const url = process.env.KEA_ESTADO_MUESTRA_URL || DEFAULT_KEA_ESTADO_MUESTRA_URL;
     const token = process.env.KEA_ESTADO_MUESTRA_TOKEN || DEFAULT_KEA_ESTADO_MUESTRA_TOKEN;
 
     try {
-      const response = await fetch(url, {
-        method: 'GET',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Accept': 'application/json',
-        },
-      });
-      if (response.ok) {
-        const json = await response.json();
-        const records = Array.isArray(json) ? json : (json.data || json.records || []);
+      {
+        const records = await fetchAllKeaRecords(url, token, 'ESTADO_MUESTRA');
         if (Array.isArray(records) && records.length > 0) {
           cachedEstadoMuestraCatalog = records;
           lastEstadoMuestraSyncTs = now;
@@ -3340,36 +3344,17 @@ export const keaService = {
     const baseUrl = `${(process.env.KEA_SOLICITUDES_URL || DEFAULT_KEA_SOLICITUDES_URL).replace(/\/$/, '')}/records`;
     const token = process.env.KEA_SOLICITUDES_TOKEN || DEFAULT_KEA_SOLICITUDES_TOKEN;
 
-    const allRecords = [];
-    const limit = 100;
-    let offset = 0;
-
     try {
-      for (let page = 0; page < 20; page++) {
-        const res = await fetch(`${baseUrl}?limit=${limit}&offset=${offset}`, {
-          method: 'GET',
-          headers: {
-            'Authorization': `Bearer ${token}`,
-            'Accept': 'application/json',
-          },
-        });
-        if (!res.ok) {
-          if (res.status === 429) {
-            keaRateLimitUntil = Date.now() + 60 * 1000;
-            console.warn('[Kea DB SOLICITUD_MUESTRA] Límite de peticiones (HTTP 429). Enfriando 60s.');
-          }
-          break;
-        }
-        const json = await res.json();
-        const rows = Array.isArray(json) ? json : (json.data || json.records || []);
-        if (!Array.isArray(rows) || rows.length === 0) break;
-        allRecords.push(...rows);
-        const total = json.meta?.total ?? rows.length;
-        offset += rows.length;
-        if (offset >= total || rows.length < limit) break;
-      }
+      // Toda la tabla; si una página falla no se devuelve una lista a medias
+      const allRecords = await fetchAllKeaRecords(baseUrl, token, 'SOLICITUD_MUESTRA');
+      lastSolicitudesCompletas = allRecords;
       return allRecords;
     } catch (err) {
+      if (err.status === 429) keaRateLimitUntil = Date.now() + 60 * 1000;
+      if (lastSolicitudesCompletas) {
+        console.warn(`[Kea DB SOLICITUD_MUESTRA] ${err.message}; se usa la última lista completa (${lastSolicitudesCompletas.length} solicitudes).`);
+        return lastSolicitudesCompletas;
+      }
       console.warn('[Kea DB SOLICITUD_MUESTRA] Aviso al consultar solicitudes:', err.message);
       return [];
     }

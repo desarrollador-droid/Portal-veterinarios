@@ -942,7 +942,8 @@ export default function ModalSolicitudExamen({
   const [riskFactors, setRiskFactors] = useState(() => {
     const rf = initialPatient?.riskFactors || {};
     return {
-      habitat: rf.habitat || '',
+      // Sin prellenar: los pacientes viejos guardaban "Interiores" por defecto sin que nadie lo eligiera
+      habitat: '',
       housingArea: rf.housingArea || '',
       housingType: rf.housingType || '',
       otherHousingType: rf.otherHousingType || '',
@@ -1269,7 +1270,7 @@ export default function ModalSolicitudExamen({
       // 3. Factores de riesgo previos si los tuviera (sin arrastrar estado de un paciente anterior)
       const rf = activePatient.riskFactors || {};
       setRiskFactors({
-        habitat: rf.habitat || '',
+        habitat: '', // sin prellenar (ver estado inicial)
         housingArea: rf.housingArea || '',
         housingType: rf.housingType || '',
         otherHousingType: rf.otherHousingType || '',
@@ -2264,11 +2265,30 @@ export default function ModalSolicitudExamen({
   const [voiceApplyTick, setVoiceApplyTick] = useState(0); // sube con cada frase aplicada
   const voiceStepChangeRef = useRef(false);
 
+  /* Con "sí, se ha realizado anteriormente" se espera a que se digan (o escriban) los datos del
+     hemograma antes de preguntar por los adjuntos: con los cuatro valores, tras una pausa corta;
+     con solo algunos (o solo observaciones / el archivo), tras una pausa más larga sin dictar.
+     Cada frase o valor nuevo reinicia la espera. Sin ningún dato, no se pregunta por voz. */
+  const LAB_WAIT_ALL_MS = 2500;
+  const LAB_WAIT_SOME_MS = 8000;
+  const labValues = [cuadroHematicoHematocrito, cuadroHematicoHemoglobina, cuadroHematicoLeucocitos, cuadroHematicoPlaquetas]
+    .filter((v) => String(v || '').trim()).length;
+  const labHasData = labValues > 0 || Boolean(String(cuadroHematicoObservaciones || '').trim()) || hasCuadroHematico;
+  const [labQuiet, setLabQuiet] = useState(false);
+  useEffect(() => {
+    setLabQuiet(false);
+    if (hasPreviousClinicalExam !== 'si' || !labHasData) return undefined;
+    const t = setTimeout(() => setLabQuiet(true), labValues === 4 ? LAB_WAIT_ALL_MS : LAB_WAIT_SOME_MS);
+    return () => clearTimeout(t);
+  }, [hasPreviousClinicalExam, labHasData, labValues, cuadroHematicoHematocrito, cuadroHematicoHemoglobina, // eslint-disable-line react-hooks/exhaustive-deps
+    cuadroHematicoLeucocitos, cuadroHematicoPlaquetas, cuadroHematicoObservaciones, hasCuadroHematico, voiceApplyTick]);
+  const labReadyForVoice = hasPreviousClinicalExam !== 'si' || (labHasData && labQuiet);
+
   const voiceStepReady = voiceArmed
     && requestCategory === 'qpcr'
     && voiceDeclinedStep !== currentStep
     && ((currentStep === 2 && getMissingStep2().length === 0)
-      || (currentStep === 3 && getMissingStep3().length === 0));
+      || (currentStep === 3 && getMissingStep3().length === 0 && labReadyForVoice));
   // Del 3 al 4 solo hay cuenta regresiva si los adjuntos ya están o se dijo que no se adjuntan;
   // si no, se pregunta primero (ver attachPrompt) y no se avanza solo.
   // Con "Sí, voy a adjuntarlos" se continúa con el botón (puede querer agregar comentarios o valores).
@@ -2431,6 +2451,12 @@ export default function ModalSolicitudExamen({
             done: hasPreviousClinicalExam === 'si' || (hasPreviousClinicalExam === 'no' && Boolean(clinicalRiskDisclaimerAccepted)),
             note: 'Si dices que no tiene, el aviso de responsabilidad se acepta a mano.',
           },
+          ...(hasPreviousClinicalExam === 'si' ? [{
+            topic: 'Datos del hemograma',
+            say: '"Hematocrito veintiocho, hemoglobina nueve, leucocitos dieciocho mil, plaquetas noventa mil" · "observaciones: trombocitopenia marcada"',
+            done: labValues === 4,
+            note: 'Al terminar de dictarlos te pregunto por voz si deseas subir los archivos.',
+          }] : []),
           { topic: 'Antecedentes y diferenciales', say: '"Recibe doxiciclina desde hace una semana" · "diferenciales: ehrlichiosis, babesiosis"' },
         ],
         tip: 'Al detener el dictado con lo obligatorio completo, pasa solo a los perfiles recomendados. Para corregir di "corrijo, …".',
@@ -5002,6 +5028,18 @@ export default function ModalSolicitudExamen({
                       Continuar ahora →
                     </button>
                   </span>
+                </div>
+              )}
+              {/* Hemograma previo: se espera a que se digan sus datos antes de preguntar por los adjuntos */}
+              {currentStep === 3 && voiceArmed && hasPreviousClinicalExam === 'si' && !labReadyForVoice
+                && getMissingStep3().length === 0 && !attachPromptOpen && (
+                <div role="status" className="mt-2 px-3.5 py-2.5 rounded-xl border border-sky-200 bg-sky-50 text-xs text-sky-900">
+                  <b>🩸 Te escucho:</b>{' '}
+                  {labHasData
+                    ? (labValues === 4
+                      ? 'valores del hemograma completos. En un momento te pregunto si deseas subir los archivos.'
+                      : `llevas ${labValues} de 4 valores del hemograma. Sigue dictando; cuando hagas una pausa te pregunto si deseas subir los archivos.`)
+                    : 'dicta los datos del hemograma (hematocrito, hemoglobina, leucocitos, plaquetas y observaciones). Al terminar te pregunto si deseas subir los archivos.'}
                 </div>
               )}
             </div>

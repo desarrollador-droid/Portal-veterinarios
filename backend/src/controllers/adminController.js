@@ -1,4 +1,5 @@
 import { adminService } from '../services/adminService.js';
+import { clinicService } from '../services/clinicService.js';
 import {
   isAdminConfigured,
   isIpLocked,
@@ -116,6 +117,10 @@ export const adminController = {
   getResultados: handle(async (req) => adminService.getResultados(req.query)),
 
   getClinics: handle(async (req) => adminService.getClinics(req.query)),
+
+  // Sincronización completa con Kea: el POST la lanza (o se une a la que ya corre) y espera su resultado
+  syncClinics: handle(async () => clinicService.syncAllFromKea({ reason: 'manual' })),
+  getClinicsSyncStatus: handle(async () => clinicService.getSyncStatus()),
 
   getClinicDetail: handle(async (req) => {
     const detail = await adminService.getClinicDetail(req.params.id);

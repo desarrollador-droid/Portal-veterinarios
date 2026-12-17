@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { adminApi } from '../services/adminApi.js';
 import {
   PageHeader, Card, Button, Badge, EstadoBadge, SolicitudEstadoBadge, SearchInput, Select, DataTable,
@@ -452,13 +452,74 @@ export default function VistaVeterinariasAdmin({ catalog, onNotify }) {
   const { page, setPage, totalPages, pageRows } = usePaged(rows);
   const modulos = catalog?.modulos || [];
 
+  // Sincronización completa con Kea (toda la tabla VETERINARIA)
+  const [sync, setSync] = useState(null);
+  const [syncing, setSyncing] = useState(false);
+  const syncRunning = syncing || Boolean(sync?.running);
+
+  useEffect(() => {
+    let alive = true;
+    adminApi.getClinicsSyncStatus().then((s) => { if (alive) setSync(s); }).catch(() => {});
+    return () => { alive = false; };
+  }, []);
+
+  // Si al abrir la vista ya hay una sincronización en curso (la del arranque o la programada), se sigue su avance
+  useEffect(() => {
+    if (!sync?.running || syncing) return undefined;
+    const t = setTimeout(async () => {
+      try {
+        const s = await adminApi.getClinicsSyncStatus();
+        setSync(s);
+        if (!s.running) reload();
+      } catch (_) { /* se reintenta al volver a abrir la vista */ }
+    }, 4000);
+    return () => clearTimeout(t);
+  }, [sync, syncing, reload]);
+
+  const sincronizar = async () => {
+    setSyncing(true);
+    try {
+      const res = await adminApi.syncClinics();
+      setSync(res);
+      if (res.ok) {
+        onNotify(`Sincronizado con Kea: ${res.read} veterinarias leídas, ${res.added} nuevas en el portal.`, 'success');
+      } else {
+        onNotify(`No se pudo sincronizar con Kea: ${res.error || res.message || 'error desconocido'}`, 'warning');
+      }
+      reload();
+    } catch (err) {
+      onNotify(`No se pudo sincronizar con Kea: ${err.message}`, 'error');
+      adminApi.getClinicsSyncStatus().then(setSync).catch(() => {});
+    } finally {
+      setSyncing(false);
+    }
+  };
+
+  const syncLine = (() => {
+    if (syncRunning) return 'Sincronizando con Kea… leyendo todas las veterinarias, puede tardar un minuto.';
+    if (!sync?.finishedAt) return 'Aún no hay una sincronización completa con Kea en esta sesión del servidor.';
+    const cuando = new Date(sync.finishedAt).toLocaleString('es-CO', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+    if (sync.ok === false) return `Última sincronización con Kea falló (${cuando}): ${sync.error}`;
+    return `Última sincronización con Kea: ${cuando} · ${sync.keaTotal} en Kea · ${sync.localTotal} en el portal`;
+  })();
+
   return (
     <div className="max-w-7xl mx-auto">
       <PageHeader
         title="Veterinarias y clientes"
         subtitle="Todas las veterinarias y médicos independientes registrados en la plataforma."
-        actions={<Button variant="secondary" onClick={() => reload()} disabled={loading}>↻ Actualizar</Button>}
+        actions={(
+          <div className="flex flex-wrap gap-2">
+            <Button variant="secondary" onClick={sincronizar} disabled={syncRunning}>
+              {syncRunning ? '⟳ Sincronizando…' : '⟳ Sincronizar con Kea'}
+            </Button>
+            <Button variant="secondary" onClick={() => reload()} disabled={loading}>↻ Actualizar</Button>
+          </div>
+        )}
       />
+      <p className={`-mt-3 mb-4 text-xs ${sync?.ok === false && !syncRunning ? 'text-amber-600 dark:text-amber-400' : 'text-slate-500 dark:text-slate-400'}`}>
+        {syncLine}
+      </p>
 
       <Card>
         <div className="flex flex-wrap gap-3 p-4 border-b border-slate-100 dark:border-slate-800">

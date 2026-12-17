@@ -78,6 +78,9 @@ export const adminApi = {
   async getAnalytics(dias) { ensureBackend(); return unwrap(await client.get('/analytics', { params: dias ? { dias } : {} })); },
 
   async getClinics(params = {}) { ensureBackend(); return unwrap(await client.get('/clinics', { params })); },
+  async getClinicsSyncStatus() { ensureBackend(); return unwrap(await client.get('/clinics/sync')); },
+  // Recorre toda la tabla de Kea: puede tardar más que el límite normal de 30 s
+  async syncClinics() { ensureBackend(); return unwrap(await client.post('/clinics/sync', {}, { timeout: 180000 })); },
   async getClinicDetail(id) { ensureBackend(); return unwrap(await client.get(`/clinics/${encodeURIComponent(id)}`)); },
   async updateClinic(id, data) { ensureBackend(); return unwrap(await client.put(`/clinics/${encodeURIComponent(id)}`, data)); },
   async setClinicStatus(id, estado, motivo) {

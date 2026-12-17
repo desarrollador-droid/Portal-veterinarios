@@ -84,6 +84,194 @@ function purgeForeignVets(clinic) {
 }
 
 let clinics = loadClinicsFromDisk();
+
+// Estado de la sincronización completa con Kea (para el panel de administración)
+let fullSyncPromise = null;
+let fullSyncState = { running: false, ok: null, finishedAt: null, error: '' };
+
+/** Índice NIT/cédula y id de Kea → clínica local, para fusionar miles de registros sin recorrer la lista cada vez. */
+function buildLocalIndex() {
+  const byNit = new Map();
+  const byKeaId = new Map();
+  for (const c of clinics) {
+    for (const n of [cleanNumber(c.nit), cleanNumber(c.cedula)]) {
+      if (n && !byNit.has(n)) byNit.set(n, c);
+    }
+    if (c.keaRecordId != null && !byKeaId.has(String(c.keaRecordId))) byKeaId.set(String(c.keaRecordId), c);
+  }
+  // Un NIT con o sin dígito de verificación es el mismo NIT (ver nitMatches)
+  const findByNit = (raw) => {
+    const n = cleanNumber(raw);
+    if (!n) return null;
+    return byNit.get(n) || byNit.get(n.slice(0, -1)) || null;
+  };
+  const findByNitWithDv = (raw) => {
+    const n = cleanNumber(raw);
+    if (!n) return null;
+    for (let d = 0; d <= 9; d += 1) {
+      const hit = byNit.get(`${n}${d}`);
+      if (hit) return hit;
+    }
+    return null;
+  };
+  const register = (c) => {
+    for (const n of [cleanNumber(c.nit), cleanNumber(c.cedula)]) if (n && !byNit.has(n)) byNit.set(n, c);
+  };
+  return {
+    /**
+     * El NIT es la llave: el id de fila de Kea puede cambiar (filas editadas o reimportadas), así que
+     * solo se usa para una clínica local que no tiene NIT ni cédula.
+     */
+    find(kc) {
+      const n = cleanNumber(kc.nit);
+      const byN = n ? byNit.get(n) : null;
+      if (byN) return byN;
+      const byId = kc.keaRecordId != null ? byKeaId.get(String(kc.keaRecordId)) : null;
+      return byId && !cleanNumber(byId.nit) && !cleanNumber(byId.cedula) ? byId : null;
+    },
+    findByNit: (raw) => findByNit(raw) || findByNitWithDv(raw),
+    register,
+  };
+}
+
+// Campos que vienen de la fila de Kea (ver mapKeaRecordToClinic)
+const KEA_SOURCED_FIELDS = [
+  'directorMedico', 'administrativa', 'correos', 'contrasena', 'password', 'estado', 'estadoCartera',
+  'tipoPago', 'observaciones', 'capacitacionOSD', 'capacitacionQpcr', 'cantidadVeterinarios',
+  'cuentaConEspecialistas', 'especialidad', 'especialistas', 'frecuenciaPcrMensual', 'medioConocisteOSD',
+];
+
+/**
+ * La clínica local estaba ligada a otra fila de Kea: todo lo que viene de Kea se toma de la fila actual
+ * (aunque venga vacío), para no arrastrar datos de la fila anterior. Lo propio del portal se conserva.
+ */
+function rebaseOnKeaRecord(local, kc) {
+  const base = { ...local };
+  for (const k of KEA_SOURCED_FIELDS) {
+    if (kc[k] !== undefined) base[k] = Array.isArray(kc[k]) ? [...kc[k]] : (kc[k] && typeof kc[k] === 'object' ? { ...kc[k] } : kc[k]);
+  }
+  const keaName = kc.nombreVeterinaria || kc.nombreMedico || '';
+  if ((local.type || kc.type) === 'independiente') base.nombreMedico = keaName; else base.nombreVeterinaria = keaName;
+  base.recoleccion = {
+    ...(local.recoleccion || {}),
+    ciudad: kc.recoleccion?.ciudad || '',
+    direccionFisica: kc.recoleccion?.direccionFisica || '',
+  };
+  base.keaRecordId = kc.keaRecordId;
+  return base;
+}
+
+/** Id libre para una clínica nueva cuyo id de Kea ya usa otra clínica local. */
+function uniqueClinicId(baseId, nit, usedIds) {
+  if (!usedIds.has(baseId)) return baseId;
+  let candidate = `${baseId}-${cleanNumber(nit) || 'n'}`;
+  for (let k = 2; usedIds.has(candidate); k += 1) candidate = `${baseId}-${cleanNumber(nit) || 'n'}-${k}`;
+  return candidate;
+}
+
+/**
+ * Fusiona en el caché local las veterinarias (y, si llegan, los médicos) leídos de Kea y guarda en disco.
+ * Solo los datos que Kea sí tiene reemplazan los locales; sedes, médicos, permisos y controles del admin se conservan.
+ * Con `complete` (se leyó toda la tabla) además se desvinculan las clínicas locales cuyo NIT ya no está en Kea
+ * y que seguían apuntando a una fila que ahora es de otro NIT.
+ */
+function applyKeaSync(keaClinics = [], keaVets = null, { complete = false } = {}) {
+  // Ids duplicados (de sincronizaciones anteriores): la primera clínica conserva el suyo
+  const usedIds = new Set();
+  let reIds = 0;
+  for (const c of clinics) {
+    if (usedIds.has(c.id)) {
+      c.id = uniqueClinicId(c.id, c.nit || c.cedula, usedIds);
+      reIds += 1;
+    }
+    usedIds.add(c.id);
+  }
+
+  const index = buildLocalIndex();
+  let added = 0;
+  let updated = 0;
+  let rebased = 0;
+
+  for (const kc of keaClinics) {
+    const existing = index.find(kc);
+    if (existing) {
+      const otherRow = existing.keaRecordId != null && kc.keaRecordId != null
+        && String(existing.keaRecordId) !== String(kc.keaRecordId);
+      const merged = mergeKeaClinicIntoLocal(otherRow ? rebaseOnKeaRecord(existing, kc) : existing, kc);
+      if (otherRow) rebased += 1;
+      const idx = clinics.indexOf(existing);
+      if (idx !== -1) clinics[idx] = merged;
+      index.register(merged);
+      updated += 1;
+    } else {
+      const fresh = { ...kc, id: uniqueClinicId(kc.id, kc.nit, usedIds) };
+      usedIds.add(fresh.id);
+      clinics.push(fresh);
+      index.register(fresh);
+      added += 1;
+    }
+  }
+
+  let orphaned = 0;
+  if (complete) {
+    const keaNits = new Set(keaClinics.map((kc) => cleanNumber(kc.nit)).filter(Boolean));
+    const keaNitById = new Map(keaClinics.map((kc) => [String(kc.keaRecordId), cleanNumber(kc.nit)]));
+    for (const c of clinics) {
+      if (c.keaRecordId == null) continue;
+      const own = cleanNumber(c.nit || c.cedula);
+      const rowNit = keaNitById.get(String(c.keaRecordId));
+      if (own && rowNit && rowNit !== own && !keaNits.has(own)) {
+        // Su fila de Kea ahora es de otra veterinaria: se desvincula y no conserva una contraseña ajena
+        c.keaRecordId = null;
+        c.keaHuerfana = true;
+        c.contrasena = '';
+        c.password = '';
+        orphaned += 1;
+      }
+    }
+    if (orphaned) console.warn(`[Kea DB] ${orphaned} veterinaria(s) del portal ya no tienen su NIT en Kea: se desvincularon (sin borrar).`);
+  }
+  if (reIds) console.warn(`[Kea DB] Se corrigieron ${reIds} id(s) de veterinaria repetidos.`);
+  if (rebased) console.log(`[Kea DB] ${rebased} veterinaria(s) estaban ligadas a otra fila de Kea: se tomaron los datos de la fila correcta.`);
+
+  if (Array.isArray(keaVets)) {
+    const vetIndex = buildLocalIndex();
+    for (const kv of keaVets) {
+      // Solo se asocia a la veterinaria cuyo NIT coincide; sin NIT o sin coincidencia no se asigna a ninguna
+      const targetClinic = vetIndex.findByNit(kv.veterinariaNit);
+      if (!targetClinic) continue;
+      if (!Array.isArray(targetClinic.veterinariosAsociados)) targetClinic.veterinariosAsociados = [];
+      const list = targetClinic.veterinariosAsociados;
+      const existingVetIdx = list.findIndex(
+        (v) => (v.keaId && v.keaId === kv.keaId) ||
+               (v.tarjetaProfesional && v.tarjetaProfesional === kv.tarjetaProfesional) ||
+               (cleanNumber(v.cedula) && cleanNumber(v.cedula) === cleanNumber(kv.cedula))
+      );
+      if (existingVetIdx !== -1) {
+        const prev = list[existingVetIdx];
+        list[existingVetIdx] = {
+          ...prev,
+          ...kv,
+          password: kv.password || prev.password,
+          contrasena: kv.contrasena || prev.contrasena,
+          permisos: prev.permisos || kv.permisos,
+        };
+      } else {
+        list.push(kv);
+      }
+    }
+  }
+
+  // Los controles definidos por el administrador de plataforma prevalecen sobre la sincronización
+  clinics.forEach((c) => {
+    if (c.adminControl?.estado) c.estado = c.adminControl.estado;
+    purgeForeignVets(c);
+  });
+
+  saveClinicsToDisk();
+  return { added, updated, rebased, orphaned, reIds };
+}
+
 {
   const removed = clinics.reduce((sum, c) => sum + purgeForeignVets(c), 0);
   if (removed > 0) {
@@ -425,65 +613,18 @@ export const clinicService = {
     try {
       const res = await keaService.fetchVeterinariasFromKea({ limit: 100, latestFirst: true });
       if (res && Array.isArray(res.clinics)) {
-        res.clinics.forEach((kc) => {
-          const existingIdx = clinics.findIndex((c) => cleanNumber(c.nit) === cleanNumber(kc.nit));
-          if (existingIdx !== -1) {
-            // Solo los datos que Kea sí tiene reemplazan los locales; sedes, médicos y demás se conservan
-            clinics[existingIdx] = mergeKeaClinicIntoLocal(clinics[existingIdx], kc);
-          } else {
-            clinics.push(kc);
-          }
-        });
-
-        // Sincronizar también los médicos veterinarios de la tabla VETERINARIO de Kea
+        let vets = null;
         try {
-          const vetsRes = await keaService.fetchVeterinariosFromKea({ limit: 200 });
-          if (vetsRes?.veterinarians && Array.isArray(vetsRes.veterinarians)) {
-            vetsRes.veterinarians.forEach((kv) => {
-              // Solo se asocia a la veterinaria cuyo NIT coincide; sin NIT o sin coincidencia no se asigna a ninguna
-              const vetClinicNit = cleanNumber(kv.veterinariaNit);
-              const targetClinic = vetClinicNit
-                ? clinics.find((c) => nitMatches(c.nit, vetClinicNit) || nitMatches(c.cedula, vetClinicNit))
-                : null;
-
-              if (targetClinic) {
-                if (!Array.isArray(targetClinic.veterinariosAsociados)) {
-                  targetClinic.veterinariosAsociados = [];
-                }
-                const existingVetIdx = targetClinic.veterinariosAsociados.findIndex(
-                  (v) => (v.keaId && v.keaId === kv.keaId) || 
-                         (v.tarjetaProfesional && v.tarjetaProfesional === kv.tarjetaProfesional) ||
-                         (cleanNumber(v.cedula) && cleanNumber(v.cedula) === cleanNumber(kv.cedula))
-                );
-                if (existingVetIdx !== -1) {
-                  targetClinic.veterinariosAsociados[existingVetIdx] = {
-                    ...targetClinic.veterinariosAsociados[existingVetIdx],
-                    ...kv,
-                    password: kv.password || targetClinic.veterinariosAsociados[existingVetIdx].password,
-                    contrasena: kv.contrasena || targetClinic.veterinariosAsociados[existingVetIdx].contrasena,
-                    permisos: targetClinic.veterinariosAsociados[existingVetIdx].permisos || kv.permisos,
-                  };
-                } else {
-                  targetClinic.veterinariosAsociados.push(kv);
-                }
-              }
-            });
-          }
+          const vetsRes = await keaService.fetchAllVeterinariosFromKea();
+          vets = Array.isArray(vetsRes?.veterinarians) ? vetsRes.veterinarians : null;
         } catch (vetErr) {
           console.warn('[Kea DB] No se pudieron sincronizar médicos veterinarios desde Kea:', vetErr.message);
         }
-
-        // Los controles definidos por el administrador de plataforma prevalecen sobre la sincronización
-        clinics.forEach((c) => {
-          if (c.adminControl?.estado) c.estado = c.adminControl.estado;
-          purgeForeignVets(c);
-        });
-
-        saveClinicsToDisk();
-
+        const { added } = applyKeaSync(res.clinics, vets);
         return {
           success: true,
           syncedCount: res.clinics.length,
+          added,
           total: res.total,
           clinics,
         };
@@ -493,6 +634,82 @@ export const clinicService = {
       return { success: false, message: err.message, clinics };
     }
     return { success: true, syncedCount: 0, clinics };
+  },
+
+  /**
+   * Sincronización COMPLETA: recorre toda la tabla VETERINARIA y toda la tabla VETERINARIO de Kea.
+   * Si ya hay una en curso, devuelve esa misma (no se lanzan dos a la vez).
+   */
+  syncAllFromKea({ reason = 'manual' } = {}) {
+    if (fullSyncPromise) return fullSyncPromise;
+    const startedAt = new Date();
+    fullSyncState = { ...fullSyncState, running: true, startedAt: startedAt.toISOString(), reason };
+    fullSyncPromise = (async () => {
+      try {
+        const res = await keaService.fetchAllVeterinariasFromKea();
+        let vets = null;
+        let vetsError = '';
+        try {
+          vets = (await keaService.fetchAllVeterinariosFromKea()).veterinarians;
+        } catch (vetErr) {
+          vetsError = vetErr.message;
+          console.warn('[Kea DB] Sincronización completa: no se pudieron leer los médicos:', vetErr.message);
+        }
+        const { added, updated, rebased, orphaned, reIds } = applyKeaSync(res.clinics, vets, { complete: true });
+        fullSyncState = {
+          running: false,
+          ok: true,
+          reason,
+          startedAt: startedAt.toISOString(),
+          finishedAt: new Date().toISOString(),
+          durationMs: Date.now() - startedAt.getTime(),
+          keaTotal: res.total,
+          read: res.clinics.length,
+          added,
+          updated,
+          rebased,
+          orphaned,
+          reIds,
+          vets: vets ? vets.length : null,
+          localTotal: clinics.length,
+          error: vetsError ? `Médicos: ${vetsError}` : '',
+        };
+        console.log(`[Kea DB] Sincronización completa (${reason}): ${res.clinics.length} veterinarias leídas, ${added} nuevas, ${clinics.length} en el portal (${Math.round(fullSyncState.durationMs / 1000)} s).`);
+        return { success: true, ...fullSyncState };
+      } catch (err) {
+        fullSyncState = {
+          ...fullSyncState,
+          running: false,
+          ok: false,
+          reason,
+          finishedAt: new Date().toISOString(),
+          error: err.message,
+        };
+        console.warn(`[Kea DB] Error en la sincronización completa (${reason}):`, err.message);
+        return { success: false, message: err.message, ...fullSyncState };
+      } finally {
+        fullSyncPromise = null;
+      }
+    })();
+    return fullSyncPromise;
+  },
+
+  getSyncStatus() {
+    return { ...fullSyncState, localTotal: clinics.length };
+  },
+
+  /**
+   * Repite la sincronización completa cada `minutes` minutos (la primera, a los pocos segundos del arranque).
+   */
+  startFullSyncSchedule(minutes = 30, { initialDelayMs = 20000 } = {}) {
+    const ms = Math.max(5, Number(minutes) || 30) * 60 * 1000;
+    // La primera espera unos segundos para no coincidir con la sincronización de pacientes del arranque
+    // (Kea limita las peticiones por minuto)
+    const first = setTimeout(() => this.syncAllFromKea({ reason: 'arranque' }), initialDelayMs);
+    first.unref?.();
+    const timer = setInterval(() => this.syncAllFromKea({ reason: 'programada' }), ms);
+    timer.unref?.();
+    return timer;
   },
 
   /**
@@ -705,7 +922,7 @@ export const clinicService = {
     if (!clinicNit) return { success: true, veterinarians: clinic.veterinariosAsociados || [], clinic };
 
     try {
-      const res = await keaService.fetchVeterinariosFromKea({ limit: 100, clinicNit });
+      const res = { veterinarians: await keaService.fetchVeterinariosByClinicNit(clinicNit) };
       if (res?.veterinarians) {
         if (!Array.isArray(clinic.veterinariosAsociados)) {
           clinic.veterinariosAsociados = [];
@@ -847,7 +1064,7 @@ export const clinicService = {
     let targetKeaId = prevVet.keaId;
     if (!targetKeaId) {
       try {
-        const vetsRes = await keaService.fetchVeterinariosFromKea({ limit: 100 });
+        const vetsRes = await keaService.fetchAllVeterinariosFromKea();
         const list = vetsRes.veterinarians || [];
         const clean = (s) => String(s || '').replace(/[^0-9A-Za-z]/g, '').toLowerCase();
         const found = list.find((v) => {

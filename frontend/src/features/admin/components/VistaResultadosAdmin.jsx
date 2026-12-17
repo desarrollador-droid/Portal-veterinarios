@@ -689,12 +689,133 @@ function Campo({ label, className = '', children }) {
   );
 }
 
-const dateInputClass = 'px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm text-slate-800 dark:text-white focus:ring-2 focus:ring-[#6F2BCC] outline-none';
+/* ---------------------- buscador de veterinaria ---------------------- */
+
+const normBusqueda = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').trim();
+const soloDigitos = (s) => String(s || '').replace(/\D/g, '');
+
+/** ¿El texto escrito identifica esta veterinaria? (nombre, NIT con o sin puntos/dígito, ciudad, correo…) */
+const coincideTexto = (textos, nits, q) => {
+  const t = normBusqueda(q);
+  if (!t) return true;
+  if (textos.some((x) => normBusqueda(x).includes(t))) return true;
+  const d = soloDigitos(q);
+  if (d.length >= 4) {
+    return nits.some((n) => {
+      const nd = soloDigitos(n);
+      return nd && (nd.includes(d) || (nd.length >= 6 && d.startsWith(nd)));
+    });
+  }
+  return false;
+};
+
+/**
+ * Campo para escribir lo que identifique a la veterinaria. Sugiere todas las registradas
+ * (tengan o no informes); al elegir una se filtra por ella exactamente. Sin elegir, el texto
+ * escrito filtra los informes cuyo nombre o NIT coincidan.
+ */
+function BuscadorVeterinaria({ id, directorio, seleccion, onSeleccion, texto, onTexto }) {
+  const [abierto, setAbierto] = useState(false);
+  const [activo, setActivo] = useState(0);
+  const sugerencias = useMemo(() => {
+    const lista = texto.trim()
+      ? directorio.filter((c) => coincideTexto(c.textos, c.nits, texto))
+      : directorio;
+    return lista.slice(0, 8);
+  }, [directorio, texto]);
+  const total = texto.trim() ? directorio.filter((c) => coincideTexto(c.textos, c.nits, texto)).length : directorio.length;
+
+  const elegir = (c) => {
+    onSeleccion(c);
+    onTexto('');
+    setAbierto(false);
+  };
+
+  const onKeyDown = (e) => {
+    if (e.key === 'ArrowDown') { e.preventDefault(); setAbierto(true); setActivo((a) => Math.min(a + 1, sugerencias.length - 1)); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); setActivo((a) => Math.max(a - 1, 0)); }
+    else if (e.key === 'Enter' && abierto && sugerencias[activo]) { e.preventDefault(); elegir(sugerencias[activo]); }
+    else if (e.key === 'Escape') setAbierto(false);
+  };
+
+  if (seleccion) {
+    return (
+      <div className="flex items-center gap-2 px-3 py-2 rounded-xl border border-[#6F2BCC]/40 bg-[#6F2BCC]/[0.04] dark:bg-[#6F2BCC]/10 text-sm min-w-0">
+        <span aria-hidden="true">🏥</span>
+        <div className="min-w-0 flex-1">
+          <div className="font-bold text-slate-900 dark:text-white truncate">{seleccion.nombre}</div>
+          {(seleccion.nit || seleccion.ciudad) && (
+            <div className="text-[11px] text-slate-500 truncate">{[seleccion.nit && `NIT ${seleccion.nit}`, seleccion.ciudad].filter(Boolean).join(' · ')}</div>
+          )}
+        </div>
+        <button type="button" onClick={() => onSeleccion(null)} className="text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer px-1" aria-label="Quitar veterinaria">✕</button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="relative">
+      <input
+        id={id}
+        type="text"
+        value={texto}
+        onChange={(e) => { onTexto(e.target.value); setAbierto(true); setActivo(0); }}
+        onFocus={() => setAbierto(true)}
+        onBlur={() => setTimeout(() => setAbierto(false), 150)}
+        onKeyDown={onKeyDown}
+        placeholder="Nombre, NIT, ciudad o correo…"
+        autoComplete="off"
+        role="combobox"
+        aria-expanded={abierto}
+        aria-controls={`${id}-lista`}
+        className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm text-slate-800 dark:text-white focus:ring-2 focus:ring-[#6F2BCC] outline-none"
+      />
+      {abierto && (
+        <ul id={`${id}-lista`} role="listbox" className="absolute z-30 mt-1 w-full max-h-80 overflow-auto rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-xl py-1">
+          {sugerencias.length === 0 ? (
+            <li className="px-3 py-2.5 text-xs text-slate-500">
+              Ninguna veterinaria registrada coincide. {texto.trim() && 'Se filtran los informes con ese nombre o NIT.'}
+            </li>
+          ) : sugerencias.map((c, idx) => (
+            <li key={c.key} role="option" aria-selected={idx === activo}>
+              <button
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => elegir(c)}
+                onMouseEnter={() => setActivo(idx)}
+                className={`w-full text-left px-3 py-2 flex items-center justify-between gap-3 cursor-pointer ${idx === activo ? 'bg-[#6F2BCC]/[0.07] dark:bg-[#6F2BCC]/20' : ''}`}
+              >
+                <span className="min-w-0">
+                  <span className="block text-sm font-semibold text-slate-900 dark:text-white truncate">{c.nombre}</span>
+                  <span className="block text-[11px] text-slate-500 truncate">
+                    {[c.nit ? `NIT ${c.nit}` : 'Sin NIT', c.ciudad].filter(Boolean).join(' · ')}
+                  </span>
+                </span>
+                <span className={`shrink-0 text-[11px] font-bold tabular-nums ${c.informes ? 'text-[#6F2BCC] dark:text-[#b9a3f7]' : 'text-slate-400'}`}>
+                  {c.informes ? `${fmtInt(c.informes)} informe${c.informes === 1 ? '' : 's'}` : 'Sin informes'}
+                </span>
+              </button>
+            </li>
+          ))}
+          {total > sugerencias.length && (
+            <li className="px-3 py-1.5 text-[11px] text-slate-400 border-t border-slate-100 dark:border-slate-800">
+              {fmtInt(total - sugerencias.length)} más: escribe más para acotar
+            </li>
+          )}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+const dateInputClass ='px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm text-slate-800 dark:text-white focus:ring-2 focus:ring-[#6F2BCC] outline-none';
 
 export default function VistaResultadosAdmin() {
   const [search, setSearch] = useState('');
   const [resultado, setResultado] = useState('all');
-  const [clinicId, setClinicId] = useState('all');
+  const [clinica, setClinica] = useState(null); // veterinaria elegida del directorio
+  const [clinicaTexto, setClinicaTexto] = useState(''); // lo escrito sin elegir (nombre, NIT…)
+  const clinicaTextoDeb = useDebounced(clinicaTexto);
   const [veterinario, setVeterinario] = useState('all');
   const [examen, setExamen] = useState('all');
   const [estado, setEstado] = useState('all');
@@ -720,21 +841,59 @@ export default function VistaResultadosAdmin() {
     });
   }, [all, rango]);
 
-  const clinicOptions = useMemo(() => {
-    const map = new Map();
-    all.forEach((i) => {
-      if (!i.clinicId) return;
-      const o = map.get(i.clinicId) || { label: i.clinicNombre, count: 0 };
-      map.set(i.clinicId, o);
+  // Directorio completo de veterinarias registradas (no solo las que ya tienen informes)
+  const { data: clinicsData } = useAdminData(() => adminApi.getClinics({}), []);
+  const directorio = useMemo(() => {
+    const porNit = (i) => soloDigitos(i.veterinariaNit || i.solicitudNit);
+    const conteo = new Map();
+    enPeriodo.forEach((i) => {
+      const k = i.clinicId || (porNit(i) && `nit:${porNit(i)}`);
+      if (k) conteo.set(k, (conteo.get(k) || 0) + 1);
     });
-    enPeriodo.forEach((i) => { if (i.clinicId && map.has(i.clinicId)) map.get(i.clinicId).count += 1; });
-    return sortedOptions(map, 'Todas');
-  }, [all, enPeriodo]);
+    const lista = [];
+    const vistos = new Set();
+    (clinicsData || []).forEach((c) => {
+      const nit = soloDigitos(c.nit || c.cedula);
+      vistos.add(c.id);
+      if (nit) vistos.add(`nit:${nit}`);
+      lista.push({
+        key: c.id,
+        id: c.id,
+        nombre: c.nombre,
+        nit,
+        ciudad: c.recoleccion?.ciudad || c.ciudad || '',
+        nits: [c.nit, c.cedula].filter(Boolean),
+        textos: [c.nombre, c.nombreVeterinaria, c.nombreMedico, c.razonSocial, c.recoleccion?.ciudad, c.ciudad,
+          c.email, c.correo, c.correos?.resultados, c.correos?.facturacion, c.codigoIngreso, c.intakeCode],
+        informes: (conteo.get(c.id) || 0) + (nit ? conteo.get(`nit:${nit}`) || 0 : 0),
+      });
+    });
+    // Veterinarias que aparecen en informes pero no están en el directorio (p. ej. solo con NIT)
+    all.forEach((i) => {
+      const nit = porNit(i);
+      const k = i.clinicId || (nit && `nit:${nit}`);
+      if (!k || vistos.has(k) || (nit && vistos.has(`nit:${nit}`))) return;
+      vistos.add(k);
+      lista.push({
+        key: k, id: i.clinicId || null, nombre: i.clinicNombre, nit, ciudad: '',
+        nits: [nit], textos: [i.clinicNombre], informes: conteo.get(k) || 0,
+      });
+    });
+    return lista.sort((a, b) => b.informes - a.informes || String(a.nombre).localeCompare(String(b.nombre), 'es'));
+  }, [clinicsData, all, enPeriodo]);
+  const directorioPorId = useMemo(() => new Map(directorio.filter((c) => c.id).map((c) => [c.id, c])), [directorio]);
 
-  const deClinica = useMemo(
-    () => (clinicId === 'all' ? enPeriodo : enPeriodo.filter((i) => i.clinicId === clinicId)),
-    [enPeriodo, clinicId]
-  );
+  const deClinica = useMemo(() => {
+    if (clinica) {
+      return enPeriodo.filter((i) => (clinica.id && i.clinicId === clinica.id)
+        || (clinica.nit && soloDigitos(i.veterinariaNit || i.solicitudNit) === clinica.nit));
+    }
+    if (!clinicaTextoDeb.trim()) return enPeriodo;
+    return enPeriodo.filter((i) => {
+      const d = i.clinicId ? directorioPorId.get(i.clinicId) : null;
+      return coincideTexto([i.clinicNombre, ...(d?.textos || [])], [i.veterinariaNit, i.solicitudNit, ...(d?.nits || [])], clinicaTextoDeb);
+    });
+  }, [enPeriodo, clinica, clinicaTextoDeb, directorioPorId]);
 
   const vetOptions = useMemo(() => {
     const map = new Map();
@@ -786,17 +945,20 @@ export default function VistaResultadosAdmin() {
   const resumen = useMemo(() => resumir(rows), [rows]);
   const { page, setPage, totalPages, pageRows } = usePaged(rows);
 
-  const clinicaLabel = clinicId === 'all' ? 'Todas las veterinarias' : (all.find((i) => i.clinicId === clinicId)?.clinicNombre || '');
+  const textoClinica = clinicaTexto.trim();
+  const clinicaLabel = clinica ? clinica.nombre : textoClinica ? `Veterinaria: “${textoClinica}”` : 'Todas las veterinarias';
+  const hayClinica = Boolean(clinica || textoClinica);
+  const quitarClinica = () => { setClinica(null); setClinicaTexto(''); };
   const periodoLabel = !rango.desde && !rango.hasta
     ? 'Todas las fechas'
     : rango.desde === rango.hasta
       ? keyToLabel(rango.desde)
       : `${rango.desde ? keyToLabel(rango.desde) : 'Inicio'} – ${rango.hasta ? keyToLabel(rango.hasta) : 'hoy'}`;
-  const hayFiltros = search || resultado !== 'all' || clinicId !== 'all' || veterinario !== 'all' || examen !== 'all' || estado !== 'all' || periodo !== 'all';
+  const hayFiltros = search || resultado !== 'all' || hayClinica || veterinario !== 'all' || examen !== 'all' || estado !== 'all' || periodo !== 'all';
 
   const labelDe = (opts, v) => String(opts.find((o) => o.value === v)?.label || v).replace(/ \(\d+\)$/, '');
   const chips = [
-    clinicId !== 'all' && { key: 'clinica', label: clinicaLabel, quitar: () => setClinicId('all') },
+    hayClinica && { key: 'clinica', label: clinicaLabel, quitar: quitarClinica },
     veterinario !== 'all' && { key: 'vet', label: `Médico: ${veterinario}`, quitar: () => setVeterinario('all') },
     examen !== 'all' && { key: 'examen', label: labelDe(examenOptions, examen), quitar: () => setExamen('all') },
     estado !== 'all' && { key: 'estado', label: estado === 'emitido' ? 'Emitidos' : 'En proceso', quitar: () => setEstado('all') },
@@ -805,12 +967,12 @@ export default function VistaResultadosAdmin() {
   ].filter(Boolean);
 
   const limpiar = () => {
-    setSearch(''); setResultado('all'); setClinicId('all'); setVeterinario('all');
+    setSearch(''); setResultado('all'); quitarClinica(); setVeterinario('all');
     setExamen('all'); setEstado('all'); setPeriodo('all'); setCustom({ desde: '', hasta: '' });
   };
 
   const descargar = () => {
-    const partes = ['informes', clinicId === 'all' ? 'todas' : slug(clinicaLabel), rango.desde || 'inicio', rango.hasta || toKey(new Date())];
+    const partes = ['informes', clinica ? slug(clinica.nombre) : textoClinica ? slug(textoClinica) : 'todas', rango.desde || 'inicio', rango.hasta || toKey(new Date())];
     exportarCsv(rows, `${partes.filter(Boolean).join('_')}.csv`);
   };
 
@@ -866,9 +1028,17 @@ export default function VistaResultadosAdmin() {
 
             {/* Demás filtros, con su etiqueta */}
             <div className="px-5 py-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
-              <Campo label="Veterinaria" className="lg:col-span-2">
-                <Select value={clinicId} onChange={setClinicId} options={clinicOptions} className="w-full" />
-              </Campo>
+              <div className="flex flex-col gap-1.5 min-w-0 lg:col-span-2">
+                <label htmlFor="filtro-veterinaria" className={FIELD_LABEL}>Veterinaria</label>
+                <BuscadorVeterinaria
+                  id="filtro-veterinaria"
+                  directorio={directorio}
+                  seleccion={clinica}
+                  onSeleccion={setClinica}
+                  texto={clinicaTexto}
+                  onTexto={setClinicaTexto}
+                />
+              </div>
               <Campo label="Veterinario">
                 <Select value={veterinario} onChange={setVeterinario} options={vetOptions} className="w-full" />
               </Campo>
@@ -928,7 +1098,7 @@ export default function VistaResultadosAdmin() {
             </div>
           </Card>
 
-          <TableroResultados rows={rows} resumen={resumen} porClinica={clinicId === 'all'} />
+          <TableroResultados rows={rows} resumen={resumen} porClinica={!clinica} />
 
           <Card>
             <div className="flex flex-wrap items-center gap-3 px-5 py-4 border-b border-slate-100 dark:border-slate-800">

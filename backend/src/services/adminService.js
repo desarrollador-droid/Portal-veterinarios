@@ -68,14 +68,9 @@ const fetchAllKeaVets = async (force = false) => {
   if (keaVetsCache.promise) return keaVetsCache.promise;
 
   keaVetsCache.promise = (async () => {
-    const all = [];
+    let all = [];
     try {
-      for (let page = 0; page < 10; page++) {
-        const res = await keaService.fetchVeterinariosFromKea({ limit: 100, offset: page * 100 });
-        const list = res?.veterinarians || [];
-        all.push(...list);
-        if (list.length < 100 || all.length >= (res.total || 0)) break;
-      }
+      all = (await keaService.fetchAllVeterinariosFromKea()).veterinarians || [];
       keaVetsCache = { ts: Date.now(), data: all, promise: null };
     } catch (err) {
       console.warn('[Admin] No se pudieron consultar veterinarios en Kea:', err.message);

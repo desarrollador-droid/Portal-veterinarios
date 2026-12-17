@@ -5,6 +5,7 @@
  *   VETERINARIO, VETERINARIA (NIT), SOLICITUD, EXAMEN, VERSION_INFORME, OBSERVACIONES.
  * El token se lee solo de KEA_RESULTADO_AGENTE_TOKEN (.env).
  */
+import { fetchAllKeaRecords } from './keaService.js';
 
 const DEFAULT_URL = 'https://osd.kea.tools/api/v1/databases/RESULTADO_AGENTE';
 const CACHE_TTL_MS = 60 * 1000;
@@ -66,24 +67,14 @@ export const resultadosService = {
     if (cache.promise) return cache.promise;
 
     cache.promise = (async () => {
-      const rows = [];
-      const limit = 100;
       try {
-        for (let offset = 0; offset < 20000; offset += limit) {
-          const res = await fetch(`${getUrl()}/records?limit=${limit}&offset=${offset}`, {
-            headers: { Authorization: `Bearer ${getToken()}`, Accept: 'application/json' },
-          });
-          if (!res.ok) {
-            const body = await res.json().catch(() => ({}));
-            const err = new Error(body.message || `Kea respondió HTTP ${res.status} al consultar resultados.`);
-            err.status = res.status === 429 ? 503 : 502;
-            throw err;
-          }
-          const json = await res.json();
-          const page = Array.isArray(json) ? json : (json.data || []);
-          rows.push(...page);
-          const total = json.meta?.total ?? rows.length;
-          if (page.length < limit || rows.length >= total) break;
+        let rows;
+        try {
+          rows = await fetchAllKeaRecords(getUrl(), getToken(), 'RESULTADO_AGENTE');
+        } catch (keaErr) {
+          const err = new Error(keaErr.message || 'Kea no respondió al consultar resultados.');
+          err.status = keaErr.status === 429 ? 503 : 502;
+          throw err;
         }
         const data = rows.map(mapResultado).filter((r) => r.muestra || r.agente);
         cache = { ts: Date.now(), data, promise: null };

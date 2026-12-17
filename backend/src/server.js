@@ -82,12 +82,9 @@ app.listen(PORT, () => {
   console.log(`📊 Pacientes API: http://localhost:${PORT}/api/patients`);
   console.log(`📈 Stats API: http://localhost:${PORT}/api/patients/stats`);
 
-  // Sincronización inicial automática desde Kea Tools DB
-  clinicService.syncFromKea().then((res) => {
-    console.log(`[Kea DB] Sincronización inicial de clínicas completada: ${res?.clinics?.length} clínicas/médicos y equipo.`);
-  }).catch((err) => {
-    console.warn('[Kea DB] Aviso en sincronización inicial de clínicas:', err.message);
-  });
+  // Sincronización COMPLETA de veterinarias y médicos desde Kea Tools DB: al arrancar y luego
+  // cada KEA_FULL_SYNC_MINUTES minutos (30 por defecto), en segundo plano
+  clinicService.startFullSyncSchedule(process.env.KEA_FULL_SYNC_MINUTES || 30);
 
   patientService.syncPatientsWithKea().then((res) => {
     console.log(`[Kea DB] Sincronización inicial de pacientes completada: ${res?.totalLocal} pacientes cargados.`);

@@ -252,7 +252,7 @@ async function updateVetPassword(clinic, vet, pass) {
     // Partir de las observaciones actuales en Kea para no perder notas del médico
     let observaciones = vet.observaciones || '';
     try {
-      const res = await keaService.fetchVeterinariosFromKea({ limit: 500 });
+      const res = await keaService.fetchAllVeterinariosFromKea();
       const current = (res?.veterinarians || []).find((v) => String(v.keaId) === String(vet.keaId));
       if (current?.observaciones !== undefined) observaciones = current.observaciones;
     } catch (_) { /* se usa la copia local */ }
