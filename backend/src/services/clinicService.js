@@ -287,7 +287,12 @@ export const clinicService = {
   getAll({ search = '', type = 'all', status = 'all' } = {}) {
     let result = [...clinics];
 
-    if (type !== 'all') {
+    if (type === 'laboratorio_aliado') {
+      result = result.filter((c) => c.tipoCliente === 'laboratorio_aliado');
+    } else if (type === 'veterinaria') {
+      // Las veterinarias sin los laboratorios aliados (que comparten type 'veterinaria')
+      result = result.filter((c) => c.type === 'veterinaria' && c.tipoCliente !== 'laboratorio_aliado');
+    } else if (type !== 'all') {
       result = result.filter((c) => c.type === type);
     }
 
@@ -692,6 +697,27 @@ export const clinicService = {
       }
     })();
     return fullSyncPromise;
+  },
+
+  /**
+   * Borra del portal las veterinarias huérfanas (su NIT ya no existe en Kea) que no tienen médicos
+   * asociados ni pacientes. `hasPatients(clinic)` lo decide quien llama (evita depender de pacientes aquí).
+   */
+  removeKeaOrphans({ hasPatients = () => false } = {}) {
+    const removed = [];
+    const kept = [];
+    clinics = clinics.filter((c) => {
+      if (!c.keaHuerfana) return true;
+      const blocked = (c.veterinariosAsociados || []).length > 0 || hasPatients(c);
+      if (blocked) { kept.push({ id: c.id, nit: c.nit || c.cedula }); return true; }
+      removed.push({ id: c.id, nit: c.nit || c.cedula, nombre: c.nombreVeterinaria || c.nombreMedico || '' });
+      return false;
+    });
+    if (removed.length) {
+      saveClinicsToDisk();
+      console.log(`[Kea DB] Se borraron ${removed.length} veterinaria(s) huérfana(s) del portal.`);
+    }
+    return { removed, kept, localTotal: clinics.length };
   },
 
   getSyncStatus() {

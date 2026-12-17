@@ -6,6 +6,13 @@ import {
   useAdminData, useDebounced,
 } from './AdminUI.jsx';
 
+/** Tipo de cliente para mostrar: veterinaria, laboratorio aliado (clasificación de Kea) o independiente */
+const tipoCliente = (c) => {
+  if (c?.type === 'independiente') return { label: 'Independiente', largo: 'Médico independiente', icon: '🩺', color: 'mint' };
+  if (c?.tipoCliente === 'laboratorio_aliado') return { label: 'Laboratorio aliado', largo: 'Laboratorio aliado', icon: '🧪', color: 'blue' };
+  return { label: 'Veterinaria', largo: 'Veterinaria', icon: '🏥', color: 'purple' };
+};
+
 const keaSyncMessage = (keaSync, okText) => {
   if (!keaSync || keaSync.skipped) return { text: `${okText} (solo en el portal: el cliente no tiene registro en Kea).`, type: 'info' };
   if (keaSync.ok) return { text: `${okText} y sincronizado con Kea Tools.`, type: 'success' };
@@ -57,7 +64,7 @@ function ModalEditarVeterinaria({ clinic, onClose, onSaved, onNotify }) {
     <Modal
       open
       size="lg"
-      title={`Editar ${clinic.type === 'independiente' ? 'médico independiente' : 'veterinaria'}`}
+      title={`Editar ${tipoCliente(clinic).largo.toLowerCase()}`}
       subtitle={`${clinic.nombre} · NIT ${clinic.nit || clinic.cedula || '—'}`}
       onClose={onClose}
       footer={(
@@ -296,7 +303,7 @@ function ModalDetalleVeterinaria({ clinicId, modulos, onClose, onChanged, onNoti
         open
         size="xl"
         title={clinic?.nombre || 'Veterinaria'}
-        subtitle={clinic ? `${clinic.type === 'independiente' ? 'Médico independiente' : 'Veterinaria'} · NIT ${clinic.nit || clinic.cedula || '—'}` : ''}
+        subtitle={clinic ? `${tipoCliente(clinic).largo} · NIT ${clinic.nit || clinic.cedula || '—'}` : ''}
         onClose={onClose}
       >
         {loading && !data && <LoadingState />}
@@ -530,6 +537,7 @@ export default function VistaVeterinariasAdmin({ catalog, onNotify }) {
             options={[
               { value: 'all', label: 'Todos los tipos' },
               { value: 'veterinaria', label: 'Veterinarias' },
+              { value: 'laboratorio_aliado', label: 'Laboratorios aliados' },
               { value: 'independiente', label: 'Independientes' },
             ]}
           />
@@ -558,7 +566,7 @@ export default function VistaVeterinariasAdmin({ catalog, onNotify }) {
                   label: 'Cliente',
                   render: (c) => (
                     <div className="flex items-center gap-3">
-                      <span className="w-9 h-9 rounded-xl bg-[#6F2BCC]/10 flex items-center justify-center shrink-0">{c.type === 'independiente' ? '🩺' : '🏥'}</span>
+                      <span className="w-9 h-9 rounded-xl bg-[#6F2BCC]/10 flex items-center justify-center shrink-0">{tipoCliente(c).icon}</span>
                       <div className="min-w-0">
                         <div className="font-bold text-slate-900 dark:text-white truncate max-w-[260px]">{c.nombre}</div>
                         <div className="text-xs text-slate-500">NIT {c.nit || c.cedula || '—'}</div>
@@ -566,7 +574,7 @@ export default function VistaVeterinariasAdmin({ catalog, onNotify }) {
                     </div>
                   ),
                 },
-                { key: 'tipo', label: 'Tipo', render: (c) => <Badge color={c.type === 'independiente' ? 'mint' : 'purple'}>{c.type === 'independiente' ? 'Independiente' : 'Veterinaria'}</Badge> },
+                { key: 'tipo', label: 'Tipo', render: (c) => <Badge color={tipoCliente(c).color}>{tipoCliente(c).label}</Badge> },
                 { key: 'ciudad', label: 'Ciudad', render: (c) => c.recoleccion?.ciudad || '—' },
                 { key: 'vets', label: 'Veterinarios', className: 'text-center tabular-nums', render: (c) => c.totalVeterinarios },
                 { key: 'pac', label: 'Pacientes', className: 'text-center tabular-nums', render: (c) => c.totalPacientes },

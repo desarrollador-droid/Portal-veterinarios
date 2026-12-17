@@ -570,6 +570,14 @@ export const adminService = {
     return informes;
   },
 
+  purgeOrphanClinics() {
+    const hasPatients = (c) => {
+      const nit = cleanNumber(c.nit || c.cedula);
+      return patientsStore.some((p) => p.clinicId === c.id || (nit && cleanNumber(p.clinicNit || p.nit) === nit));
+    };
+    return clinicService.removeKeaOrphans({ hasPatients });
+  },
+
   async getClinics({ search, type, status } = {}) {
     await patientService.syncPatientsWithKeaIfStale().catch(() => {});
     const clinics = clinicService.getAll({ search, type: type || 'all', status: status || 'all' });

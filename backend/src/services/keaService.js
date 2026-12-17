@@ -375,6 +375,14 @@ export async function fetchAllKeaRecords(baseUrl, token, tableName, { maxPages =
   return rows;
 }
 
+/** Columna TIPO de VETERINARIA → tipo de cliente del portal: clinica | laboratorio_aliado | independiente */
+export function keaTipoCliente(tipo, isIndependiente = false) {
+  const t = String(tipo || '').trim().toLowerCase().replace(/\s+/g, '_');
+  if (t === 'laboratorio_aliado' || t.startsWith('laboratorio')) return 'laboratorio_aliado';
+  if (isIndependiente || t === 'independiente') return 'independiente';
+  return 'clinica';
+}
+
 /**
  * Mapea un registro de la tabla VETERINARIA de Kea Tools al formato estándar de Clínica / Médico del Portal
  */
@@ -405,6 +413,9 @@ export const mapKeaRecordToClinic = (record, index = 0) => {
     id: `kea-vet-${record.id || index + 1}`,
     keaRecordId: record.id || null,
     type,
+    // Clasificación de Kea (columna TIPO). Un laboratorio aliado funciona como una veterinaria
+    // (empresa con NIT), por eso `type` sigue siendo 'veterinaria' y el tipo propio va aquí.
+    tipoCliente: keaTipoCliente(record.TIPO, isIndependiente),
     esIndependiente: isIndependiente,
     nit: nit,
     cedula: nit,
@@ -516,6 +527,10 @@ export const mergeKeaClinicIntoLocal = (local, kc) => {
   if (has('NOMBRE') && keaName) {
     if (isIndep) merged.nombreMedico = keaName; else merged.nombreVeterinaria = keaName;
   }
+  // La clasificación de Kea (TIPO) manda; un independiente del portal sigue siendo independiente
+  merged.tipoCliente = merged.type === 'independiente'
+    ? 'independiente'
+    : (kc.tipoCliente === 'laboratorio_aliado' ? 'laboratorio_aliado' : 'clinica');
   if (has('EMAIL')) merged.correos.resultados = kc.correos.resultados;
   if (has('CORREO_FACTURACION')) merged.correos.facturacion = kc.correos.facturacion;
   if (!merged.correos.facturacion && kc.correos?.facturacion) merged.correos.facturacion = kc.correos.facturacion;

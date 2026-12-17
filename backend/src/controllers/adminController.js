@@ -121,6 +121,8 @@ export const adminController = {
   // Sincronización completa con Kea: el POST la lanza (o se une a la que ya corre) y espera su resultado
   syncClinics: handle(async () => clinicService.syncAllFromKea({ reason: 'manual' })),
   getClinicsSyncStatus: handle(async () => clinicService.getSyncStatus()),
+  // Borra las veterinarias huérfanas (NIT que ya no existe en Kea) sin médicos ni pacientes
+  purgeOrphanClinics: handle(async () => adminService.purgeOrphanClinics()),
 
   getClinicDetail: handle(async (req) => {
     const detail = await adminService.getClinicDetail(req.params.id);

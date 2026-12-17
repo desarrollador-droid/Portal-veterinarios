@@ -21,6 +21,7 @@ router.get('/clinics', adminController.getClinics);
 // Antes de /clinics/:id para que "sync" no se tome como un id
 router.get('/clinics/sync', adminController.getClinicsSyncStatus);
 router.post('/clinics/sync', adminController.syncClinics);
+router.delete('/clinics/orphans', adminController.purgeOrphanClinics);
 router.get('/clinics/:id', adminController.getClinicDetail);
 router.put('/clinics/:id', adminController.updateClinic);
 router.patch('/clinics/:id/status', adminController.setClinicStatus);
