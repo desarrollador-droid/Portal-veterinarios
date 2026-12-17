@@ -2731,7 +2731,17 @@ export const keaService = {
       const tipoViviendaText = rf.housingType === 'Otro' && rf.otherHousingType ? rf.otherHousingType : (rf.housingType || '');
 
       const clinicalNotes = examData.clinicalObservations || examData.observations || examData.notes || '';
+      // Recolección de muestras faltantes de una solicitud con recepción parcial (mismo examen, no se factura de nuevo)
+      const faltantes = examData.missingSamplesOf && examData.missingSamplesOf.codigo ? examData.missingSamplesOf : null;
       const obsParts = [];
+      if (faltantes) {
+        obsParts.push(
+          `RECOLECCIÓN DE MUESTRAS FALTANTES — complemento de la solicitud ${faltantes.codigo}` +
+          `${faltantes.codigoMuestra ? ` (muestra ${faltantes.codigoMuestra})` : ''}. ` +
+          'Es el mismo examen de la solicitud original, con recepción parcial: no es un examen nuevo ni se factura de nuevo.'
+        );
+        obsParts.push(`MUESTRAS FALTANTES: ${(faltantes.samples || []).join(', ')}`);
+      }
       if (perfilSolicitud) obsParts.push(`PERFIL: ${perfilSolicitud}`);
       if (agentesPerfil) obsParts.push(`AGENTES PERFIL:\n${agentesPerfil}`);
       if (agentesAdicionales) obsParts.push(`AGENTES ADICIONALES:\n${agentesAdicionales}`);
@@ -3025,7 +3035,7 @@ export const keaService = {
             tipoExamen: isControl ? 'control' : 'normal',
             mvEntregaEnLaboratorio: false,
             muestraOriginalSel: {},
-            codigoMuestraOriginal: examData.previousExamCode || '',
+            codigoMuestraOriginal: examData.previousExamCode || faltantes?.codigoMuestra || '',
             muestraAnteriorSel: {},
             resultadoExamenAnterior: '',
             codigoMuestraAnterior: examData.previousExamCode || '',
@@ -3054,7 +3064,7 @@ export const keaService = {
             valorEstimado: String(valorBruto),
             valorBruto,
             valorConDescuentos: valorBruto,
-            resumenExamenes: perfilSolicitud,
+            resumenExamenes: faltantes ? `Muestras faltantes de ${faltantes.codigo} · ${perfilSolicitud}` : perfilSolicitud,
             fechaTomaMuestra,
             horaTomaMuestra: horaTomaMuestraForm,
             muestrasConfirmadas,
@@ -3139,6 +3149,9 @@ export const keaService = {
 
       if (veterinarioCodigo) {
         payload.VETERINARIO = veterinarioCodigo;
+      }
+      if (faltantes?.codigoMuestra) {
+        payload.CODIGO_MUESTRA_ORIGINAL = faltantes.codigoMuestra;
       }
 
       const url = `${DEFAULT_KEA_SOLICITUDES_URL}/records`;

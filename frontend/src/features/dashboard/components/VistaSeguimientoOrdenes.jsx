@@ -1,8 +1,11 @@
 import React, { useState, useMemo } from 'react';
 import SeguimientoEnvio from './SeguimientoEnvio.jsx';
+import PanelMuestrasFaltantes from './PanelMuestrasFaltantes.jsx';
 
 export default function VistaSeguimientoOrdenes({
   patients = [],
+  currentUser = null,
+  onPatientChanged,
   onNavigateToNewExam,
   onSelectPatient,
   onRefreshStatuses,
@@ -126,6 +129,10 @@ export default function VistaSeguimientoOrdenes({
             list.push({
               order: {
                 id: exam.id || exam.examCode || 'ORD-2026-HIST',
+                solicitudCodigo: exam.orderId || exam.id || null,
+                requestCategory: 'qpcr',
+                requestedBy: exam.requestedBy || exam.doctor || '',
+                missingSampleRequests: exam.missingSampleRequests || [],
                 testName: exam.testName || exam.name || 'Panel qPCR Diagnóstico',
                 category: 'Biología Molecular Cuantitativa (qPCR)',
                 sampleType: exam.sampleType || 'Hisopado / Muestra biológica',
@@ -561,6 +568,8 @@ export default function VistaSeguimientoOrdenes({
 
               {/* Componente SeguimientoEnvio para esta orden */}
               <SeguimientoEnvio order={order} />
+              {/* Recepción parcial: pedir la recolección de las muestras que faltan */}
+              <PanelMuestrasFaltantes patient={patient} order={order} currentUser={currentUser} onChanged={onPatientChanged} />
             </div>
           ))}
         </div>

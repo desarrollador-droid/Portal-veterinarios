@@ -551,6 +551,11 @@ export default function PortalVeterinarios({ currentUser = null, onLogout = null
               onNavigateToNewExam={() => handleOpenExamModule(null, 'nuevo')}
               onSelectPatient={(p) => setSelectedPatient(p)}
               onRefreshStatuses={handleManualSyncStatuses}
+              currentUser={currentUser}
+              onPatientChanged={async (_updated, message) => {
+                if (message) showToast(message);
+                await loadPatients();
+              }}
               isRefreshingStatuses={isSyncingStatuses}
               lastUpdatedAt={lastPatientsSync}
               refreshError={patientsSyncError}

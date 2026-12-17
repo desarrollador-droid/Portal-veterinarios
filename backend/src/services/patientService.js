@@ -1214,6 +1214,137 @@ export const patientService = {
   },
 
   /**
+   * Recepción parcial: pide la recolección de las muestras que faltan de una solicitud qPCR.
+   * Se crea una solicitud nueva en Kea con el MISMO examen (perfiles, agentes, datos clínicos y
+   * veterinario de la original), marcada como complemento de la original y sin valor a facturar.
+   * La orden original no cambia: el complemento queda guardado dentro de ella con su propio estado.
+   */
+  async requestMissingSampleCollection(patientId, orderId, input = {}) {
+    const patient = patientsStore.find((p) => p.id === patientId);
+    if (!patient) throw httpError('Paciente no encontrado', 404);
+
+    const sameCode = (o) => o && orderId && [o.id, o.solicitudCodigo, o.examCode, o.orderId].some((c) => c && String(c) === String(orderId));
+    const active = sameCode(patient.activeExamOrder) ? patient.activeExamOrder : null;
+    const historic = active ? null : (patient.qpcrExams || []).find(sameCode);
+    const order = active || historic;
+    if (!order) throw httpError('No se encontró la solicitud. Actualiza la ficha del paciente.', 404);
+    if (order.isCancelled) throw httpError('La solicitud está cancelada.', 409);
+
+    const codigo = order.solicitudCodigo || (String(order.id || '').startsWith('SOL-') ? order.id : null) || order.orderId;
+    if (!codigo) throw httpError('Esta solicitud no está registrada en el laboratorio; no se puede pedir la recolección de faltantes.', 400);
+    const keaRecord = await findKeaSolicitudRecord({ solicitudCodigo: codigo });
+    if (!keaRecord) throw httpError('La solicitud no aparece en la base de datos del laboratorio. Intenta de nuevo en un minuto.', 409);
+
+    const estadoCatalog = await keaService.fetchEstadoMuestraFromKea();
+    const statusInfo = keaService.resolveKeaSampleStatus(keaRecord.ESTADO, estadoCatalog, order.currentStep || 0);
+    if (String(statusInfo.visibleLabel || '').toLowerCase() !== 'parcial') {
+      throw httpError('Solo se puede pedir la recolección de faltantes mientras la solicitud está en recepción parcial.', 409);
+    }
+
+    const pending = (order.missingSampleRequests || []).find((r) => !r.isCancelled && /solicitud creada|orden creada/i.test(String(r.status || '')));
+    if (pending) {
+      throw httpError(`Ya hay una recolección de faltantes pendiente (${pending.codigo}). Espera a que logística la recoja.`, 409);
+    }
+
+    const samples = (Array.isArray(input.samples) ? input.samples : [])
+      .map((s) => String(s || '').replace(/\s+/g, ' ').trim().slice(0, 120))
+      .filter(Boolean)
+      .filter((s, i, arr) => arr.findIndex((x) => x.toLowerCase() === s.toLowerCase()) === i)
+      .slice(0, 10);
+    if (samples.length === 0) throw httpError('Indica qué muestras faltan.', 400);
+    const notes = String(input.notes || '').replace(/\s+/g, ' ').trim().slice(0, 500);
+    const date = /^\d{4}-\d{2}-\d{2}$/.test(String(input.sampleCollectionDate || '')) ? input.sampleCollectionDate : null;
+    const time = /^\d{2}:\d{2}$/.test(String(input.sampleCollectionTime || '')) ? input.sampleCollectionTime : null;
+    const who = String(input.requestedBy || '').trim().slice(0, 120) || order.requestedBy || patient.attendingVet || '';
+
+    const clinicNit = cleanNumber(patient.clinicNit || patient.nit || keaRecord.VETERINARIA);
+    const clinic = (patient.clinicId && clinicService.getById(patient.clinicId))
+      || clinicService.getAll().find((c) => clinicNit && cleanNumber(c.nit || c.cedula) === clinicNit)
+      || null;
+
+    // El examen es el mismo de la solicitud original: perfiles de la orden local o, si no están, los de Kea
+    const profiles = Array.isArray(order.profiles) && order.profiles.length > 0 ? order.profiles : null;
+    const perfilKea = String(keaRecord.PERFIL_NOMBRE || keaRecord.PERFIL || '').trim();
+    const examData = {
+      requestCategory: 'qpcr',
+      testName: order.testName || (perfilKea ? `qPCR · ${perfilKea}` : 'Panel qPCR'),
+      profiles: profiles || undefined,
+      targets: profiles ? undefined : (keaRecord.AGENTES_FINALES || order.targets || ''),
+      sampleType: samples.join(', '),
+      sampleCollectionDate: date,
+      sampleCollectionTime: time,
+      urgency: order.priority || keaRecord.TIPO_SOLICITUD || '',
+      consultationType: order.consultationType,
+      generalCondition: order.generalCondition,
+      syndromes: order.syndromes || [],
+      findings: order.findings || [],
+      cuadroHematico: order.cuadroHematico || undefined,
+      historiaClinica: order.historiaClinica || undefined,
+      requestedBy: order.requestedBy || who,
+      vetCode: keaRecord.VETERINARIO || undefined,
+      clinic,
+      clinicNit,
+      clinicAddress: keaRecord.DIRECCION_RECOLECCION || undefined,
+      clinicCity: keaRecord.CIUDAD || undefined,
+      clinicPhone: keaRecord.TELEFONO_CONTACTO || undefined,
+      clinicEmail: keaRecord.CORREO_REPORTE || undefined,
+      zonaRecoleccion: keaRecord.ZONA || '',
+      totalPrice: 0,
+      clinicalObservations: notes,
+      missingSamplesOf: {
+        codigo,
+        codigoMuestra: keaRecord.CODIGO_MUESTRA || order.keaCodigoMuestra || '',
+        samples,
+        requestedBy: who,
+      },
+    };
+
+    const created = await keaService.createSolicitudMuestraInKea(patient, examData);
+    const reachedKea = Boolean(created && (created.workflowStarted || created.id));
+    if (!reachedKea) {
+      throw httpError('El laboratorio no recibió la solicitud de recolección. Intenta de nuevo en unos minutos.', 502);
+    }
+
+    const entry = {
+      codigo: created.CODIGO,
+      keaRecordId: created.id || null,
+      workflowStarted: Boolean(created.workflowStarted),
+      samples,
+      notes,
+      sampleCollectionDate: date,
+      sampleCollectionTime: time,
+      requestedBy: who,
+      createdAtIso: new Date().toISOString(),
+      requestedAt: bogotaStamp(),
+      status: 'Solicitud creada',
+      isCancelled: false,
+    };
+    order.missingSampleRequests = [...(order.missingSampleRequests || []), entry];
+    // También en el historial del examen: la orden activa se reemplaza cuando se pide otro examen
+    if (active) {
+      const examEntry = (patient.qpcrExams || []).find(sameCode);
+      if (examEntry && examEntry !== order) {
+        examEntry.missingSampleRequests = [...(examEntry.missingSampleRequests || []), { ...entry }];
+      }
+    }
+
+    // Nota en la solicitud original para que el laboratorio vea el vínculo
+    try {
+      await keaService.updateSolicitudMuestraInKea(keaRecord.id, {
+        OBSERVACIONES: appendNote(
+          keaRecord.OBSERVACIONES,
+          `Recolección de muestras faltantes solicitada desde el portal (${bogotaStamp()}): ${created.CODIGO} — ${samples.join(', ')}`
+        ),
+      });
+    } catch (err) {
+      console.warn('[Faltantes] No se pudo anotar la solicitud original en Kea:', err.message);
+    }
+
+    savePatientsToDisk();
+    return { request: entry, order, patient: { ...patient, age: calculateAgeFromBirthDate(patient.birthDate) } };
+  },
+
+  /**
    * Cambia el perfil y/o los agentes de la solicitud qPCR activa dentro de los primeros 20 minutos.
    * El precio se recalcula aquí con las reglas del formulario: primer cambio de agente gratis,
    * cada cambio adicional y cada agente agregado suman $25.000.
@@ -1798,6 +1929,20 @@ export const patientService = {
               const exIngreso = formatIngresoLab(solForEx);
               if (exIngreso && ex.receivedAt !== exIngreso) {
                 ex.receivedAt = exIngreso;
+                updatedCount++;
+              }
+            }
+          }
+
+          // Estado de cada recolección de muestras faltantes (es una solicitud propia en Kea)
+          for (const holder of [activeOrder, ...(Array.isArray(patient.qpcrExams) ? patient.qpcrExams : [])]) {
+            for (const req of holder?.missingSampleRequests || []) {
+              const sol = req.codigo ? byCode.get(String(req.codigo).trim()) : null;
+              if (!sol) continue;
+              const info = keaService.resolveKeaSampleStatus(sol.ESTADO, estadoCatalog, 0);
+              if (req.status !== info.visibleLabel || Boolean(req.isCancelled) !== Boolean(info.isCancelled)) {
+                req.status = info.visibleLabel;
+                req.isCancelled = Boolean(info.isCancelled);
                 updatedCount++;
               }
             }

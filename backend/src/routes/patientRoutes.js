@@ -10,6 +10,7 @@ import {
   requestExam,
   cancelExamOrder,
   editExamOrder,
+  requestMissingSamples,
   addConsultation,
   testKeaConnection,
   syncKeaPatients,
@@ -75,6 +76,8 @@ router.post('/:id/exam', requireOwnPatient, requireExamPermission, requestExam);
 // Solicitud activa: cambiar perfil/agentes o cancelar (solo en los primeros 20 minutos)
 router.patch('/:id/exam-order', requireOwnPatient, requirePermission(...ANY_EXAM), editExamOrder);
 router.post('/:id/exam-order/cancel', requireOwnPatient, requirePermission(...ANY_EXAM), cancelExamOrder);
+// Recepción parcial: pedir la recolección de las muestras que faltan (mismo examen)
+router.post('/:id/exam-order/missing-samples', requireOwnPatient, requirePermission(...ANY_EXAM), requestMissingSamples);
 router.post('/:id/consultations', requireOwnPatient, requirePermission('registrar_consultas'), addConsultation);
 
 export default router;

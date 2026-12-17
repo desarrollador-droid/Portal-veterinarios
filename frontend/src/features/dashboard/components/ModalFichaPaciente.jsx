@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import SeguimientoEnvio from './SeguimientoEnvio.jsx';
 import PanelEdicionSolicitud from './PanelEdicionSolicitud.jsx';
+import PanelMuestrasFaltantes from './PanelMuestrasFaltantes.jsx';
 import ModalEditarPaciente from './ModalEditarPaciente.jsx';
 import ModalSolicitudExamen from './ModalSolicitudExamen.jsx';
 import ModalNuevaConsulta from './ModalNuevaConsulta.jsx';
@@ -425,6 +426,12 @@ export default function ModalFichaPaciente({
               <div className="mt-4">
                 <SeguimientoEnvio order={patient.activeExamOrder} />
                 <PanelEdicionSolicitud
+                  patient={patient}
+                  order={patient.activeExamOrder}
+                  currentUser={currentUser}
+                  onChanged={onPatientChanged}
+                />
+                <PanelMuestrasFaltantes
                   patient={patient}
                   order={patient.activeExamOrder}
                   currentUser={currentUser}

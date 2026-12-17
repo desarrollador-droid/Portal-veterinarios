@@ -653,6 +653,21 @@ export const patientApi = {
     }
   },
 
+  /** Recepción parcial: pide la recolección de las muestras que faltan (mismo examen de la solicitud). */
+  async requestMissingSamples(patientId, { orderId, samples, notes, sampleCollectionDate, sampleCollectionTime, requestedBy }) {
+    if (!API_BASE_URL) throw new Error('No hay conexión con el servidor. Intenta de nuevo en unos minutos.');
+    try {
+      const res = await axios.post(
+        `${API_BASE_URL}/${encodeURIComponent(patientId)}/exam-order/missing-samples`,
+        { orderId, samples, notes, sampleCollectionDate, sampleCollectionTime, requestedBy },
+        { timeout: 60000 }
+      );
+      return res.data.data;
+    } catch (err) {
+      throw new Error(err?.response?.data?.message || 'No se pudo solicitar la recolección. Intenta de nuevo.');
+    }
+  },
+
   /** Cambia el perfil y los agentes de la solicitud qPCR activa (solo en los primeros 20 minutos). */
   async editExamOrder(patientId, { orderId, profiles, samplesConfirmed, requestedBy }) {
     if (!API_BASE_URL) throw new Error('No hay conexión con el servidor. Intenta de nuevo en unos minutos.');

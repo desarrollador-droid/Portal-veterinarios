@@ -117,6 +117,18 @@ export const cancelExamOrder = async (req, res) => {
   }
 };
 
+export const requestMissingSamples = async (req, res) => {
+  try {
+    const { orderId, samples, notes, sampleCollectionDate, sampleCollectionTime, requestedBy } = req.body || {};
+    const data = await patientService.requestMissingSampleCollection(req.params.id, orderId, {
+      samples, notes, sampleCollectionDate, sampleCollectionTime, requestedBy,
+    });
+    return res.status(201).json({ success: true, message: 'Recolección de muestras faltantes solicitada', data });
+  } catch (error) {
+    return orderErrorResponse(res, error);
+  }
+};
+
 export const editExamOrder = async (req, res) => {
   try {
     const { orderId, profiles, samplesConfirmed, requestedBy } = req.body || {};
