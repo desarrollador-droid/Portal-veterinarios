@@ -9,6 +9,11 @@ router.post('/login', adminController.login);
 router.post('/login/verify', adminController.verifyLoginCode);
 router.post('/login/resend', adminController.resendLoginCode);
 
+// Público: recuperación de la contraseña de administrador (código por correo/SMS)
+router.get('/password-reset/status', adminController.passwordResetStatus);
+router.post('/password-reset/request', adminController.requestPasswordReset);
+router.post('/password-reset/confirm', adminController.confirmPasswordReset);
+
 // Todo lo demás exige token de administrador
 router.use(requireAdmin);
 

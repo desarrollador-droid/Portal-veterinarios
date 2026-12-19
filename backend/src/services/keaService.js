@@ -252,6 +252,8 @@ export const mapKeaRecordToPatient = (record, index = 0, ownersMap = null) => {
   else if (spLower.includes('ave') || spLower.includes('loro')) avatar = '🦜';
   else if (spLower.includes('conejo')) avatar = '🐰';
 
+  registrarUbicacionPacienteKea(record, patientId, matchedOwner);
+
   return {
     id: patientId,
     keaRecordId: record.id || null,
@@ -312,6 +314,27 @@ export const mapKeaRecordToPatient = (record, index = 0, ownersMap = null) => {
     source: 'Kea Tools DB',
   };
 };
+
+// Ubicación de cada paciente tal como está en Kea (sin valores por defecto). Solo la usa el panel de
+// administración (resultados por ciudad): se guarda aparte del paciente para que no llegue al portal
+// del veterinario ni altere owner/riskFactors (árbol de decisión qPCR).
+const ubicacionPacientesKea = new Map();
+
+const registrarUbicacionPacienteKea = (record, patientId, matchedOwner) => {
+  const ubicacion = {
+    // Residencia del paciente = la del propietario. MUNICIPIO es el dato más consistente con DEPARTAMENTO.
+    ciudadTutor: String(matchedOwner?.MUNICIPIO || matchedOwner?.CIUDAD || '').trim(),
+    departamentoTutor: String(matchedOwner?.DEPARTAMENTO || '').trim(),
+    rescateCostero: parseBoolean(getFieldValue(record, 'RESCATE_COSTERO', 'rescate_costero'), false),
+  };
+  if (patientId) ubicacionPacientesKea.set(`id:${patientId}`, ubicacion);
+  if (record?.id) ubicacionPacientesKea.set(`kea:${record.id}`, ubicacion);
+};
+
+/** Ubicación en Kea de un paciente del portal (o null si aún no se ha sincronizado) */
+export const getUbicacionPacienteKea = (patient) => (patient
+  ? (ubicacionPacientesKea.get(`kea:${patient.keaRecordId}`) || ubicacionPacientesKea.get(`id:${patient.id}`) || null)
+  : null);
 
 // Lectura paginada de tablas completas: Kea limita las peticiones por minuto ("Too Many Attempts"),
 // así que se hace una pausa entre páginas y, si responde 429, se espera y se reintenta.

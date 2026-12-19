@@ -12,6 +12,7 @@ import {
   verifyOtpChallenge,
 } from '../middlewares/adminAuth.js';
 import { adminOtpService } from '../services/adminOtpService.js';
+import { adminPasswordResetService } from '../services/adminPasswordResetService.js';
 
 const handle = (fn, status = 500) => async (req, res) => {
   try {
@@ -44,7 +45,13 @@ export const adminController = {
       });
     }
     const { email, password } = req.body || {};
-    if (!verifyAdminCredentials(email, password)) {
+    let valid;
+    try {
+      valid = await verifyAdminCredentials(email, password);
+    } catch (err) {
+      return res.status(err.status || 503).json({ success: false, message: err.message });
+    }
+    if (!valid) {
       registerFailedAttempt(ip);
       return res.status(401).json({ success: false, message: 'Credenciales de administrador inválidas.' });
     }
@@ -105,6 +112,19 @@ export const adminController = {
       return res.status(502).json({ success: false, message: err.message });
     }
   },
+
+  // Recuperación de la contraseña de administrador (sin sesión)
+  passwordResetStatus: handle(async () => adminPasswordResetService.getStatus()),
+  requestPasswordReset: handle(async (req) => adminPasswordResetService.requestCode(
+    req.body?.email,
+    req.ip || req.socket?.remoteAddress || 'unknown',
+  )),
+  confirmPasswordReset: handle(async (req) => {
+    const { email, code, newPassword } = req.body || {};
+    const result = await adminPasswordResetService.confirmReset(email, code, newPassword);
+    clearFailedAttempts(req.ip || req.socket?.remoteAddress || 'unknown');
+    return result;
+  }),
 
   me: handle(async (req) => ({ email: req.admin.sub, role: 'admin', exp: req.admin.exp })),
 

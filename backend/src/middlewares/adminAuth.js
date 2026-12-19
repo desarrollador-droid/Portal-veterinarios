@@ -1,5 +1,6 @@
 import crypto from 'crypto';
 import dotenv from 'dotenv';
+import { adminCredentialService, getAdminPasswordChangedAt } from '../services/adminCredentialService.js';
 
 dotenv.config();
 
@@ -54,12 +55,13 @@ export const registerFailedAttempt = (ip) => {
 export const clearFailedAttempts = (ip) => failedAttempts.delete(ip);
 
 /**
- * Valida las credenciales del administrador de plataforma (ADMIN_EMAIL / ADMIN_PASSWORD)
+ * Valida las credenciales del administrador de plataforma.
+ * La contraseña es la restablecida (hash en Kea ADMIN_ACCESO) o, si nunca se ha restablecido, ADMIN_PASSWORD.
  */
-export const verifyAdminCredentials = (email, password) => {
+export const verifyAdminCredentials = async (email, password) => {
   if (!isAdminConfigured()) return false;
   const emailOk = safeEqual(String(email || '').trim().toLowerCase(), String(process.env.ADMIN_EMAIL).trim().toLowerCase());
-  const passOk = safeEqual(String(password || ''), String(process.env.ADMIN_PASSWORD));
+  const passOk = await adminCredentialService.verifyPassword(password);
   return emailOk && passOk;
 };
 
@@ -137,6 +139,7 @@ export const issueAdminToken = (email) => {
   const payload = {
     sub: String(email).trim().toLowerCase(),
     role: 'admin',
+    iat: Date.now(),
     exp: Date.now() + TOKEN_TTL_MS,
   };
   const payloadB64 = b64url(JSON.stringify(payload));
@@ -151,6 +154,8 @@ export const verifyAdminToken = (token) => {
   try {
     const payload = JSON.parse(Buffer.from(payloadB64, 'base64url').toString('utf-8'));
     if (payload.role !== 'admin' || !payload.exp || payload.exp < Date.now()) return null;
+    // Sesiones abiertas antes de restablecer la contraseña dejan de valer
+    if (!payload.iat || payload.iat < getAdminPasswordChangedAt()) return null;
     return payload;
   } catch (_) {
     return null;

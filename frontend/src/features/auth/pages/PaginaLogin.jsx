@@ -4,6 +4,7 @@ import FormularioRegistroCliente from '../components/FormularioRegistroCliente.j
 import FormularioRegistroVeterinario from '../components/FormularioRegistroVeterinario.jsx';
 import { authService } from '../services/authService.js';
 import { passwordResetApi } from '../services/passwordResetApi.js';
+import { adminApi } from '../../admin/services/adminApi.js';
 
 const LOGIN_INPUT_CLASS =
   'w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-slate-950/60 text-slate-900 dark:text-white text-sm placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-[#6F2BCC] focus:ring-4 focus:ring-[#6F2BCC]/15 focus:bg-white dark:focus:bg-slate-950 outline-none transition-all';
@@ -96,6 +97,208 @@ const PRIMARY_BUTTON = (busy) =>
   }`;
 
 const RESEND_SECONDS = 60;
+
+const ADMIN_BUTTON = (busy) =>
+  `w-full py-3.5 rounded-xl text-sm font-bold text-white transition-all shadow-lg cursor-pointer ${
+    busy ? 'bg-slate-400 cursor-not-allowed shadow-none' : 'bg-gradient-to-r from-slate-900 to-[#2B017C] hover:brightness-125'
+  }`;
+
+/**
+ * Recuperación de la contraseña del administrador de plataforma:
+ * 1) correo de administrador → se envía un código por correo/SMS;
+ * 2) código + contraseña nueva (se guarda en Kea; la anterior deja de servir).
+ */
+function RecuperarContrasenaAdmin({ initialEmail = '', onBack, onDone }) {
+  const [step, setStep] = useState('email'); // 'email' | 'code'
+  const [email, setEmail] = useState(initialEmail);
+  const [code, setCode] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [error, setError] = useState('');
+  const [info, setInfo] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [minLength, setMinLength] = useState(12);
+  const [cooldown, setCooldown] = useState(0);
+
+  useEffect(() => {
+    adminApi.getPasswordResetStatus()
+      .then((s) => { if (s?.minPasswordLength) setMinLength(s.minPasswordLength); })
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    if (cooldown <= 0) return undefined;
+    const t = setTimeout(() => setCooldown((c) => c - 1), 1000);
+    return () => clearTimeout(t);
+  }, [cooldown]);
+
+  const sendCode = async (e) => {
+    if (e) e.preventDefault();
+    setError('');
+    if (!email.trim()) {
+      setError('Ingresa el correo de administrador.');
+      return;
+    }
+    setBusy(true);
+    try {
+      const res = await adminApi.requestPasswordReset(email.trim());
+      setInfo(res?.message || 'Si el correo corresponde al administrador, enviamos un código de verificación.');
+      setStep('code');
+      setCooldown(RESEND_SECONDS);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const confirm = async (e) => {
+    if (e) e.preventDefault();
+    setError('');
+    if (code.length !== 6) {
+      setError('Ingresa el código de 6 dígitos.');
+      return;
+    }
+    if (newPassword.length < minLength) {
+      setError(`La contraseña debe tener al menos ${minLength} caracteres.`);
+      return;
+    }
+    if (!/[a-zA-Z]/.test(newPassword) || !/\d/.test(newPassword)) {
+      setError('La contraseña debe combinar letras y números.');
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setError('Las contraseñas no coinciden.');
+      return;
+    }
+    setBusy(true);
+    try {
+      await adminApi.confirmPasswordReset(email.trim(), code, newPassword);
+      onDone(email.trim());
+    } catch (err) {
+      setError(err.message);
+      setCode('');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="max-w-md mx-auto animate-in fade-in zoom-in-95 duration-200">
+      <div className="bg-white dark:bg-slate-900/80 rounded-3xl p-7 sm:p-9 border border-slate-200 dark:border-white/10 shadow-xl shadow-slate-300/40 dark:shadow-black/40 space-y-7">
+        <div className="text-center space-y-3">
+          <div className="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-tr from-slate-900 to-[#2B017C] flex items-center justify-center text-[#01FADA] shadow-lg">
+            <IconKey className="w-6 h-6" />
+          </div>
+          <h2 className="text-2xl font-black tracking-tight text-slate-900 dark:text-white">Restablecer contraseña</h2>
+          <p className="text-sm text-slate-500 dark:text-slate-400">
+            {step === 'email'
+              ? 'Te enviaremos un código a los canales registrados del administrador.'
+              : 'Ingresa el código que recibiste y crea una contraseña nueva.'}
+          </p>
+        </div>
+
+        <ErrorBox message={error} />
+
+        {step === 'email' ? (
+          <form onSubmit={sendCode} className="space-y-5">
+            <div className="space-y-2">
+              <label htmlFor="admin-reset-email" className="block text-xs font-bold text-slate-700 dark:text-slate-200">Correo de administrador</label>
+              <div className="relative">
+                <IconMail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+                <input
+                  id="admin-reset-email"
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  autoComplete="username"
+                  autoFocus
+                  className={LOGIN_INPUT_CLASS}
+                />
+              </div>
+            </div>
+            <button type="submit" disabled={busy} className={ADMIN_BUTTON(busy)}>
+              {busy ? 'Enviando...' : 'Enviar código'}
+            </button>
+          </form>
+        ) : (
+          <form onSubmit={confirm} className="space-y-5">
+            {info && (
+              <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 text-xs font-semibold text-emerald-800 dark:text-emerald-300">
+                {info}
+              </div>
+            )}
+            <div className="space-y-2">
+              <label htmlFor="admin-reset-code" className="block text-xs font-bold text-slate-700 dark:text-slate-200">Código de verificación</label>
+              <input
+                id="admin-reset-code"
+                type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                maxLength={6}
+                value={code}
+                onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                autoFocus
+                placeholder="000000"
+                className="w-full py-3.5 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-slate-950/60 text-center text-2xl font-mono tracking-[0.5em] text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#6F2BCC]"
+              />
+            </div>
+            <div className="space-y-2">
+              <label htmlFor="admin-reset-new" className="block text-xs font-bold text-slate-700 dark:text-slate-200">Contraseña nueva</label>
+              <PasswordInput
+                id="admin-reset-new"
+                value={newPassword}
+                onChange={setNewPassword}
+                show={showPassword}
+                onToggle={() => setShowPassword((s) => !s)}
+                autoComplete="new-password"
+              />
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">Mínimo {minLength} caracteres, con letras y números.</p>
+            </div>
+            <div className="space-y-2">
+              <label htmlFor="admin-reset-confirm" className="block text-xs font-bold text-slate-700 dark:text-slate-200">Confirma la contraseña</label>
+              <PasswordInput
+                id="admin-reset-confirm"
+                value={confirmPassword}
+                onChange={setConfirmPassword}
+                show={showPassword}
+                onToggle={() => setShowPassword((s) => !s)}
+                autoComplete="new-password"
+              />
+            </div>
+            <button type="submit" disabled={busy || code.length !== 6} className={ADMIN_BUTTON(busy || code.length !== 6)}>
+              {busy ? 'Guardando...' : 'Guardar contraseña nueva'}
+            </button>
+            <div className="flex items-center justify-between text-xs">
+              <button
+                type="button"
+                onClick={sendCode}
+                disabled={busy || cooldown > 0}
+                className="font-bold text-[#6F2BCC] dark:text-[#01FADA] hover:underline cursor-pointer disabled:opacity-50 disabled:no-underline disabled:cursor-not-allowed"
+              >
+                {cooldown > 0 ? `Reenviar código (${cooldown} s)` : 'Reenviar código'}
+              </button>
+              <button
+                type="button"
+                onClick={() => { setStep('email'); setError(''); setCode(''); }}
+                className="font-semibold text-slate-500 hover:underline cursor-pointer"
+              >
+                Cambiar correo
+              </button>
+            </div>
+          </form>
+        )}
+
+        <div className="text-center pt-1">
+          <button type="button" onClick={onBack} className="text-xs font-bold text-[#6F2BCC] dark:text-[#01FADA] hover:underline cursor-pointer">
+            ← Volver al ingreso de administrador
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 /**
  * Recuperación de contraseña en dos pasos:
@@ -759,6 +962,11 @@ export default function PaginaLogin({ onLoginSuccess, initialNotice = '' }) {
                     onToggle={() => setShowPassword((s) => !s)}
                   />
                 </div>
+                {loginNotice && (
+                  <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 text-xs font-semibold text-emerald-800 dark:text-emerald-300">
+                    {loginNotice}
+                  </div>
+                )}
                 <button
                   type="submit"
                   disabled={isLoading}
@@ -768,6 +976,15 @@ export default function PaginaLogin({ onLoginSuccess, initialNotice = '' }) {
                 >
                   {isLoading ? 'Verificando...' : 'Ingresar como administrador'}
                 </button>
+                <div className="text-center">
+                  <button
+                    type="button"
+                    onClick={() => { setLoginError(''); setLoginNotice(''); setPassword(''); setShowPassword(false); setActiveTab('admin-recover'); }}
+                    className="text-xs font-semibold text-slate-500 hover:text-[#6F2BCC] dark:hover:text-[#01FADA] hover:underline cursor-pointer"
+                  >
+                    ¿Olvidaste tu contraseña?
+                  </button>
+                </div>
               </form>
               )}
 
@@ -782,6 +999,21 @@ export default function PaginaLogin({ onLoginSuccess, initialNotice = '' }) {
               </div>
             </div>
           </div>
+        )}
+
+        {/* RECUPERACIÓN DE LA CONTRASEÑA DE ADMINISTRADOR (código por correo/SMS) */}
+        {activeTab === 'admin-recover' && (
+          <RecuperarContrasenaAdmin
+            initialEmail={identifier}
+            onBack={() => { setLoginError(''); setActiveTab('admin'); }}
+            onDone={(adminEmail) => {
+              setIdentifier(adminEmail);
+              setPassword('');
+              setLoginError('');
+              setLoginNotice('Tu contraseña de administrador quedó actualizada. Ingresa con la nueva contraseña.');
+              setActiveTab('admin');
+            }}
+          />
         )}
 
         {/* RECUPERACIÓN DE CONTRASEÑA (código por correo) */}

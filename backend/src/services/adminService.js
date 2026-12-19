@@ -1,6 +1,6 @@
 import { clinicService } from './clinicService.js';
 import { patientService } from './patientService.js';
-import { keaService } from './keaService.js';
+import { keaService, matchKeaCity, getUbicacionPacienteKea } from './keaService.js';
 import qpcrService from './qpcrService.js';
 import { resultadosService } from './resultadosService.js';
 import { patientsStore, calculateAgeFromBirthDate } from '../models/patientModel.js';
@@ -37,6 +37,49 @@ const clinicDisplayName = (c) => (c?.type === 'independiente'
 const clinicNit = (c) => cleanNumber(c?.nit || c?.cedula);
 
 const normalizeText = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').trim().toLowerCase();
+const DEPARTAMENTOS_COLOMBIA = [
+  'Amazonas', 'Antioquia', 'Arauca', 'Atlántico', 'Bogotá D.C.', 'Bolívar', 'Boyacá', 'Caldas', 'Caquetá',
+  'Casanare', 'Cauca', 'Cesar', 'Chocó', 'Córdoba', 'Cundinamarca', 'Guainía', 'Guaviare', 'Huila',
+  'La Guajira', 'Magdalena', 'Meta', 'Nariño', 'Norte de Santander', 'Putumayo', 'Quindío', 'Risaralda',
+  'San Andrés y Providencia', 'Santander', 'Sucre', 'Tolima', 'Valle del Cauca', 'Vaupés', 'Vichada',
+];
+
+/** Departamento con su ortografía oficial; vacío si no es un departamento reconocible (p. ej. "441") */
+const normalizarDepartamento = (valor) => {
+  const limpio = normalizeText(valor).replace(/[.,]/g, '').replace(/\s+/g, ' ');
+  if (!limpio) return '';
+  if (/^bogota\b/.test(limpio)) return 'Bogotá D.C.';
+  return DEPARTAMENTOS_COLOMBIA.find((d) => normalizeText(d).replace(/[.,]/g, '') === limpio) || '';
+};
+
+/**
+ * Ubicación con la que se agrupan los resultados en el panel de admin:
+ *  1. Paciente rescatado de zona costera → lugar del rescate (o "Zona costera" si no se registró).
+ *  2. Residencia del paciente = municipio/ciudad y departamento del propietario en Kea (PROPIETARIO).
+ * Sin datos del propietario no se adivina la ubicación con la ciudad de la clínica o de la recolección.
+ */
+const zonaDelInforme = (patient) => {
+  const rf = patient?.riskFactors || {};
+  const kea = getUbicacionPacienteKea(patient) || {};
+  if (rf.coastalRescue || kea.rescateCostero) {
+    const lugar = String(rf.coastalRescueLocation || '').trim();
+    return {
+      zonaCiudad: lugar ? `${matchKeaCity(lugar)} (rescate costero)` : 'Zona costera (lugar de rescate sin registrar)',
+      zonaOrigen: 'rescate_costero',
+    };
+  }
+  const ciudad = kea.ciudadTutor ? matchKeaCity(kea.ciudadTutor) : '';
+  const departamento = normalizarDepartamento(kea.departamentoTutor);
+  if (ciudad && departamento) {
+    // Bogotá ya es su propio departamento: "Bogotá, Bogotá D.C." sería redundante
+    const etiqueta = departamento === 'Bogotá D.C.' && ciudad === 'Bogotá' ? 'Bogotá D.C.' : `${ciudad}, ${departamento}`;
+    return { zonaCiudad: etiqueta, zonaOrigen: 'residencia' };
+  }
+  if (ciudad) return { zonaCiudad: ciudad, zonaOrigen: 'residencia' };
+  if (departamento) return { zonaCiudad: `${departamento} (municipio sin registrar)`, zonaOrigen: 'residencia' };
+  return { zonaCiudad: 'Sin ubicación del propietario', zonaOrigen: '' };
+};
+
 /** Estado de SOLICITUD_MUESTRA en el que el laboratorio ya emitió el resultado */
 const isResultadoEmitido = (estado) => ['resultado emitido', 'resultado enviado'].includes(normalizeText(estado));
 
@@ -459,8 +502,8 @@ export const adminService = {
     }
     const informes = (await this.buildInformes(force === 'true' || force === true))
       .filter((i) => i.emitido && (i.veterinariaNit === cleanNit || i.solicitudNit === cleanNit))
-      // Los correos solo los usa el servidor para los avisos
-      .map(({ clinicId, correoReporte, correoSede, correoClinica, veterinarioCorreo, ...rest }) => rest);
+      // Los correos solo los usa el servidor para los avisos; la zona (ciudad) solo la usa el panel de admin
+      .map(({ clinicId, correoReporte, correoSede, correoClinica, veterinarioCorreo, zonaCiudad, zonaOrigen, ...rest }) => rest);
     const rows = informes.flatMap((i) => i.agentes.map((a) => ({ ...a, muestra: i.muestra })));
     return { resumen: resultadosService.summarize(rows), informes };
   },
@@ -545,6 +588,7 @@ export const adminService = {
         pacienteId: patient?.id || '',
         pacienteNombre: patient ? (patient.fullName || patient.name) : '',
         pacienteEspecie: patient?.species || '',
+        ...zonaDelInforme(patient),
         fechaSolicitud: sol?.FECHA_CREACION || null,
         correoReporte: String(sol?.CORREO_REPORTE || '').trim(),
         correoSede: (() => {

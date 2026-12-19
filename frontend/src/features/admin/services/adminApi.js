@@ -62,6 +62,21 @@ export const adminApi = {
     return unwrap(await client.post('/login', { email, password }));
   },
 
+  async getPasswordResetStatus() {
+    ensureBackend();
+    return unwrap(await client.get('/password-reset/status'));
+  },
+
+  async requestPasswordReset(email) {
+    ensureBackend();
+    return unwrap(await client.post('/password-reset/request', { email }));
+  },
+
+  async confirmPasswordReset(email, code, newPassword) {
+    ensureBackend();
+    return unwrap(await client.post('/password-reset/confirm', { email, code, newPassword }));
+  },
+
   async verifyLoginCode(challengeId, code) {
     ensureBackend();
     return unwrap(await client.post('/login/verify', { challengeId, code }));

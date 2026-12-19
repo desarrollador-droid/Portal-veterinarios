@@ -27,24 +27,47 @@ const availableChannels = () => {
   return channels;
 };
 
-function buildEmail(code, minutes) {
+// Textos según el motivo del código: inicio de sesión (2FA) o restablecer la contraseña
+const COPY = {
+  login: {
+    title: 'Verificación en dos pasos',
+    intro: 'Se inició sesión en el panel de administración del Portal Veterinario OSD.',
+    action: 'Usa este código para terminar de ingresar:',
+    warning: '<strong>¿No fuiste tú?</strong> Alguien conoce la contraseña de administrador: cámbiala de inmediato. Nunca compartas este código.',
+    warningText: 'Si no fuiste tú, cambia la contraseña de administrador de inmediato.',
+    subject: (code) => `${code} es tu código de acceso · Administración OSD`,
+    sms: (code, minutes) => `VetLab OSD: tu código de acceso de administrador es ${code}. Vence en ${minutes} minutos. No lo compartas.`,
+  },
+  reset: {
+    title: 'Restablece la contraseña',
+    intro: 'Se pidió restablecer la contraseña del panel de administración del Portal Veterinario OSD.',
+    action: 'Usa este código para crear una contraseña nueva:',
+    warning: '<strong>¿No fuiste tú?</strong> Ignora este mensaje: la contraseña actual sigue siendo válida. Nunca compartas este código.',
+    warningText: 'Si no fuiste tú, ignora este mensaje: la contraseña actual sigue siendo válida.',
+    subject: (code) => `${code} es tu código para restablecer la contraseña · Administración OSD`,
+    sms: (code, minutes) => `VetLab OSD: tu código para restablecer la contraseña de administrador es ${code}. Vence en ${minutes} minutos. No lo compartas.`,
+  },
+};
+
+function buildEmail(code, minutes, purpose = 'login') {
+  const copy = COPY[purpose] || COPY.login;
   const text = [
     'Hola:',
     '',
-    'Se inició sesión en el panel de administración del Portal Veterinario OSD.',
+    copy.intro,
     '',
     `Tu código de verificación es: ${code}`,
     '',
-    `Vence en ${minutes} minutos. Si no fuiste tú, cambia la contraseña de administrador de inmediato.`,
+    `Vence en ${minutes} minutos. ${copy.warningText}`,
     '',
     'On Site Diagnostic',
   ].join('\n');
 
   const html = `<!DOCTYPE html>
 <html lang="es">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Código de acceso</title></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${copy.title}</title></head>
 <body style="margin:0;padding:0;background:#f4f1fb;font-family:Arial,Helvetica,sans-serif;color:#1e293b">
-  <div style="display:none;max-height:0;overflow:hidden;opacity:0">Tu código de acceso al panel de administración es ${code}.</div>
+  <div style="display:none;max-height:0;overflow:hidden;opacity:0">Tu código del panel de administración es ${code}.</div>
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f4f1fb">
     <tr><td align="center" style="padding:32px 16px">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px;background:#ffffff;border-radius:16px;overflow:hidden">
@@ -52,8 +75,8 @@ function buildEmail(code, minutes) {
         <tr><td align="center" style="padding:32px 32px 8px"><img src="${LOGO_URL}" width="132" alt="OSD · On Site Diagnostic" style="display:block;width:132px;height:auto;border:0"></td></tr>
         <tr><td align="center" style="padding:0 32px 24px;font-size:12px;font-weight:bold;letter-spacing:1.5px;text-transform:uppercase;color:#8b7bb0">Panel de administración</td></tr>
         <tr><td style="padding:0 32px">
-          <h1 style="margin:0 0 16px;font-size:22px;line-height:1.3;color:#2B017C">Verificación en dos pasos</h1>
-          <p style="margin:0 0 24px;font-size:15px;line-height:1.6">Se inició sesión en el panel de administración del Portal Veterinario OSD. Usa este código para terminar de ingresar:</p>
+          <h1 style="margin:0 0 16px;font-size:22px;line-height:1.3;color:#2B017C">${copy.title}</h1>
+          <p style="margin:0 0 24px;font-size:15px;line-height:1.6">${copy.intro} ${copy.action}</p>
         </td></tr>
         <tr><td align="center" style="padding:0 32px">
           <div style="display:inline-block;padding:18px 28px;background:#f5f0ff;border:1px solid #e4d8fb;border-radius:14px;font-size:34px;font-weight:bold;letter-spacing:10px;color:${BRAND};font-family:'Courier New',Courier,monospace">${code}</div>
@@ -62,7 +85,7 @@ function buildEmail(code, minutes) {
         <tr><td style="padding:28px 32px 32px">
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#fff7ed;border-radius:12px">
             <tr><td style="padding:14px 16px;font-size:13px;line-height:1.6;color:#7c2d12">
-              <strong>¿No fuiste tú?</strong> Alguien conoce la contraseña de administrador: cámbiala de inmediato. Nunca compartas este código.
+              ${copy.warning}
             </td></tr>
           </table>
         </td></tr>
@@ -87,18 +110,19 @@ export const adminOtpService = {
    * Envía el código por todos los canales disponibles.
    * Devuelve los canales a los que llegó (con el destino enmascarado); falla solo si ninguno funcionó.
    */
-  async deliver(code, { minutes = 5 } = {}) {
+  async deliver(code, { minutes = 5, purpose = 'login' } = {}) {
     const channels = availableChannels();
     if (channels.length === 0) {
       throw new Error('La verificación en dos pasos no tiene ningún canal configurado (SMS o correo).');
     }
+    const copy = COPY[purpose] || COPY.login;
 
     const results = await Promise.allSettled(channels.map((ch) => {
       if (ch.type === 'sms') {
-        return smsService.send(ch.to, `VetLab OSD: tu código de acceso de administrador es ${code}. Vence en ${minutes} minutos. No lo compartas.`);
+        return smsService.send(ch.to, copy.sms(code, minutes));
       }
-      const { text, html } = buildEmail(code, minutes);
-      return emailService.send({ to: ch.to, subject: `${code} es tu código de acceso · Administración OSD`, text, html });
+      const { text, html } = buildEmail(code, minutes, purpose);
+      return emailService.send({ to: ch.to, subject: copy.subject(code), text, html });
     }));
 
     const delivered = [];

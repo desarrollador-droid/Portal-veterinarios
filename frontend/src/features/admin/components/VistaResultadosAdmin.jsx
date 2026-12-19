@@ -328,6 +328,42 @@ const analizar = (rows, resumen) => {
     .filter((a) => a.positivos > 0)
     .sort((a, b) => b.positivos - a.positivos || b.porcentajePositivos - a.porcentajePositivos);
 
+  // Agente más detectado en cada ubicación. La ubicación (zonaCiudad) la decide el backend:
+  // lugar del rescate costero > municipio y departamento del propietario en Kea.
+  const ciudadMap = new Map();
+  rows.forEach((i) => {
+    const ciudad = i.zonaCiudad || 'Sin ubicación del propietario';
+    const c = ciudadMap.get(ciudad) || { ciudad, informes: 0, rescateCostero: 0, agentes: new Map() };
+    c.informes += 1;
+    if (i.zonaOrigen === 'rescate_costero') c.rescateCostero += 1;
+    (i.agentes || []).forEach((ag) => {
+      if (ag.resultado !== 'positivo' && ag.resultado !== 'negativo') return; // los pendientes no cuentan
+      const nombre = ag.agente || 'Sin agente';
+      const x = c.agentes.get(nombre) || { agente: nombre, positivos: 0, negativos: 0 };
+      if (ag.resultado === 'positivo') x.positivos += 1;
+      else x.negativos += 1;
+      c.agentes.set(nombre, x);
+    });
+    ciudadMap.set(ciudad, c);
+  });
+  const agentesPorCiudad = [...ciudadMap.values()]
+    .map((c) => {
+      const detectados = [...c.agentes.values()]
+        .filter((x) => x.positivos > 0)
+        .sort((a, b) => b.positivos - a.positivos || a.agente.localeCompare(b.agente, 'es'));
+      const top = detectados[0];
+      return {
+        ciudad: c.ciudad,
+        informes: c.informes,
+        rescateCostero: c.rescateCostero,
+        positivos: detectados.reduce((s, x) => s + x.positivos, 0),
+        topAgente: top
+          ? { ...top, pruebas: top.positivos + top.negativos, porcentaje: (top.positivos / (top.positivos + top.negativos)) * 100 }
+          : null,
+      };
+    })
+    .sort((a, b) => b.positivos - a.positivos || b.informes - a.informes || a.ciudad.localeCompare(b.ciudad, 'es'));
+
   return {
     emitidos,
     enProceso: rows.length - emitidos,
@@ -342,6 +378,7 @@ const analizar = (rows, resumen) => {
     veterinarios,
     especies,
     agentesDetectados,
+    agentesPorCiudad,
     porConclusion: [
       { nombre: 'Con algún positivo', total: conPositivo },
       { nombre: 'Todo negativo', total: rows.filter((i) => i.conclusion === 'negativo').length },
@@ -393,10 +430,63 @@ function Destacado({ icon, label, nombre, detalle, share = 0, italic = false }) 
   );
 }
 
+/** Agente más detectado en cada ciudad (o lugar de rescate costero) */
+function AgentePorCiudad({ ciudades }) {
+  const conPositivo = ciudades.filter((c) => c.topAgente);
+  const visibles = conPositivo.slice(0, 6);
+  const restantes = conPositivo.length - visibles.length;
+
+  return (
+    <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
+      <div className="flex items-center gap-4 mb-3">
+        <div className="shrink-0 w-12 h-12 rounded-xl bg-[#6F2BCC]/10 dark:bg-[#9a79f2]/15 flex items-center justify-center text-2xl" aria-hidden="true">🦠</div>
+        <div className="min-w-0">
+          <div className="text-xs font-bold text-slate-500 dark:text-slate-400">Agente más detectado por ubicación</div>
+          <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+            Según el municipio y departamento donde reside el paciente (los del propietario). Si fue rescatado de zona costera, cuenta el lugar del rescate.
+          </div>
+        </div>
+      </div>
+
+      {visibles.length === 0 ? (
+        <p className="text-xs text-slate-500 dark:text-slate-400">No hay pruebas detectadas con estos filtros.</p>
+      ) : (
+        <ul className="space-y-3">
+          {visibles.map((c) => (
+            <li key={c.ciudad}>
+              <div className="flex items-baseline justify-between gap-3">
+                <span className="min-w-0 flex items-center gap-1.5">
+                  <span className="text-sm font-bold text-slate-900 dark:text-white truncate" title={c.ciudad}>{c.ciudad}</span>
+                  {c.rescateCostero > 0 && (
+                    <span className="shrink-0 px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-sky-50 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300">
+                      {c.rescateCostero === 1 ? '1 rescate costero' : `${fmtInt(c.rescateCostero)} rescates costeros`}
+                    </span>
+                  )}
+                </span>
+                <span className="text-sm font-black italic text-slate-900 dark:text-white truncate text-right" title={c.topAgente.agente}>{c.topAgente.agente}</span>
+              </div>
+              <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                {fmtInt(c.topAgente.positivos)} positivos de {fmtInt(c.topAgente.pruebas)} pruebas ({fmtPct(c.topAgente.porcentaje)})
+              </div>
+              <div className="mt-1 h-1.5 rounded-full bg-[#6F2BCC]/10 dark:bg-[#9a79f2]/15 overflow-hidden">
+                <div className={`h-full rounded-full ${BAR_BRAND}`} style={{ width: `${Math.min(100, c.topAgente.porcentaje)}%` }} />
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+      {restantes > 0 && (
+        <p className="mt-3 text-[11px] text-slate-500 dark:text-slate-400">
+          {restantes === 1 ? 'Y 1 ciudad más con positivos.' : `Y ${fmtInt(restantes)} ciudades más con positivos.`}
+        </p>
+      )}
+    </div>
+  );
+}
+
 function TableroResultados({ rows, resumen, porClinica }) {
   const a = useMemo(() => analizar(rows, resumen), [rows, resumen]);
   const topExamen = a.examenes.find((e) => e.nombre !== 'Sin examen') || a.examenes[0];
-  const topAgente = a.agentesDetectados[0];
   const top = (list) => list.slice(0, 8);
 
   if (!rows.length) {
@@ -469,14 +559,7 @@ function TableroResultados({ rows, resumen, porClinica }) {
           detalle={topExamen ? `${fmtInt(topExamen.total)} de ${fmtInt(rows.length)} informes (${pctTxt(topExamen.total / rows.length)}) · ${fmtInt(topExamen.positivos)} con algún positivo` : null}
           share={topExamen ? topExamen.total / rows.length : 0}
         />
-        <Destacado
-          icon="🦠"
-          label="Agente más detectado"
-          nombre={topAgente?.agente || 'Ninguno en este periodo'}
-          italic={Boolean(topAgente)}
-          detalle={topAgente ? `${fmtInt(topAgente.positivos)} positivos de ${fmtInt(topAgente.positivos + topAgente.negativos)} pruebas (${fmtPct(topAgente.porcentajePositivos)})` : 'No hay pruebas detectadas con estos filtros.'}
-          share={topAgente ? topAgente.porcentajePositivos / 100 : 0}
-        />
+        <AgentePorCiudad ciudades={a.agentesPorCiudad} />
       </div>
 
       {/* Tendencia */}
