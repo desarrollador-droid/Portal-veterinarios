@@ -137,6 +137,44 @@ const bogotaStamp = () => new Date().toLocaleString('es-CO', { timeZone: 'Americ
 const appendNote = (prev, note) => [String(prev || '').trim(), note].filter(Boolean).join(' | ');
 const cleanAgent = (v) => String(v || '').replace(/\s+/g, ' ').trim().slice(0, 140);
 
+/**
+ * Signos vitales guardados en SOLICITUD_MUESTRA (Kea), tomados al solicitar el examen.
+ * Columnas esperadas (con alias por si el flujo de Kea las nombra distinto).
+ */
+const KEA_VITAL_COLUMNS = {
+  temperature: ['TEMPERATURA'],
+  heartRate: ['FRECUENCIA_CARDIACA', 'FREC_CARDIACA'],
+  respiratoryRate: ['FRECUENCIA_RESPIRATORIA', 'FREC_RESPIRATORIA'],
+  mucosa: ['MUCOSAS', 'ESTADO_MUCOSAS', 'COLOR_MUCOSAS'],
+  capillaryRefillTime: ['TLLC', 'TLLC_SEGUNDOS'],
+};
+const KEA_VITAL_UNITS = { temperature: '°C', heartRate: 'bpm', respiratoryRate: 'rpm' };
+
+const realVitalValue = (v) => {
+  const s = String(v ?? '').trim();
+  return s && !/^no registrad/i.test(s) && s.toUpperCase() !== 'N/A' ? s : '';
+};
+
+/** { temperature, heartRate, ... } con unidades, o null si la solicitud no trae signos vitales */
+function vitalSignsFromKeaSolicitud(sol) {
+  if (!sol) return null;
+  const out = {};
+  for (const [key, cols] of Object.entries(KEA_VITAL_COLUMNS)) {
+    const raw = cols.map((c) => realVitalValue(sol[c])).find(Boolean) || '';
+    if (!raw) continue;
+    const unit = KEA_VITAL_UNITS[key];
+    // Solo número → se agrega la unidad; si Kea ya la trae, se respeta
+    out[key] = unit && /^\d+([.,]\d+)?$/.test(raw) ? `${raw.replace(',', '.')} ${unit}` : raw;
+  }
+  return Object.keys(out).length ? out : null;
+}
+
+/** Marca de tiempo (ms) de la última actualización local de signos vitales */
+const localVitalsUpdatedMs = (patient) => {
+  const t = Date.parse(patient?.healthMetrics?.vitalSignsUpdatedAt || '');
+  return Number.isFinite(t) ? t : 0;
+};
+
 /** Busca en Kea (SOLICITUD_MUESTRA) el registro de la orden por su código. */
 async function findKeaSolicitudRecord(order) {
   const codigo = order?.solicitudCodigo;
@@ -757,6 +795,10 @@ export const patientService = {
           ...currentPatient.healthMetrics?.vitalSigns,
           ...(allowedUpdates.vitalSigns || allowedUpdates.healthMetrics?.vitalSigns || {}),
         },
+        // Edición manual de constantes: más reciente que lo que traiga Kea de solicitudes anteriores
+        vitalSignsUpdatedAt: hasVitalSignsChange
+          ? new Date().toISOString()
+          : (currentPatient.healthMetrics?.vitalSignsUpdatedAt || null),
       },
       updatedAt: new Date().toISOString(),
     };
@@ -826,6 +868,7 @@ export const patientService = {
         ...patient.healthMetrics.vitalSigns,
         ...newConsultation.vitalSigns,
       };
+      patient.healthMetrics.vitalSignsUpdatedAt = new Date().toISOString();
     }
 
     // Actualizar última visita
@@ -1046,6 +1089,7 @@ export const patientService = {
       const merged = { ...current };
       Object.entries(examVitals).forEach(([k, v]) => { if (v) merged[k] = v; });
       patient.healthMetrics.vitalSigns = merged;
+      patient.healthMetrics.vitalSignsUpdatedAt = now.toISOString();
       patient.healthMetrics.vitalSignsHistory = [
         {
           id: `VS-${Date.now()}`,
@@ -1872,6 +1916,8 @@ export const patientService = {
 
         const byCode = new Map();
         const latestByPatient = new Map();
+        // Solicitud más reciente de cada paciente que trae signos vitales (columnas de SOLICITUD_MUESTRA)
+        const latestVitalsByPatient = new Map();
 
         const sortedSolicitudes = [...solicitudes].sort((a, b) => {
           const da = a.FECHA_CREACION ? new Date(a.FECHA_CREACION).getTime() : 0;
@@ -1887,11 +1933,57 @@ export const patientService = {
           if (patCode && !latestByPatient.has(patCode)) {
             latestByPatient.set(patCode, sol);
           }
+          if (patCode && !latestVitalsByPatient.has(patCode)) {
+            const vitals = vitalSignsFromKeaSolicitud(sol);
+            if (vitals) latestVitalsByPatient.set(patCode, { sol, vitals });
+          }
         }
 
         let updatedCount = 0;
 
         for (const patient of patientsStore) {
+          // Signos vitales del último control desde Kea. No pisa una consulta/edición local más reciente.
+          const keaVitals = patient.id ? latestVitalsByPatient.get(String(patient.id).trim()) : null;
+          if (keaVitals) {
+            const solMs = Date.parse(keaVitals.sol.FECHA_CREACION || '');
+            const solTime = Number.isFinite(solMs) ? solMs : 0;
+            const current = patient.healthMetrics?.vitalSigns || {};
+            const localHasVitals = Object.keys(KEA_VITAL_COLUMNS).some((k) => realVitalValue(current[k]));
+            // Ya aplicada = misma solicitud y mismos valores que se aplicaron la vez anterior
+            const sameSolicitud = patient.healthMetrics?.vitalSignsKeaSolicitud === keaVitals.sol.CODIGO;
+            const alreadyApplied = sameSolicitud &&
+              JSON.stringify(patient.healthMetrics?.vitalSignsKeaValues || null) === JSON.stringify(keaVitals.vitals);
+            // Solicitud nueva: solo si es más reciente que lo local. Corrección de la misma solicitud en Kea:
+            // se aplica mientras no haya una consulta/edición local posterior (que deja la marca más nueva).
+            const localMs = localVitalsUpdatedMs(patient);
+            const newerThanLocal = sameSolicitud ? solTime >= localMs : solTime > localMs;
+            if (!alreadyApplied && (!localHasVitals || newerThanLocal)) {
+              if (!patient.healthMetrics) patient.healthMetrics = {};
+              patient.healthMetrics.vitalSigns = { ...current, ...keaVitals.vitals };
+              patient.healthMetrics.vitalSignsUpdatedAt = solTime ? new Date(solTime).toISOString() : new Date().toISOString();
+              patient.healthMetrics.vitalSignsKeaSolicitud = keaVitals.sol.CODIGO || null;
+              patient.healthMetrics.vitalSignsKeaValues = keaVitals.vitals;
+              const history = Array.isArray(patient.healthMetrics.vitalSignsHistory) ? patient.healthMetrics.vitalSignsHistory : [];
+              if (!history.some((h) => h.examCode && h.examCode === keaVitals.sol.CODIGO)) {
+                patient.healthMetrics.vitalSignsHistory = [
+                  {
+                    id: `VS-KEA-${keaVitals.sol.CODIGO || keaVitals.sol.id}`,
+                    date: formatKeaIsoDate(keaVitals.sol.FECHA_CREACION) || 'Sin fecha',
+                    temperature: keaVitals.vitals.temperature || 'N/A',
+                    heartRate: keaVitals.vitals.heartRate || 'N/A',
+                    respiratoryRate: keaVitals.vitals.respiratoryRate || 'N/A',
+                    mucosa: keaVitals.vitals.mucosa || 'N/A',
+                    capillaryRefillTime: keaVitals.vitals.capillaryRefillTime || 'N/A',
+                    source: 'Solicitud de examen (Kea)',
+                    examCode: keaVitals.sol.CODIGO || null,
+                  },
+                  ...history,
+                ];
+              }
+              updatedCount++;
+            }
+          }
+
           const activeOrder = patient.activeExamOrder;
           let matchedSol = null;
 

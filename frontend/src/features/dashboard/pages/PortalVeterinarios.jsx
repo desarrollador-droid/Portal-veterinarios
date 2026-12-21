@@ -22,6 +22,7 @@ import SelectorTema from '../components/SelectorTema.jsx';
 import { showAestheticAlert, showAestheticConfirm } from '../components/ModalEstetico.jsx';
 import { firstVetName, sessionVetName } from '../utils/vetNames.js';
 import { useResultadosLaboratorio } from '../hooks/useResultadosLaboratorio.js';
+import { useIsDesktop } from '../hooks/useMediaQuery.js';
 import { can, canOpenModule, EXAM_PERMISSIONS } from '../utils/permissions.js';
 
 // El enlace del correo "Resultado disponible" abre el portal en ?modulo=resultados
@@ -64,6 +65,25 @@ export default function PortalVeterinarios({ currentUser = null, onLogout = null
   const [examModuleInitialExam, setExamModuleInitialExam] = useState(null);
   const [temporalEvolutionPatient, setTemporalEvolutionPatient] = useState(null);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+  // Celular / tablet (< 1024 px): el panel lateral es un menú deslizable
+  const isDesktop = useIsDesktop();
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+
+  useEffect(() => {
+    if (isDesktop) setIsMobileMenuOpen(false);
+  }, [isDesktop]);
+
+  useEffect(() => {
+    if (!isMobileMenuOpen) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') setIsMobileMenuOpen(false); };
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [isMobileMenuOpen]);
 
   const [selectedPatient, setSelectedPatient] = useState(null);
   const [showNewPatientWizard, setShowNewPatientWizard] = useState(false);
@@ -402,15 +422,41 @@ export default function PortalVeterinarios({ currentUser = null, onLogout = null
   const breadcrumb = getModuleBreadcrumb();
 
   return (
-    <div className="min-h-screen bg-[#f7f5fd] text-slate-800 flex font-body">
+    <div className="min-h-screen bg-[#f7f5fd] text-slate-800 lg:flex font-body">
       {/* Toast flotante de notificación siempre sobrepuesto sobre cualquier ficha o modal */}
       {toastMessage && (
-        <div className="fixed top-6 left-1/2 -translate-x-1/2 z-[9999999] bg-slate-900/95 dark:bg-slate-950/95 backdrop-blur-md text-white px-6 py-3.5 rounded-2xl shadow-2xl text-xs sm:text-sm font-bold flex items-center gap-3 border-2 border-emerald-500/80 shadow-emerald-500/30 animate-in fade-in slide-in-from-top-4 duration-200 pointer-events-auto">
+        <div className="fixed top-4 sm:top-6 left-1/2 -translate-x-1/2 w-[calc(100%-2rem)] sm:w-auto max-w-lg lg:max-w-none z-[9999999] bg-slate-900/95 dark:bg-slate-950/95 backdrop-blur-md text-white px-6 py-3.5 rounded-2xl shadow-2xl text-xs sm:text-sm font-bold flex items-center gap-3 border-2 border-emerald-500/80 shadow-emerald-500/30 animate-in fade-in slide-in-from-top-4 duration-200 pointer-events-auto">
           <span className="w-6 h-6 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-sm font-black border border-emerald-500/40 shrink-0">
             ✓
           </span>
           <span className="text-emerald-100 font-semibold">{toastMessage}</span>
         </div>
+      )}
+
+      {/* 0. BARRA SUPERIOR (celular / tablet): abre el panel lateral */}
+      <header className="lg:hidden sticky top-0 z-30 flex items-center gap-3 px-3 py-2 pt-[max(0.5rem,env(safe-area-inset-top))] bg-[#eceff4] border-b border-slate-300/80 shadow-xs">
+        <button
+          type="button"
+          onClick={() => setIsMobileMenuOpen(true)}
+          aria-label="Abrir menú"
+          aria-expanded={isMobileMenuOpen}
+          className="relative w-10 h-10 flex items-center justify-center rounded-xl text-[#2B017C] hover:bg-white/70 cursor-pointer"
+        >
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
+          {labResults.newCount > 0 && (
+            <span className="absolute top-1 right-1 w-2.5 h-2.5 rounded-full bg-[#e11d48] ring-2 ring-[#eceff4]" aria-label="Hay resultados nuevos" />
+          )}
+        </button>
+        <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-[#6F2BCC] to-[#01FADA] text-white flex items-center justify-center text-base shrink-0 border border-white/40">🧬</div>
+        <div className="min-w-0 flex-1">
+          <div className="text-[10px] font-black uppercase tracking-widest text-[#6F2BCC] leading-none truncate">{breadcrumb.section}</div>
+          <div className="text-sm font-extrabold text-[#2B017C] truncate mt-0.5">{breadcrumb.icon} {breadcrumb.title}</div>
+        </div>
+      </header>
+
+      {/* Fondo oscuro del menú deslizable */}
+      {isMobileMenuOpen && (
+        <div className="lg:hidden fixed inset-0 z-40 bg-slate-950/50 backdrop-blur-sm" onClick={() => setIsMobileMenuOpen(false)} aria-hidden="true" />
       )}
 
       {/* 1. PANEL LATERAL ADMINISTRATIVO A LA IZQUIERDA */}
@@ -419,6 +465,7 @@ export default function PortalVeterinarios({ currentUser = null, onLogout = null
         activeModule={activeModule}
         activeClinic={activeClinic}
         onSelectModule={(mod) => {
+          setIsMobileMenuOpen(false);
           if (mod === 'nuevo-examen') {
             handleOpenExamModule(null);
           } else {
@@ -427,12 +474,15 @@ export default function PortalVeterinarios({ currentUser = null, onLogout = null
             setTemporalEvolutionPatient(null);
           }
         }}
-        onOpenNewPatientWizard={can(currentUser, 'crear_pacientes') ? () => setShowNewPatientWizard(true) : undefined}
-        onOpenNewExam={() => handleOpenExamModule(null)}
+        onOpenNewPatientWizard={can(currentUser, 'crear_pacientes') ? () => { setIsMobileMenuOpen(false); setShowNewPatientWizard(true); } : undefined}
+        onOpenNewExam={() => { setIsMobileMenuOpen(false); handleOpenExamModule(null); }}
         stats={stats}
         patientCount={patients.length}
         isCollapsed={isSidebarCollapsed}
         onToggleCollapse={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
+        isDesktop={isDesktop}
+        isMobileOpen={isMobileMenuOpen}
+        onCloseMobile={() => setIsMobileMenuOpen(false)}
         onLogout={onLogout}
         newResultsCount={labResults.newCount}
       />
@@ -440,7 +490,7 @@ export default function PortalVeterinarios({ currentUser = null, onLogout = null
       {/* 2. CONTENEDOR PRINCIPAL DERECHO */}
       <div className="flex-1 flex flex-col min-w-0 overflow-x-hidden">
         {/* CONTENIDO DEL MÓDULO SELECCIONADO DESDE EL PANEL IZQUIERDO */}
-        <main className="flex-1 p-4 sm:p-6 lg:p-8">
+        <main className="flex-1 px-3 py-4 sm:p-6 lg:p-8">
           {/* Módulo deshabilitado por el administrador de la plataforma */}
           {activeClinic?.adminControl?.modulosHabilitados?.[activeModule] === false && (
             <div className="max-w-2xl mx-auto mt-16 text-center bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-10 shadow-sm">
@@ -464,9 +514,9 @@ export default function PortalVeterinarios({ currentUser = null, onLogout = null
           {activeClinic?.adminControl?.modulosHabilitados?.[activeModule] !== false && canOpenModule(currentUser, activeModule) && (<>
           {/* MÓDULO 1: PACIENTES */}
           {activeModule === 'pacientes' && (
-            <div className="max-w-7xl mx-auto space-y-6 animate-in fade-in duration-150">
+            <div className="max-w-7xl mx-auto space-y-4 sm:space-y-6 animate-in fade-in duration-150">
               {/* Encabezado: Título y Botones de Acción */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
                 <div>
                   <h1 className="text-2xl sm:text-3xl font-extrabold text-[#2B017C] tracking-tight">
                     Pacientes
@@ -476,15 +526,15 @@ export default function PortalVeterinarios({ currentUser = null, onLogout = null
                   </p>
                 </div>
 
-                <div className="flex items-center gap-3 flex-wrap">
+                <div className="grid grid-cols-2 sm:flex sm:items-center gap-2.5 sm:gap-3 sm:flex-wrap">
                   {/* Botón: QR para que el tutor se pre-registre sin iniciar sesión */}
                   {can(currentUser, 'crear_pacientes') && (
                   <button
                     onClick={() => setShowIntakeQr(true)}
                     title="QR y enlace para que el tutor registre sus datos y los de su mascota antes de la cita"
-                    className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border-2 border-slate-300 text-slate-700 hover:bg-slate-100 font-bold text-sm transition-all shadow-2xs cursor-pointer"
+                    className="inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2.5 rounded-xl border-2 border-slate-300 bg-white lg:bg-transparent text-slate-700 hover:bg-slate-100 font-bold text-[13px] sm:text-sm transition-all shadow-2xs cursor-pointer min-w-0"
                   >
-                    <span className="text-base">📲</span> QR de pre-registro
+                    <span className="text-base">📲</span> <span className="truncate">QR<span className="hidden sm:inline"> de pre-registro</span><span className="sm:hidden"> pre-registro</span></span>
                   </button>
                   )}
 
@@ -492,9 +542,9 @@ export default function PortalVeterinarios({ currentUser = null, onLogout = null
                   {can(currentUser, 'crear_pacientes') && (
                   <button
                     onClick={() => setShowNewPatientWizard(true)}
-                    className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border-2 border-[#6F2BCC] text-[#6F2BCC] hover:bg-[#6F2BCC]/10 font-bold text-sm transition-all shadow-2xs cursor-pointer"
+                    className="inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2.5 rounded-xl border-2 border-[#6F2BCC] bg-white lg:bg-transparent text-[#6F2BCC] hover:bg-[#6F2BCC]/10 font-bold text-[13px] sm:text-sm transition-all shadow-2xs cursor-pointer min-w-0"
                   >
-                    <span className="text-base font-bold">+</span> Registrar nuevo paciente
+                    <span className="text-base font-bold">+</span> <span className="truncate"><span className="hidden sm:inline">Registrar nuevo paciente</span><span className="sm:hidden">Nuevo paciente</span></span>
                   </button>
                   )}
 
@@ -502,7 +552,7 @@ export default function PortalVeterinarios({ currentUser = null, onLogout = null
                   {can(currentUser, ...EXAM_PERMISSIONS) && (
                   <button
                     onClick={() => handleOpenExamModule(null)}
-                    className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#6F2BCC] hover:bg-[#5b20a8] text-white font-bold text-sm transition-all shadow-md shadow-[#6F2BCC]/30 border border-[#01FADA]/30 cursor-pointer"
+                    className="col-span-2 order-first sm:order-none inline-flex items-center justify-center gap-1.5 px-4 py-3 sm:py-2.5 rounded-xl bg-[#6F2BCC] hover:bg-[#5b20a8] text-white font-bold text-sm transition-all shadow-md shadow-[#6F2BCC]/30 border border-[#01FADA]/30 cursor-pointer"
                   >
                     <span className="text-base font-bold">+</span> Solicitar nuevo examen
                   </button>

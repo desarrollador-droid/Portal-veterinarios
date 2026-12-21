@@ -14,21 +14,21 @@ export default function SeguimientoEnvio({ order }) {
   })();
 
   return (
-    <div className={`rounded-2xl p-5 sm:p-6 border shadow-2xs mt-4 space-y-5 ${
+    <div className={`rounded-2xl p-3 sm:p-6 border shadow-2xs mt-4 space-y-4 sm:space-y-5 ${
       isCancelled
         ? 'bg-rose-50/80 dark:bg-rose-950/20 border-rose-200 dark:border-rose-900'
         : 'bg-gradient-to-br from-sky-50/90 via-blue-50/60 to-indigo-50/80 dark:from-[#150f2e] dark:via-[#191338] dark:to-[#1c1540] border-sky-100 dark:border-[#2e2358]'
     }`}>
       {/* 1. Detalle Ampliado del Tipo de Examen Solicitado */}
-      <div className={`bg-white/95 dark:bg-[#1f1745] backdrop-blur-xs rounded-xl p-4 border shadow-2xs ${isCancelled ? 'border-rose-200 dark:border-rose-900' : 'border-sky-100/80 dark:border-[#382b68]'}`}>
+      <div className={`bg-white/95 dark:bg-[#1f1745] backdrop-blur-xs rounded-xl p-3 sm:p-4 border shadow-2xs ${isCancelled ? 'border-rose-200 dark:border-rose-900' : 'border-sky-100/80 dark:border-[#382b68]'}`}>
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-[#2b2052]">
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 min-w-0">
             <span className={`w-10 h-10 rounded-xl text-white flex items-center justify-center font-bold text-lg shadow-2xs shrink-0 ${isCancelled ? 'bg-rose-600' : 'bg-[#6F2BCC]'}`}>
               {isCancelled ? '✕' : '🧬'}
             </span>
-            <div>
+            <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
-                <h4 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white">
+                <h4 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white break-words">
                   {order.testName}
                 </h4>
                 <span className="px-2.5 py-0.5 rounded-full text-xs font-mono font-bold bg-sky-50 dark:bg-sky-950/70 text-sky-700 dark:text-[#01FADA] border border-sky-200 dark:border-sky-800">
@@ -49,7 +49,7 @@ export default function SeguimientoEnvio({ order }) {
             </div>
           </div>
 
-          <div className="flex items-center gap-2 self-start md:self-auto">
+          <div className="flex flex-wrap items-center gap-2 self-start md:self-auto">
             <span className="text-xs font-semibold text-slate-500 dark:text-slate-300">Estado actual:</span>
             {(() => {
               const visibleText = order.isCancelled
@@ -133,9 +133,9 @@ export default function SeguimientoEnvio({ order }) {
       ) : (
       /* 2. Línea de Tiempo Completa Tipo Delivery (Visible de inicio a fin) */
       <div className="pt-4 pb-2 px-1">
-        <div className="flex items-center justify-between mb-2">
-          <span className="text-xs font-bold text-slate-700 dark:text-white uppercase tracking-wider flex items-center gap-1.5">
-            <span>⏱️</span> Línea de Tiempo y Avances del Examen
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 mb-2">
+          <span className="text-[11px] sm:text-xs font-bold text-slate-700 dark:text-white uppercase tracking-wider flex items-center gap-1.5">
+            <span>⏱️</span> Línea de Tiempo<span className="hidden sm:inline"> y Avances del Examen</span>
           </span>
           <span className="text-xs font-semibold text-slate-500 dark:text-slate-300">
             {order.isCancelled
@@ -149,11 +149,11 @@ export default function SeguimientoEnvio({ order }) {
         {/* Pista de progreso continuo */}
         <div className="relative mt-6 mb-4">
           {/* Línea completa de base (muestra toda la trayectoria hasta el final) */}
-          <div className="absolute left-6 right-6 top-4 h-1 bg-slate-200/90 dark:bg-slate-700 -z-0"></div>
+          <div className="absolute left-7 right-7 sm:left-6 sm:right-6 top-4 h-1 bg-slate-200/90 dark:bg-slate-700 -z-0"></div>
 
           {/* Línea activa calculada hasta el paso actual */}
           <div
-            className="absolute left-6 top-4 h-1 bg-gradient-to-r from-slate-300 to-[#6F2BCC] dark:from-slate-600 dark:to-[#01FADA] -z-0 transition-all duration-700"
+            className="absolute left-7 sm:left-6 top-4 h-1 bg-gradient-to-r from-slate-300 to-[#6F2BCC] dark:from-slate-600 dark:to-[#01FADA] -z-0 transition-all duration-700"
             style={{
               width: `${(currentStep / (totalSteps - 1)) * 100}%`,
               maxWidth: 'calc(100% - 3rem)',
@@ -175,11 +175,11 @@ export default function SeguimientoEnvio({ order }) {
               return (
                 <div
                   key={index}
-                  className="flex flex-col items-center text-center w-24 sm:w-28 md:w-32 group"
+                  className="flex flex-col items-center text-center w-14 min-[400px]:w-16 sm:w-28 md:w-32 min-w-0 group"
                 >
                   {/* Nodo circular del paso: Solo el activo tiene color y animación */}
                   <div
-                    className={`w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold transition-all shadow-xs ${
+                    className={`w-8 h-8 sm:w-9 sm:h-9 shrink-0 rounded-full flex items-center justify-center text-xs font-bold transition-all shadow-xs ${
                       partialNow
                         ? 'bg-amber-500 text-white ring-4 ring-amber-300/50 scale-110 shadow-md'
                         : isCurrent
@@ -202,7 +202,7 @@ export default function SeguimientoEnvio({ order }) {
 
                   {/* Título del paso */}
                   <span
-                    className={`text-xs mt-2.5 leading-tight ${
+                    className={`text-[10px] sm:text-xs mt-2 sm:mt-2.5 leading-tight [overflow-wrap:anywhere] ${
                       isCurrent
                         ? 'text-[#2B017C] dark:text-[#01FADA] font-extrabold scale-105'
                         : isPast
@@ -214,7 +214,7 @@ export default function SeguimientoEnvio({ order }) {
                   </span>
                   {(partialNow || partialPast) && (
                     <span
-                      className={`mt-1 px-1.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider border ${
+                      className={`mt-1 px-1 sm:px-1.5 py-0.5 rounded-full text-[8px] sm:text-[9px] font-black uppercase tracking-wide sm:tracking-wider border ${
                         partialNow
                           ? 'bg-amber-100 text-amber-800 border-amber-300 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800'
                           : 'bg-slate-50 text-amber-700 border-amber-200 dark:bg-slate-800 dark:text-amber-300 dark:border-amber-900'
@@ -241,7 +241,7 @@ export default function SeguimientoEnvio({ order }) {
 
                   {/* Estado / Fecha */}
                   <span
-                    className={`text-[9px] mt-1 px-1.5 py-0.5 rounded font-mono font-semibold ${
+                    className={`text-[8px] sm:text-[9px] mt-1 px-1 sm:px-1.5 py-0.5 rounded font-mono font-semibold max-w-full [overflow-wrap:anywhere] ${
                       isCurrent
                         ? 'bg-[#6F2BCC]/15 text-[#2B017C] dark:text-[#01FADA] dark:bg-[#01FADA]/10 font-black border border-[#6F2BCC]/30 dark:border-[#01FADA]/30'
                         : isPast

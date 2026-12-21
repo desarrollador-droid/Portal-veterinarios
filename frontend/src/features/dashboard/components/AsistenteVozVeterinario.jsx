@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { voiceApi } from '../services/voiceApi.js';
+import { useIsDesktop } from '../hooks/useMediaQuery.js';
 
 const MAX_RECORDING_SECONDS = 10 * 60;
 const MIC_STORAGE_KEY = 'vetlab_voice_mic_id';
@@ -191,8 +192,11 @@ export default function AsistenteVozVeterinario({
   mapChangesRef.current = mapChanges;
   const onApplyRef = useRef(onApply);
   onApplyRef.current = onApply;
+  // Celular / tablet (< 1024 px): el dictado es solo el botón fijo, sin el panel dentro del
+  // formulario; por eso lo dictado se escribe directo en el formulario (no queda nada por revisar).
+  const isCompact = !useIsDesktop();
   const autoApplyRef = useRef(autoApply);
-  autoApplyRef.current = autoApply;
+  autoApplyRef.current = isCompact || autoApply;
   const questionRef = useRef(question);
   questionRef.current = question;
   const questionOnlyRef = useRef(questionOnly);
@@ -748,12 +752,15 @@ export default function AsistenteVozVeterinario({
   const dock = !notConfigured && typeof document !== 'undefined' && createPortal(
     <div
       ref={dockRef}
-      style={{ left: dockLeft ?? 8 }}
-      className="fixed top-1/2 -translate-y-1/2 z-[70] flex flex-col items-center gap-2 px-1.5 py-2.5 rounded-2xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-sm border border-[#6F2BCC]/30 shadow-xl text-[10px]"
+      style={isCompact ? undefined : { left: dockLeft ?? 8 }}
+      className={isCompact
+        // Celular / tablet: botón flotante abajo a la derecha, por encima de la barra de navegación del formulario
+        ? 'fixed right-3 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-[70] flex flex-row items-center gap-2 p-1.5 rounded-2xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-sm border border-[#6F2BCC]/30 shadow-xl text-[10px]'
+        : 'fixed top-1/2 -translate-y-1/2 z-[70] flex flex-col items-center gap-2 px-1.5 py-2.5 rounded-2xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-sm border border-[#6F2BCC]/30 shadow-xl text-[10px]'}
       role="toolbar"
       aria-label="Dictado por voz"
     >
-      <div className={`w-8 h-8 rounded-xl flex items-center justify-center ${recording ? 'bg-red-500 text-white animate-pulse' : 'bg-[#6F2BCC]/10 text-[#6F2BCC]'}`} title="Asistente de voz">
+      <div className={`${isCompact ? 'hidden' : 'flex'} w-8 h-8 rounded-xl items-center justify-center ${recording ? 'bg-red-500 text-white animate-pulse' : 'bg-[#6F2BCC]/10 text-[#6F2BCC]'}`} title="Asistente de voz">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4" aria-hidden="true">
           <rect x="9" y="2" width="6" height="12" rx="3" />
           <path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8" />
@@ -764,7 +771,7 @@ export default function AsistenteVozVeterinario({
         <>
           <span className="font-bold text-red-600 tabular-nums">{formatTime(seconds)}</span>
           <div
-            className="w-1.5 h-14 rounded-full bg-slate-200 dark:bg-white/10 overflow-hidden flex flex-col justify-end"
+            className={`w-1.5 ${isCompact ? 'h-9' : 'h-14'} rounded-full bg-slate-200 dark:bg-white/10 overflow-hidden flex flex-col justify-end`}
             role="meter"
             aria-label="Volumen del micrófono"
             aria-valuemin={0}
@@ -790,7 +797,7 @@ export default function AsistenteVozVeterinario({
             type="button"
             onClick={stopRecording}
             title="Detener dictado"
-            className="w-11 h-11 rounded-xl bg-red-600 hover:bg-red-700 text-white cursor-pointer flex flex-col items-center justify-center gap-0.5 font-bold"
+            className={`${isCompact ? 'order-last w-14 h-14 rounded-2xl' : 'w-11 h-11 rounded-xl'} bg-red-600 hover:bg-red-700 text-white cursor-pointer flex flex-col items-center justify-center gap-0.5 font-bold`}
           >
             <span className="w-3 h-3 rounded-sm bg-white" aria-hidden="true" />
             <span className="text-[9px]">Detener</span>
@@ -810,7 +817,8 @@ export default function AsistenteVozVeterinario({
           onClick={startRecording}
           disabled={!status}
           title="Grabar dictado"
-          className="w-11 h-11 rounded-xl bg-[#6F2BCC] hover:bg-[#5b20a8] text-white cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex flex-col items-center justify-center gap-0.5 font-bold"
+          aria-label="Grabar dictado por voz"
+          className={`${isCompact ? 'w-14 h-14 rounded-2xl shadow-lg shadow-[#6F2BCC]/30' : 'w-11 h-11 rounded-xl'} bg-[#6F2BCC] hover:bg-[#5b20a8] text-white cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex flex-col items-center justify-center gap-0.5 font-bold`}
         >
           <span className="w-3 h-3 rounded-full bg-red-400" aria-hidden="true" />
           <span className="text-[9px]">Grabar</span>
@@ -820,10 +828,14 @@ export default function AsistenteVozVeterinario({
     document.body,
   );
 
+  // En celular / tablet el panel solo aparece si hay algo que atender (pregunta, error o cambios por revisar)
+  const compactShowsPanel = Boolean(questionBanner) || Boolean(error) || pending.length > 0;
+
   return (
     <>
     {dock}
-    <div ref={panelRef} className="rounded-2xl border border-[#6F2BCC]/25 bg-gradient-to-r from-[#6F2BCC]/[0.06] to-[#01FADA]/[0.08] dark:from-[#6F2BCC]/15 dark:to-[#01FADA]/5 p-3.5 text-xs">
+    <div ref={panelRef} className={`${isCompact && !compactShowsPanel ? 'hidden' : ''} rounded-2xl border border-[#6F2BCC]/25 bg-gradient-to-r from-[#6F2BCC]/[0.06] to-[#01FADA]/[0.08] dark:from-[#6F2BCC]/15 dark:to-[#01FADA]/5 p-3.5 text-xs`}>
+      {!isCompact && (
       <div className="flex flex-wrap items-center gap-3">
         <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${recording ? 'bg-red-500 text-white animate-pulse' : 'bg-[#6F2BCC] text-white'}`}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-4.5 h-4.5" aria-hidden="true">
@@ -906,7 +918,9 @@ export default function AsistenteVozVeterinario({
         </div>
       </div>
 
-      {!notConfigured && (
+      )}
+
+      {!isCompact && !notConfigured && (
         <label className="mt-2 inline-flex items-center gap-2 text-[11px] font-semibold text-slate-600 dark:text-slate-300 cursor-pointer select-none">
           <input
             type="checkbox"
@@ -920,7 +934,7 @@ export default function AsistenteVozVeterinario({
 
       {!questionOnly && questionBanner}
 
-      {!notConfigured && guide?.items?.length > 0 && (() => {
+      {!isCompact && !notConfigured && guide?.items?.length > 0 && (() => {
         const required = guide.items.filter((i) => i.required);
         const pendingRequired = required.filter((i) => !i.done).length;
         return (
@@ -994,16 +1008,16 @@ export default function AsistenteVozVeterinario({
         </div>
       )}
 
-      {(pending.length > 0 || applied.length > 0 || transcript) && (
+      {(pending.length > 0 || (!isCompact && (applied.length > 0 || transcript))) && (
         <div className="mt-3 space-y-3">
-          {transcript && (
+          {!isCompact && transcript && (
             <details className="rounded-xl bg-white/70 dark:bg-slate-900/60 border border-slate-200 dark:border-white/10">
               <summary className="px-3 py-2 font-bold text-slate-600 dark:text-slate-300 cursor-pointer">Transcripción</summary>
               <p className="px-3 pb-3 text-slate-700 dark:text-slate-200 whitespace-pre-line leading-relaxed">{transcript}</p>
             </details>
           )}
 
-          {applied.length > 0 && (
+          {!isCompact && applied.length > 0 && (
             <div className="rounded-xl bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-500/30 overflow-hidden">
               <div className="px-3 py-2 border-b border-slate-100 dark:border-white/10 font-bold text-slate-700 dark:text-slate-200 flex items-center justify-between gap-2">
                 <span>Llenado en el formulario · puedes corregir cualquier campo a mano</span>

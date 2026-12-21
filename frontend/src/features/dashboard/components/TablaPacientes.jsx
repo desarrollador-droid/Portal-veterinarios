@@ -163,7 +163,7 @@ export default function TablaPacientes({
   return (
     <div className="bg-white dark:bg-[#15102a] rounded-2xl border border-slate-200/70 dark:border-[#281f47] shadow-xs overflow-hidden">
       {/* Encabezado y Barra de búsqueda limpia */}
-      <div className="p-6 pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="p-4 sm:p-6 pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h2 className="text-xl font-extrabold text-[#2B017C] dark:text-[#01FADA]">
             Listado de pacientes
@@ -205,8 +205,61 @@ export default function TablaPacientes({
         </div>
       </div>
 
-      {/* Tabla sin barra horizontal forzada */}
-      <div className="overflow-x-auto">
+      {/* Celular (< md): cada paciente como tarjeta */}
+      <ul className="md:hidden border-t border-slate-100 dark:border-[#281f47] divide-y divide-slate-100 dark:divide-[#241a42]">
+        {paginatedPatients.length > 0 ? (
+          paginatedPatients.map((patient) => (
+            <li key={patient.id}>
+              <button
+                type="button"
+                onClick={() => onSelectPatient(patient)}
+                className="w-full text-left px-4 py-3.5 flex items-start gap-3 active:bg-purple-50/60 dark:active:bg-[#211947] cursor-pointer"
+              >
+                <div className="w-11 h-11 rounded-xl bg-orange-50 dark:bg-orange-950/40 border border-orange-100 dark:border-orange-800/50 flex items-center justify-center text-xl shrink-0">
+                  {patient.avatar || (patient.species.toLowerCase().includes('felin') ? '🐱' : patient.species.toLowerCase().includes('canin') ? '🐶' : '🐾')}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="font-bold text-slate-900 dark:text-white truncate">
+                        {patient.name} {patient.lastName || ''}
+                      </div>
+                      <div className="text-[11px] font-mono text-slate-400 truncate">
+                        {patient.id}
+                        {patient.codigoSedeNit && <span className="ml-1.5 text-[#6F2BCC] dark:text-purple-300 font-bold">🏢 {patient.codigoSedeNit.replace(/^#nit-?/i, '#')}</span>}
+                      </div>
+                    </div>
+                    <span className="text-[11px] text-slate-500 dark:text-slate-400 whitespace-nowrap shrink-0 pt-0.5">{patient.lastVisit}</span>
+                  </div>
+                  <div className="mt-1 text-xs text-slate-600 dark:text-slate-300 truncate">
+                    {patient.species} · {patient.breed}
+                    {patient.owner?.name && <span className="text-slate-400"> · {patient.owner.name}</span>}
+                  </div>
+                  <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                    {getAdminBadge(patient.status)}
+                    {getSampleBadge(patient)}
+                    {patient.intake?.source === 'qr' && isPending(patient) && (
+                      <span className="px-1.5 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-bold">📲 Pre-registro</span>
+                    )}
+                  </div>
+                </div>
+              </button>
+            </li>
+          ))
+        ) : (
+          <li className="py-12 px-6 text-center">
+            <div className="text-3xl mb-2">🐾</div>
+            <p className="text-sm font-bold text-slate-700 dark:text-slate-200">
+              {filters?.search || (filters?.species && filters.species !== 'all') || (filters?.breed && filters.breed !== 'all') || (filters?.sampleStatus && filters.sampleStatus !== 'all')
+                ? 'No se encontraron pacientes con los filtros seleccionados'
+                : 'Aún no tienes pacientes asociados a esta clínica'}
+            </p>
+          </li>
+        )}
+      </ul>
+
+      {/* Tabla (tablet y escritorio) */}
+      <div className="hidden md:block overflow-x-auto">
         <table className="w-full text-left border-collapse">
           <thead>
             <tr className="border-t border-b border-slate-100 dark:border-[#281f47] bg-[#f8fbfe]/80 dark:bg-[#1a1336] text-[11px] font-bold text-slate-500 dark:text-purple-300 uppercase tracking-wider">
@@ -311,9 +364,9 @@ export default function TablaPacientes({
       </div>
 
       {/* Paginación */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-4 px-6 py-4 border-t border-slate-100 dark:border-[#281f47] bg-[#f8fbfe]/50 dark:bg-[#15102a]">
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-4 px-4 sm:px-6 py-4 border-t border-slate-100 dark:border-[#281f47] bg-[#f8fbfe]/50 dark:bg-[#15102a]">
         {/* Contador y selector de tamaño */}
-        <div className="flex items-center gap-4 text-xs text-slate-500 dark:text-slate-400">
+        <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs text-slate-500 dark:text-slate-400">
           <span>
             {totalPatients > 0 ? (
               <>
@@ -351,7 +404,7 @@ export default function TablaPacientes({
               <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M15 19l-7-7 7-7" />
               </svg>
-              <span>Anterior</span>
+              <span className="hidden sm:inline">Anterior</span>
             </button>
 
             <div className="flex items-center gap-1">
@@ -384,7 +437,7 @@ export default function TablaPacientes({
               disabled={validPage >= totalPages}
               className="px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1 border border-slate-200 dark:border-[#382b61] bg-white dark:bg-[#1d1738] text-slate-700 dark:text-purple-200 hover:bg-purple-50 dark:hover:bg-[#281f47] disabled:opacity-35 disabled:cursor-not-allowed transition-all"
             >
-              <span>Siguiente</span>
+              <span className="hidden sm:inline">Siguiente</span>
               <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M9 5l7 7-7 7" />
               </svg>

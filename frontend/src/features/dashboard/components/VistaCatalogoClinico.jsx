@@ -128,15 +128,15 @@ export default function VistaCatalogoClinico({ onNavigateToRequestExam, patients
   }, [categorySearchQuery]);
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8 space-y-6 max-w-7xl mx-auto">
+    <div className="sm:p-6 lg:p-8 space-y-4 sm:space-y-6 max-w-7xl mx-auto">
       {/* 1. ENCABEZADO PRINCIPAL DE LA MARCA */}
-      <div className="relative overflow-hidden bg-gradient-to-r from-[#2B017C] via-[#3d02ad] to-[#6F2BCC] rounded-3xl p-6 sm:p-8 text-white shadow-xl shadow-purple-900/10">
+      <div className="relative overflow-hidden bg-gradient-to-r from-[#2B017C] via-[#3d02ad] to-[#6F2BCC] rounded-3xl p-5 sm:p-8 text-white shadow-xl shadow-purple-900/10">
         <div className="absolute top-0 right-0 -mt-10 -mr-10 w-64 h-64 bg-[#01FADA]/10 rounded-full blur-3xl pointer-events-none" />
         <div className="absolute bottom-0 left-1/3 -mb-10 w-48 h-48 bg-[#6F2BCC]/30 rounded-full blur-2xl pointer-events-none" />
 
         <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="space-y-2 max-w-3xl">
-            <div className="inline-flex items-center gap-2 px-3 py-1 bg-white/10 backdrop-blur-md rounded-full text-xs font-semibold text-[#01FADA] border border-white/10">
+            <div className="inline-flex items-center gap-2 max-w-full px-3 py-1 bg-white/10 backdrop-blur-md rounded-full text-[11px] sm:text-xs font-semibold text-[#01FADA] border border-white/10">
               <span className="w-2 h-2 rounded-full bg-[#01FADA] animate-pulse" />
               <span>Portafolio Diagnóstico Clínico 2026 · VetqPCR Lab</span>
             </div>
@@ -149,7 +149,7 @@ export default function VistaCatalogoClinico({ onNavigateToRequestExam, patients
           </div>
 
           {/* Estadísticas rápidas y línea de soporte */}
-          <div className="flex sm:flex-col gap-3 shrink-0">
+          <div className="grid grid-cols-1 min-[420px]:grid-cols-2 lg:flex lg:flex-col gap-3 shrink-0">
             <div className="bg-white/10 backdrop-blur-md border border-white/15 px-4 py-3 rounded-2xl flex items-center gap-3">
               <span className="text-2xl">🧪</span>
               <div>
@@ -170,7 +170,7 @@ export default function VistaCatalogoClinico({ onNavigateToRequestExam, patients
               <button
                 type="button"
                 onClick={() => onNavigateToRequestExam(null)}
-                className="bg-white hover:bg-teal-50 text-[#2B017C] font-extrabold px-4 py-3 rounded-2xl flex items-center justify-center gap-2 text-xs transition-all cursor-pointer shadow-md"
+                className="min-[420px]:col-span-2 bg-white hover:bg-teal-50 text-[#2B017C] font-extrabold px-4 py-3 rounded-2xl flex items-center justify-center gap-2 text-xs transition-all cursor-pointer shadow-md"
               >
                 <span>➕</span>
                 <span>Solicitar Examen Clínico</span>
@@ -248,7 +248,7 @@ export default function VistaCatalogoClinico({ onNavigateToRequestExam, patients
           </div>
 
           {/* Filtros secundarios: Matriz, Tiempo, Orden y Modo de Vista */}
-          <div className="flex items-center gap-2 flex-wrap">
+          <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 sm:flex-wrap">
             {/* Matriz de muestra */}
             <select
               value={sampleMatrixFilter}
@@ -276,7 +276,7 @@ export default function VistaCatalogoClinico({ onNavigateToRequestExam, patients
             </select>
 
             {/* Botones Grid / Table */}
-            <div className="flex items-center border border-slate-200 dark:border-[#2f2257] rounded-xl p-0.5 bg-slate-50 dark:bg-[#13002E]">
+            <div className="col-span-2 grid grid-cols-2 sm:flex sm:items-center border border-slate-200 dark:border-[#2f2257] rounded-xl p-0.5 bg-slate-50 dark:bg-[#13002E]">
               <button
                 type="button"
                 onClick={() => setViewMode('grid')}
@@ -307,7 +307,7 @@ export default function VistaCatalogoClinico({ onNavigateToRequestExam, patients
       </div>
 
       {/* 5. CONTADOR DE RESULTADOS */}
-      <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 px-1">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-slate-500 dark:text-slate-400 px-1">
         <span>
           Mostrando <strong className="text-slate-800 dark:text-slate-200">{filteredExams.length}</strong> de{' '}
           <strong className="text-slate-800 dark:text-slate-200">{CLINICAL_EXAMS.length}</strong> pruebas diagnósticas disponibles
@@ -375,7 +375,7 @@ export default function VistaCatalogoClinico({ onNavigateToRequestExam, patients
               </div>
 
               {/* Footer de la tarjeta: Tiempo y botón de detalles */}
-              <div className="pt-4 mt-4 border-t border-slate-100 dark:border-[#2f2257] flex items-center justify-between gap-2">
+              <div className="pt-4 mt-4 border-t border-slate-100 dark:border-[#2f2257] flex flex-wrap items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-500 dark:text-slate-400">
                   <span>⏱️</span>
                   <span className="truncate max-w-[130px]">{exam.tiempoResultado}</span>
@@ -520,33 +520,34 @@ export default function VistaCatalogoClinico({ onNavigateToRequestExam, patients
 
       {/* 8. MODAL DE FICHA TÉCNICA DETALLADA */}
       {selectedExam && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 dark:bg-black/80 backdrop-blur-xs animate-in fade-in duration-200">
-          <div className="bg-white dark:bg-[#181232] rounded-3xl border border-slate-200 dark:border-[#2f2257] max-w-xl w-full p-6 sm:p-7 shadow-2xl space-y-5 max-h-[90vh] overflow-y-auto">
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4 bg-slate-900/60 dark:bg-black/80 backdrop-blur-xs animate-in fade-in duration-200" onClick={() => setSelectedExam(null)}>
+          <div onClick={(e) => e.stopPropagation()} className="bg-white dark:bg-[#181232] rounded-t-3xl sm:rounded-3xl border border-slate-200 dark:border-[#2f2257] max-w-xl w-full min-w-0 p-4 sm:p-7 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-2xl space-y-4 sm:space-y-5 max-h-[92dvh] sm:max-h-[90vh] overflow-y-auto overflow-x-hidden [overflow-wrap:anywhere]">
             {/* Cabecera del modal */}
             <div className="flex items-start justify-between gap-4 pb-4 border-b border-slate-100 dark:border-[#2f2257]">
-              <div className="space-y-1">
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-black uppercase tracking-wider bg-purple-100 dark:bg-purple-950/60 text-[#2B017C] dark:text-[#c4b5fd]">
+              <div className="space-y-1 min-w-0">
+                <span className="inline-flex items-center gap-1.5 max-w-full px-2.5 py-0.5 rounded-full text-[11px] font-black uppercase tracking-wider bg-purple-100 dark:bg-purple-950/60 text-[#2B017C] dark:text-[#c4b5fd]">
                   <span>{selectedExam.categoriaIcon || '🔬'}</span>
                   <span>{selectedExam.categoria}</span>
                 </span>
-                <h2 className="text-xl font-black text-slate-900 dark:text-slate-100 leading-snug">
+                <h2 className="text-lg sm:text-xl font-black text-slate-900 dark:text-slate-100 leading-snug">
                   {selectedExam.nombre}
                 </h2>
               </div>
               <button
                 type="button"
                 onClick={() => setSelectedExam(null)}
-                className="w-8 h-8 rounded-full bg-slate-100 dark:bg-[#201840] hover:bg-slate-200 dark:hover:bg-[#2e2358] text-slate-500 dark:text-slate-300 flex items-center justify-center text-sm font-bold transition-colors cursor-pointer"
+                aria-label="Cerrar"
+                className="shrink-0 w-9 h-9 sm:w-8 sm:h-8 rounded-full bg-slate-100 dark:bg-[#201840] hover:bg-slate-200 dark:hover:bg-[#2e2358] text-slate-500 dark:text-slate-300 flex items-center justify-center text-sm font-bold transition-colors cursor-pointer"
               >
                 ✕
               </button>
             </div>
 
             {/* Tarifa y tiempos destacados */}
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 min-[400px]:grid-cols-2 gap-3">
               <div className="bg-purple-50/80 dark:bg-[#1f173d] p-3.5 rounded-2xl border border-purple-100 dark:border-[#6F2BCC]/40">
                 <span className="text-[10px] uppercase font-bold text-purple-600 dark:text-[#a78bfa] block">Tarifa Oficial</span>
-                <span className="text-xl font-black font-mono text-[#2B017C] dark:!text-[#01FADA] block">
+                <span className="text-lg sm:text-xl font-black font-mono text-[#2B017C] dark:!text-[#01FADA] block">
                   {selectedExam.precioFormateado}
                 </span>
                 <span className="text-[10px] text-purple-500 dark:text-purple-300 block">IVA incluido</span>
@@ -597,7 +598,7 @@ export default function VistaCatalogoClinico({ onNavigateToRequestExam, patients
             )}
 
             {/* Información de Soporte OSD */}
-            <div className="p-3.5 rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-100 dark:border-indigo-800/40 text-xs text-indigo-900 dark:text-indigo-200 flex items-center justify-between gap-3">
+            <div className="p-3.5 rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-100 dark:border-indigo-800/40 text-xs text-indigo-900 dark:text-indigo-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 sm:gap-3">
               <div className="flex items-center gap-2">
                 <span className="text-lg">📞</span>
                 <div>
@@ -611,7 +612,7 @@ export default function VistaCatalogoClinico({ onNavigateToRequestExam, patients
             </div>
 
             {/* Botones de acción */}
-            <div className="pt-2 flex items-center justify-end gap-2.5">
+            <div className="pt-2 flex flex-wrap items-center justify-end gap-2 sm:gap-2.5 max-sm:[&>button]:flex-1 max-sm:[&>button]:justify-center">
               <button
                 type="button"
                 onClick={() => handleCopyExamInfo(selectedExam)}

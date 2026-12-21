@@ -603,3 +603,101 @@ html.dark {
   background-color: rgba(255, 255, 255, 0.06) !important;
   color: #cbd5e1 !important;
 }
+
+/* ========================================================================== */
+/* AJUSTES RESPONSIVE PARA CELULAR (< 640 px)                                 */
+/* ========================================================================== */
+@media (max-width: 639px) {
+  /* iOS hace zoom al enfocar un campo con letra menor a 16 px: en celular se
+     sube a 16 px solo en los campos con letra pequeña */
+  :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]), select, textarea):is(
+    .text-xs, .text-sm,
+    [class*="text-[9px]"], [class*="text-[10px]"], [class*="text-[11px]"], [class*="text-[12px]"],
+    [class*="text-[13px]"], [class*="text-[14px]"], [class*="text-[15px]"]
+  ) {
+    font-size: 16px;
+  }
+
+  /* Modales del portal: menos margen alrededor para aprovechar la pantalla */
+  .fixed.inset-0.p-4,
+  .fixed.inset-0.p-3 {
+    padding: 0.5rem;
+  }
+  .fixed.inset-0 > .my-8,
+  .fixed.inset-0 > .my-6,
+  .fixed.inset-0 > .my-4 {
+    margin-top: 0.25rem;
+    margin-bottom: 0.25rem;
+  }
+  .fixed.inset-0 > .rounded-3xl {
+    border-radius: 1.25rem;
+  }
+
+  /* ------------------------------------------------------------------------ */
+  /* SOLICITUD DE EXAMEN (clínicas, qPCR, microbiota) — solo celular           */
+  /* ------------------------------------------------------------------------ */
+
+  /* Ningún texto largo (correos, nombres de agentes, códigos) se sale de su caja */
+  .solicitud-examen {
+    overflow-wrap: anywhere;
+  }
+  .solicitud-examen :is(img, svg, video, canvas) {
+    max-width: 100%;
+  }
+
+  /* Tarjetas dentro de tarjetas: menos relleno para ganar ancho útil */
+  .solicitud-examen :is(.p-5, .p-6, .p-7, .p-8, .p-4\.5) {
+    padding: 0.875rem;
+  }
+  .solicitud-examen .p-4 {
+    padding: 0.75rem;
+  }
+  .solicitud-examen :is(.px-5, .px-6) {
+    padding-left: 0.875rem;
+    padding-right: 0.875rem;
+  }
+  .solicitud-examen :is(.space-y-6, .space-y-8) > :not(:last-child) {
+    margin-block-end: 1rem;
+  }
+  .solicitud-examen .rounded-3xl {
+    border-radius: 1.25rem;
+  }
+
+  /* Filas "etiqueta … valor": el valor baja a la línea siguiente en vez de salirse */
+  .solicitud-examen .flex.justify-between:not(.flex-col, .flex-col-reverse, .flex-nowrap) {
+    flex-wrap: wrap;
+    column-gap: 0.75rem;
+    row-gap: 0.25rem;
+  }
+  .solicitud-examen .flex.justify-between:not(.flex-col, .flex-col-reverse) > .text-right:last-child {
+    margin-left: auto;
+  }
+
+  /* Opciones en 3 columnas (Interiores / Exterior / Mixto…): ícono arriba, texto abajo */
+  .solicitud-examen .grid-cols-3 > button {
+    flex-direction: column;
+    gap: 0.125rem;
+    padding-left: 0.25rem;
+    padding-right: 0.25rem;
+    line-height: 1.2;
+  }
+
+  /* Letras: nada por debajo de 10 px y títulos proporcionados a la pantalla */
+  .solicitud-examen :is(.text-\[8px\], .text-\[9px\]):not(input, select, textarea) {
+    font-size: 10px;
+  }
+  .solicitud-examen .text-\[10px\]:not(input, select, textarea) {
+    font-size: 11px;
+  }
+  .solicitud-examen :is(.tracking-wider, .tracking-widest) {
+    letter-spacing: 0.03em;
+  }
+  .solicitud-examen :is(h2, h3, h4).text-xl {
+    font-size: 1.125rem;
+    line-height: 1.35;
+  }
+  .solicitud-examen :is(h2, h3, h4).text-lg {
+    font-size: 1rem;
+    line-height: 1.35;
+  }
+}

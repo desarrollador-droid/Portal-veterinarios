@@ -3277,12 +3277,13 @@ export default function ModalSolicitudExamen({
     : "w-full max-w-4xl mx-auto py-4 px-2 sm:px-4 animate-in fade-in duration-200";
 
   const cardClasses = isModal
-    ? "bg-[#f8fafc] dark:bg-[#0e091d] rounded-3xl max-w-4xl w-full shadow-2xl border border-slate-100 dark:border-[#2f2257] overflow-hidden my-4 max-h-[95vh] flex flex-col animate-in fade-in zoom-in-95 duration-150"
-    : "bg-[#f8fafc] dark:bg-[#0e091d] rounded-3xl w-full shadow-md border border-slate-200/90 dark:border-[#2f2257] overflow-hidden flex flex-col";
+    ? "solicitud-examen bg-[#f8fafc] dark:bg-[#0e091d] rounded-3xl max-w-4xl w-full min-w-0 shadow-2xl border border-slate-100 dark:border-[#2f2257] overflow-hidden my-4 max-h-[95vh] max-sm:max-h-[calc(100dvh-1rem)] flex flex-col animate-in fade-in zoom-in-95 duration-150"
+    : "solicitud-examen bg-[#f8fafc] dark:bg-[#0e091d] rounded-3xl w-full min-w-0 shadow-md border border-slate-200/90 dark:border-[#2f2257] overflow-hidden flex flex-col";
 
+  // Celular: menos relleno para que las tarjetas internas no se salgan
   const scrollBodyClasses = isModal
-    ? "flex-1 overflow-y-auto p-6 sm:p-8 space-y-6"
-    : "flex-1 p-6 sm:p-8 space-y-6";
+    ? "flex-1 overflow-y-auto overflow-x-hidden p-3 sm:p-8 space-y-4 sm:space-y-6"
+    : "flex-1 p-3 sm:p-8 space-y-4 sm:space-y-6";
 
   return (
     <div className={containerClasses}>
@@ -3291,10 +3292,10 @@ export default function ModalSolicitudExamen({
         {/* ==================================================================== */}
         {/* CABECERA                                                            */}
         {/* ==================================================================== */}
-        <div className="bg-white dark:bg-[#150f28] px-6 sm:px-8 pt-5 pb-4 border-b border-slate-100 dark:border-[#2f2257] shrink-0">
+        <div className="bg-white dark:bg-[#150f28] px-4 sm:px-8 pt-4 sm:pt-5 pb-3 sm:pb-4 border-b border-slate-100 dark:border-[#2f2257] shrink-0">
           {isOrderSuccess ? (
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
+            <div className="flex flex-nowrap items-center justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
                 <div className="w-8 h-8 rounded-full bg-emerald-500 text-white flex items-center justify-center font-bold text-sm shadow-xs">
                   ✓
                 </div>
@@ -3314,19 +3315,19 @@ export default function ModalSolicitudExamen({
               </div>
               <button
                 onClick={onClose}
-                className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5"
+                className="shrink-0 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5"
               >
-                <span>←</span> Volver a Pacientes
+                <span>←</span> Volver<span className="max-sm:hidden"> a Pacientes</span>
               </button>
             </div>
           ) : isControlReviewOpen ? (
-            <div className="flex items-center justify-between">
+            <div className="flex flex-nowrap items-start sm:items-center justify-between gap-2">
               <h2 className="text-base sm:text-lg font-bold text-slate-900 tracking-tight">
                 Solicitud de control — {controlHistoryInfo.lastExamName || 'Panel Hemotrópico Canino'}
               </h2>
               <button
                 onClick={() => setIsControlReviewOpen(false)}
-                className="text-slate-400 hover:text-slate-700 font-bold text-lg cursor-pointer transition-colors p-1"
+                className="shrink-0 text-slate-400 hover:text-slate-700 font-bold text-lg cursor-pointer transition-colors p-1"
               >
                 ✕
               </button>
@@ -3342,7 +3343,7 @@ export default function ModalSolicitudExamen({
                   >
                     <span>←</span> Volver a Pacientes
                   </button>
-                  <div className="flex items-center gap-2">
+                  <div className="max-sm:hidden flex items-center gap-2">
                     <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
                     <span className="text-[11px] font-extrabold text-[#6F2BCC] dark:text-[#a78bfa] uppercase tracking-wider">
                       {requestCategory === 'qpcr' && 'Módulo Clínico · Solicitud de Examen qPCR'}
@@ -3352,8 +3353,8 @@ export default function ModalSolicitudExamen({
                   </div>
                 </div>
               )}
-              <div className="flex items-center justify-between mb-3">
-                <div className="flex items-center gap-2 flex-wrap">
+              <div className="flex flex-nowrap items-start sm:items-center justify-between gap-2 mb-3">
+                <div className="flex items-center gap-2 max-sm:gap-y-1.5 flex-wrap min-w-0">
                   {requestCategory ? (
                     <>
                       <span className={`px-2.5 py-1 rounded-full text-[11px] font-extrabold uppercase tracking-wider ${
@@ -3382,7 +3383,8 @@ export default function ModalSolicitudExamen({
                 {isModal && (
                   <button
                     onClick={onClose}
-                    className="text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 font-bold text-lg cursor-pointer transition-colors"
+                    aria-label="Cerrar"
+                    className="shrink-0 max-sm:w-9 max-sm:h-9 max-sm:-mr-2 max-sm:-mt-1.5 max-sm:flex max-sm:items-center max-sm:justify-center text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 font-bold text-lg cursor-pointer transition-colors"
                   >
                     ✕
                   </button>
@@ -3391,12 +3393,12 @@ export default function ModalSolicitudExamen({
 
               {/* Selector de Modalidad Principal (Orden Oficial: 1. Clínicas, 2. qPCR, 3. Microbiota) */}
               {requestCategory && (
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 p-1.5 bg-slate-100/90 dark:bg-[#13002E] border border-slate-200/80 dark:border-[#2f2257] rounded-2xl mb-3 shadow-inner">
+                <div className="grid grid-cols-3 gap-1.5 sm:gap-2 p-1 sm:p-1.5 bg-slate-100/90 dark:bg-[#13002E] border border-slate-200/80 dark:border-[#2f2257] rounded-2xl mb-3 shadow-inner">
                   {canCategory.clinicas && (
                   <button
                     type="button"
                     onClick={() => setRequestCategory('clinicas')}
-                    className={`flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all text-left cursor-pointer ${
+                    className={`flex max-sm:flex-col items-center gap-1 sm:gap-2.5 px-1.5 py-2 sm:px-3.5 sm:py-2.5 rounded-xl text-[11px] sm:text-xs font-bold transition-all text-center sm:text-left cursor-pointer min-w-0 ${
                       requestCategory === 'clinicas'
                         ? 'bg-white dark:bg-[#251b47] text-[#2B017C] dark:text-white shadow-xs ring-1 ring-slate-200 dark:ring-[#6F2BCC]/60'
                         : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-white/50 dark:hover:bg-white/10'
@@ -3407,9 +3409,9 @@ export default function ModalSolicitudExamen({
                       <div className={`font-extrabold truncate ${
                         requestCategory === 'clinicas' ? 'text-[#2B017C] dark:text-white' : 'text-slate-700 dark:text-slate-200'
                       }`}>
-                        1. Solicitud de Clínicas
+                        <span className="hidden sm:inline">1. Solicitud de </span>Clínicas
                       </div>
-                      <div className={`text-[10px] font-semibold truncate ${
+                      <div className={`hidden sm:block text-[10px] font-semibold truncate ${
                         requestCategory === 'clinicas' ? 'text-teal-700 dark:text-[#01FADA]' : 'text-teal-600 dark:text-teal-400'
                       }`}>
                         223 Pruebas · Sin ayudas
@@ -3422,7 +3424,7 @@ export default function ModalSolicitudExamen({
                   <button
                     type="button"
                     onClick={() => setRequestCategory('qpcr')}
-                    className={`flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all text-left cursor-pointer ${
+                    className={`flex max-sm:flex-col items-center gap-1 sm:gap-2.5 px-1.5 py-2 sm:px-3.5 sm:py-2.5 rounded-xl text-[11px] sm:text-xs font-bold transition-all text-center sm:text-left cursor-pointer min-w-0 ${
                       requestCategory === 'qpcr'
                         ? 'bg-white dark:bg-[#251b47] text-[#2B017C] dark:text-white shadow-xs ring-1 ring-slate-200 dark:ring-[#6F2BCC]/60'
                         : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-white/50 dark:hover:bg-white/10'
@@ -3433,9 +3435,9 @@ export default function ModalSolicitudExamen({
                       <div className={`font-extrabold truncate ${
                         requestCategory === 'qpcr' ? 'text-[#2B017C] dark:text-white' : 'text-slate-700 dark:text-slate-200'
                       }`}>
-                        2. Biología Molecular (qPCR)
+                        <span className="hidden sm:inline">2. Biología Molecular (qPCR)</span><span className="sm:hidden">qPCR</span>
                       </div>
-                      <div className={`text-[10px] font-semibold truncate ${
+                      <div className={`hidden sm:block text-[10px] font-semibold truncate ${
                         requestCategory === 'qpcr' ? 'text-[#6F2BCC] dark:text-[#a78bfa]' : 'text-[#6F2BCC]/80 dark:text-purple-300'
                       }`}>
                         Con ayudas diagnósticas
@@ -3448,7 +3450,7 @@ export default function ModalSolicitudExamen({
                   <button
                     type="button"
                     onClick={() => setRequestCategory('microbiota')}
-                    className={`flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all text-left cursor-pointer ${
+                    className={`flex max-sm:flex-col items-center gap-1 sm:gap-2.5 px-1.5 py-2 sm:px-3.5 sm:py-2.5 rounded-xl text-[11px] sm:text-xs font-bold transition-all text-center sm:text-left cursor-pointer min-w-0 ${
                       requestCategory === 'microbiota'
                         ? 'bg-white dark:bg-[#251b47] text-[#2B017C] dark:text-white shadow-xs ring-1 ring-slate-200 dark:ring-[#6F2BCC]/60'
                         : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-white/50 dark:hover:bg-white/10'
@@ -3459,9 +3461,9 @@ export default function ModalSolicitudExamen({
                       <div className={`font-extrabold truncate ${
                         requestCategory === 'microbiota' ? 'text-[#2B017C] dark:text-white' : 'text-slate-700 dark:text-slate-200'
                       }`}>
-                        3. Solicitud de Microbiota
+                        <span className="hidden sm:inline">3. Solicitud de </span>Microbiota
                       </div>
-                      <div className={`text-[10px] font-semibold truncate ${
+                      <div className={`hidden sm:block text-[10px] font-semibold truncate ${
                         requestCategory === 'microbiota' ? 'text-emerald-700 dark:text-[#34d399]' : 'text-emerald-600 dark:text-emerald-400'
                       }`}>
                         Kit o Recolección · Sin ayudas
@@ -3832,7 +3834,7 @@ export default function ModalSolicitudExamen({
                     </div>
 
                     <div className="border border-sky-200 rounded-2xl overflow-hidden bg-white shadow-2xs">
-                      <div className="bg-[#f0f9ff] px-4 py-2.5 border-b border-sky-200 grid grid-cols-12 text-xs font-bold text-slate-700">
+                      <div className="max-sm:hidden bg-[#f0f9ff] px-4 py-2.5 border-b border-sky-200 grid grid-cols-12 text-xs font-bold text-slate-700">
                         <div className="col-span-5 sm:col-span-6">Agente</div>
                         <div className="col-span-2 text-right">Precio base</div>
                         <div className="col-span-3 sm:col-span-2 text-right">Descuento (15%)</div>
@@ -3841,11 +3843,11 @@ export default function ModalSolicitudExamen({
 
                       <div className="divide-y divide-sky-100">
                         {(submittedOrderData.positiveAgents || []).map((ag, idx) => (
-                          <div key={idx} className="px-4 py-3 grid grid-cols-12 text-xs items-center bg-white">
-                            <div className="col-span-5 sm:col-span-6 italic font-medium text-slate-800">{ag.name}</div>
-                            <div className="col-span-2 text-right text-slate-500">${ag.basePrice.toLocaleString('es-CO')}</div>
-                            <div className="col-span-3 sm:col-span-2 text-right font-bold text-emerald-600">-${ag.discount.toLocaleString('es-CO')}</div>
-                            <div className="col-span-2 text-right font-bold text-slate-900">${ag.finalPrice.toLocaleString('es-CO')}</div>
+                          <div key={idx} className="px-4 py-3 grid grid-cols-12 max-sm:grid-cols-3 max-sm:gap-y-1.5 text-xs items-center bg-white">
+                            <div className="col-span-5 sm:col-span-6 max-sm:col-span-3 italic font-medium text-slate-800">{ag.name}</div>
+                            <div className="col-span-2 text-right text-slate-500 max-sm:col-span-1 max-sm:text-left max-sm:before:block max-sm:before:text-[10px] max-sm:before:font-semibold max-sm:before:text-slate-400 max-sm:before:no-underline max-sm:before:content-['Precio_base']">${ag.basePrice.toLocaleString('es-CO')}</div>
+                            <div className="col-span-3 sm:col-span-2 text-right font-bold text-emerald-600 max-sm:col-span-1 max-sm:text-left max-sm:before:block max-sm:before:text-[10px] max-sm:before:font-semibold max-sm:before:text-slate-400 max-sm:before:no-underline max-sm:before:content-['Descuento_15%']">-${ag.discount.toLocaleString('es-CO')}</div>
+                            <div className="col-span-2 text-right font-bold text-slate-900 max-sm:col-span-1 max-sm:text-left max-sm:before:block max-sm:before:text-[10px] max-sm:before:font-semibold max-sm:before:text-slate-400 max-sm:before:no-underline max-sm:before:content-['Precio_final']">${ag.finalPrice.toLocaleString('es-CO')}</div>
                           </div>
                         ))}
                       </div>
@@ -4163,7 +4165,7 @@ export default function ModalSolicitudExamen({
 
                 <div className="bg-white rounded-2xl border border-sky-200 overflow-hidden shadow-2xs">
                   {/* Cabecera tabla */}
-                  <div className="bg-[#f0f9ff] px-5 py-3 border-b border-sky-200 grid grid-cols-12 text-xs font-bold text-slate-600">
+                  <div className="max-sm:hidden bg-[#f0f9ff] px-5 py-3 border-b border-sky-200 grid grid-cols-12 text-xs font-bold text-slate-600">
                     <div className="col-span-6 sm:col-span-6 flex items-center gap-2">
                       <span>Agente</span>
                     </div>
@@ -4181,11 +4183,11 @@ export default function ModalSolicitudExamen({
                         <div
                           key={ag.id}
                           onClick={() => handleToggleControlAgent(ag.id)}
-                          className={`px-5 py-3.5 grid grid-cols-12 text-xs items-center cursor-pointer transition-colors ${
+                          className={`px-5 py-3.5 grid grid-cols-12 max-sm:grid-cols-3 max-sm:gap-y-2 text-xs items-center cursor-pointer transition-colors ${
                             isSelected ? 'bg-white hover:bg-sky-50/30' : 'bg-slate-50/70 opacity-60 hover:opacity-80'
                           }`}
                         >
-                          <div className="col-span-6 sm:col-span-6 flex items-center gap-3">
+                          <div className="col-span-6 sm:col-span-6 max-sm:col-span-3 flex items-center gap-3">
                             <input
                               type="checkbox"
                               checked={isSelected}
@@ -4217,15 +4219,15 @@ export default function ModalSolicitudExamen({
                             </div>
                           </div>
 
-                          <div className={`col-span-2 text-right ${isSelected ? 'text-slate-500' : 'text-slate-300 line-through'}`}>
+                          <div className={`col-span-2 text-right max-sm:col-span-1 max-sm:text-left max-sm:before:block max-sm:before:text-[10px] max-sm:before:font-semibold max-sm:before:text-slate-400 max-sm:before:no-underline max-sm:before:content-['Precio_base'] ${isSelected ? 'text-slate-500' : 'text-slate-300 line-through'}`}>
                             ${ag.basePrice.toLocaleString('es-CO')}
                           </div>
 
-                          <div className={`col-span-2 text-right font-bold ${isSelected ? 'text-emerald-600' : 'text-slate-300 line-through'}`}>
+                          <div className={`col-span-2 text-right font-bold max-sm:col-span-1 max-sm:text-left max-sm:before:block max-sm:before:text-[10px] max-sm:before:font-semibold max-sm:before:text-slate-400 max-sm:before:no-underline max-sm:before:content-['Descuento_15%'] ${isSelected ? 'text-emerald-600' : 'text-slate-300 line-through'}`}>
                             -${ag.discount.toLocaleString('es-CO')}
                           </div>
 
-                          <div className={`col-span-2 text-right font-bold ${isSelected ? 'text-slate-900' : 'text-slate-400 line-through'}`}>
+                          <div className={`col-span-2 text-right font-bold max-sm:col-span-1 max-sm:text-left max-sm:before:block max-sm:before:text-[10px] max-sm:before:font-semibold max-sm:before:text-slate-400 max-sm:before:no-underline max-sm:before:content-['Precio_final'] ${isSelected ? 'text-slate-900' : 'text-slate-400 line-through'}`}>
                             ${ag.finalPrice.toLocaleString('es-CO')}
                           </div>
                         </div>
@@ -7802,14 +7804,14 @@ export default function ModalSolicitudExamen({
         {/* BARRA DE NAVEGACIÓN INFERIOR (Solo en pasos 1-5 cuando no es exitoso) */}
         {/* ==================================================================== */}
         {!isOrderSuccess && isControlReviewOpen && (
-          <div className="bg-white px-6 sm:px-8 py-4 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3 shrink-0">
+          <div className="bg-white px-3 sm:px-8 py-3 sm:py-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:pb-4 border-t border-slate-100 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-2 sm:gap-3 shrink-0">
             <button
               type="button"
               onClick={() => {
                 setIsControlReviewOpen(false);
                 setExamType('nuevo');
               }}
-              className="px-4 py-2.5 border border-slate-200 text-slate-600 rounded-xl text-xs font-bold hover:bg-slate-50 transition-colors cursor-pointer flex items-center gap-1.5"
+              className="px-4 py-2.5 border border-slate-200 text-slate-600 rounded-xl text-xs font-bold hover:bg-slate-50 transition-colors cursor-pointer flex items-center max-sm:justify-center gap-1.5"
             >
               <span>←</span>
               <span>Cambiar a examen nuevo / Volver</span>
@@ -7841,24 +7843,24 @@ export default function ModalSolicitudExamen({
         )}
 
         {!isOrderSuccess && !isControlReviewOpen && requestCategory === 'qpcr' && (
-          <div className="bg-white px-6 sm:px-8 py-4 border-t border-slate-100 flex items-center justify-between shrink-0">
+          <div className="bg-white px-3 sm:px-8 py-3 sm:py-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:pb-4 border-t border-slate-100 flex flex-nowrap items-center justify-between gap-2 shrink-0">
             <div>
               {currentStep === 1 && (
                 <button
                   type="button"
                   onClick={onClose}
-                  className="px-4 py-2.5 border border-slate-200 text-slate-600 rounded-xl text-xs font-bold hover:bg-slate-50 transition-colors cursor-pointer"
+                  className="px-3 sm:px-4 py-2.5 border border-slate-200 text-slate-600 rounded-xl text-xs font-bold hover:bg-slate-50 transition-colors cursor-pointer whitespace-nowrap"
                 >
-                  {isModal ? 'Cancelar' : '← Volver a Pacientes'}
+                  {isModal ? 'Cancelar' : <>← Volver<span className="max-sm:hidden"> a Pacientes</span></>}
                 </button>
               )}
 
               {currentStep > 1 && (
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-2 sm:gap-3">
                   <button
                     type="button"
                     onClick={() => setCurrentStep((prev) => prev - 1)}
-                    className="px-4 py-2.5 border border-slate-200 text-slate-700 rounded-xl text-xs font-bold hover:bg-slate-50 transition-colors cursor-pointer"
+                    className="whitespace-nowrap px-3 sm:px-4 py-2.5 border border-slate-200 text-slate-700 rounded-xl text-xs font-bold hover:bg-slate-50 transition-colors cursor-pointer"
                   >
                     ← Volver
                   </button>
@@ -7882,7 +7884,7 @@ export default function ModalSolicitudExamen({
                         setStepValidationErrors([]);
                         setCurrentStep(4);
                       }}
-                      className="text-xs text-slate-500 hover:text-slate-800 underline font-semibold cursor-pointer"
+                      className="text-xs text-slate-500 hover:text-slate-800 underline font-semibold cursor-pointer max-sm:leading-tight max-sm:text-left"
                     >
                       Omitir este paso
                     </button>
@@ -7891,7 +7893,7 @@ export default function ModalSolicitudExamen({
               )}
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3 min-w-0">
               {currentStep < 4 && (
                 <button
                   type="button"
@@ -7951,7 +7953,7 @@ export default function ModalSolicitudExamen({
                     }
                     setCurrentStep((prev) => prev + 1);
                   }}
-                  className="px-6 py-2.5 bg-[#6F2BCC] hover:bg-[#581ea3] text-white rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer flex items-center gap-1.5"
+                  className="whitespace-nowrap px-4 sm:px-6 py-2.5 bg-[#6F2BCC] hover:bg-[#581ea3] text-white rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer flex items-center gap-1.5"
                 >
                   <span>{currentStep === 1 && examType === 'control' ? 'Solicitar control' : 'Continuar'}</span>
                   <span>→</span>
@@ -7963,7 +7965,7 @@ export default function ModalSolicitudExamen({
                   type="button"
                   disabled={selectedProfileIds.length === 0}
                   onClick={() => setCurrentStep(5)}
-                  className="px-6 py-2.5 bg-[#6F2BCC] hover:bg-[#581ea3] text-white rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="whitespace-nowrap px-4 sm:px-6 py-2.5 bg-[#6F2BCC] hover:bg-[#581ea3] text-white rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <span>Revisar orden</span>
                   <span>→</span>
@@ -7975,14 +7977,14 @@ export default function ModalSolicitudExamen({
                   type="button"
                   disabled={!confirmedSamples || !areAllSamplesConfirmed || !sampleCollectionDate || !sampleCollectionTime || isSubmitting}
                   onClick={handleSubmitFinalOrder}
-                  className={`px-6 py-2.5 rounded-xl text-xs font-black transition-all flex items-center gap-2 ${
+                  className={`px-4 sm:px-6 py-2.5 rounded-xl text-xs font-black transition-all flex items-center gap-2 max-sm:text-left max-sm:leading-tight ${
                     confirmedSamples && areAllSamplesConfirmed && sampleCollectionDate && sampleCollectionTime && !isSubmitting
                       ? 'bg-[#6F2BCC] hover:bg-[#581ea3] text-white shadow-md cursor-pointer'
                       : 'bg-slate-200 text-slate-400 cursor-not-allowed select-none'
                   }`}
                 >
                   <span>✓</span>
-                  <span>{isSubmitting ? 'Enviando a Laboratorio...' : 'Confirmar y enviar al laboratorio'}</span>
+                  <span>{isSubmitting ? 'Enviando a Laboratorio...' : <>Confirmar y enviar<span className="max-sm:hidden"> al laboratorio</span></>}</span>
                 </button>
               )}
             </div>

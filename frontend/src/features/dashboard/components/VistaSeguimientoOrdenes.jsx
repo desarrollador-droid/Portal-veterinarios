@@ -303,11 +303,11 @@ export default function VistaSeguimientoOrdenes({
   ];
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-6 animate-in fade-in duration-200">
+    <div className="max-w-6xl mx-auto sm:px-6 py-1 sm:py-6 space-y-4 sm:space-y-6 animate-in fade-in duration-200">
       {/* Encabezado del Módulo */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 mb-1">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mb-1">
             <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-sky-100 text-[#6F2BCC]">
               MÓDULO DE TRAZABILIDAD
             </span>
@@ -328,7 +328,7 @@ export default function VistaSeguimientoOrdenes({
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5 self-start sm:self-auto">
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2.5 sm:self-auto [&>button]:justify-center">
           {onRefreshStatuses && (
             <button
               type="button"
@@ -350,10 +350,10 @@ export default function VistaSeguimientoOrdenes({
       </div>
 
       {/* Panel Integral de Búsqueda y Filtros de Estado y Fecha con Espaciado Generoso y Elegante */}
-      <div className="bg-white rounded-3xl p-6 sm:p-7 border border-slate-200/90 shadow-sm space-y-5">
+      <div className="bg-white rounded-3xl p-4 sm:p-7 border border-slate-200/90 shadow-sm space-y-4 sm:space-y-5">
         {/* Fila 1: Barra de Búsqueda Principal con Contador y Limpiador */}
         <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
-          <div className="flex-1 flex items-center gap-3 px-4 py-3 bg-slate-50 rounded-2xl border border-slate-200 focus-within:border-[#6F2BCC] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#6F2BCC]/20 transition-all">
+          <div className="flex-1 min-w-0 flex items-center gap-3 px-3 sm:px-4 py-3 bg-slate-50 rounded-2xl border border-slate-200 focus-within:border-[#6F2BCC] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#6F2BCC]/20 transition-all">
             <span className="text-slate-400 text-base">🔍</span>
             <input
               type="text"
@@ -374,7 +374,7 @@ export default function VistaSeguimientoOrdenes({
             )}
           </div>
 
-          <div className="flex items-center gap-2.5 shrink-0 self-end md:self-auto">
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0 md:self-auto">
             <span className="px-3.5 py-2 rounded-xl bg-purple-50 text-[#6F2BCC] font-bold text-xs border border-purple-200 shadow-2xs">
               Mostrando {filteredOrders.length} de {allOrders.length} órdenes
             </span>
@@ -393,7 +393,7 @@ export default function VistaSeguimientoOrdenes({
 
         {/* Fila 2: Filtro por Estado de la Muestra (Fila Completa, Sin Apreturas) */}
         <div className="pt-3 border-t border-slate-100 space-y-2">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
             <label className="text-[11px] font-black uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
               <span>🧬</span> Filtrar por Estado de la Muestra:
             </label>
@@ -408,7 +408,7 @@ export default function VistaSeguimientoOrdenes({
             )}
           </div>
 
-          <div className="flex flex-wrap gap-2">
+          <div className="flex gap-2 overflow-x-auto sm:flex-wrap sm:overflow-visible -mx-4 px-4 sm:mx-0 sm:px-0 pb-1 sm:pb-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {SAMPLE_STATUS_OPTIONS.map((opt) => {
               const isActive = statusFilter === opt.value;
               return (
@@ -416,7 +416,7 @@ export default function VistaSeguimientoOrdenes({
                   key={opt.value}
                   type="button"
                   onClick={() => setStatusFilter(opt.value)}
-                  className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 ${
+                  className={`shrink-0 whitespace-nowrap px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 ${
                     isActive
                       ? 'bg-[#2B017C] text-white shadow-md shadow-[#2B017C]/20 scale-[1.02]'
                       : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 hover:border-slate-300'
@@ -438,7 +438,7 @@ export default function VistaSeguimientoOrdenes({
 
           <div className="flex flex-wrap items-center gap-3">
             {/* Presets de rango temporal */}
-            <div className="inline-flex p-1 rounded-xl bg-slate-100 border border-slate-200 text-xs shrink-0 gap-1">
+            <div className="grid grid-cols-2 w-full sm:w-auto sm:inline-flex p-1 rounded-xl bg-slate-100 border border-slate-200 text-xs shrink-0 gap-1">
               <button
                 type="button"
                 onClick={() => {
@@ -500,7 +500,7 @@ export default function VistaSeguimientoOrdenes({
             <span className="text-xs text-slate-400 font-semibold hidden sm:inline">o fecha específica:</span>
 
             {/* Input Date Picker Específico */}
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 w-full sm:w-auto">
               <input
                 type="date"
                 value={dateFilter}
@@ -508,7 +508,7 @@ export default function VistaSeguimientoOrdenes({
                   setDateFilter(e.target.value);
                   setDatePreset('custom');
                 }}
-                className="px-3.5 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-800 focus:ring-2 focus:ring-[#6F2BCC] focus:bg-white outline-none cursor-pointer"
+                className="flex-1 sm:flex-none min-w-0 px-3.5 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-800 focus:ring-2 focus:ring-[#6F2BCC] focus:bg-white outline-none cursor-pointer"
                 title="Seleccionar fecha exacta en calendario"
               />
               {dateFilter && (
@@ -535,17 +535,17 @@ export default function VistaSeguimientoOrdenes({
           {filteredOrders.map(({ order, patient }, idx) => (
             <div
               key={`${order.id}-${idx}`}
-              className="bg-white rounded-3xl border border-slate-200/80 p-5 sm:p-6 shadow-sm space-y-4 hover:border-sky-300 transition-colors"
+              className="bg-white rounded-3xl border border-slate-200/80 p-3 sm:p-6 shadow-sm space-y-4 hover:border-sky-300 transition-colors"
             >
               {/* Encabezado de la tarjeta con datos del paciente */}
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-3 min-w-0">
                   <div className="w-11 h-11 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-center text-xl shrink-0">
                     {patient.avatar || (patient.species?.toLowerCase().includes('felin') ? '🐱' : '🐶')}
                   </div>
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <h3 className="text-base font-extrabold text-slate-900">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <h3 className="text-base font-extrabold text-slate-900 break-words">
                         {patient.name} {patient.lastName || ''}
                       </h3>
                       <span className="text-xs font-mono font-bold text-sky-700 bg-sky-50 px-2 py-0.5 rounded-full border border-sky-100">
@@ -574,7 +574,7 @@ export default function VistaSeguimientoOrdenes({
           ))}
         </div>
       ) : (
-        <div className="bg-white rounded-3xl border border-slate-200/80 p-12 text-center shadow-2xs space-y-4">
+        <div className="bg-white rounded-3xl border border-slate-200/80 p-6 sm:p-12 text-center shadow-2xs space-y-4">
           <div className="w-16 h-16 rounded-3xl bg-sky-50 text-[#6F2BCC] flex items-center justify-center text-3xl mx-auto shadow-inner">
             🧪
           </div>

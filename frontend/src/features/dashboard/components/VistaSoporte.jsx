@@ -377,7 +377,7 @@ export default function VistaSoporte() {
       {/* MODAL 1: CHAT EN VIVO INTERACTIVO */}
       {showLiveChatModal && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#15102a] border border-sky-100 dark:border-[#2a2048] rounded-2xl w-full max-w-lg shadow-2xl flex flex-col h-[560px] overflow-hidden animate-in zoom-in-95 duration-200">
+          <div className="bg-white dark:bg-[#15102a] border border-sky-100 dark:border-[#2a2048] rounded-2xl w-full max-w-lg shadow-2xl flex flex-col h-[min(560px,calc(100dvh-1rem))] overflow-hidden animate-in zoom-in-95 duration-200">
             {/* Cabecera del Chat */}
             <div className="p-4 bg-gradient-to-r from-[#6F2BCC] to-[#2B017C] text-white flex items-center justify-between shrink-0">
               <div className="flex items-center gap-3">

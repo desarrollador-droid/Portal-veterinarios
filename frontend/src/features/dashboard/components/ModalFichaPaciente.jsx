@@ -128,6 +128,16 @@ export default function ModalFichaPaciente({
   const canRequestExam = can(currentUser, ...EXAM_PERMISSIONS);
   const fullPatientName = `${patient.name} ${patient.lastName || ''}`.trim();
 
+  // Signos vitales del último control: solo valores reales ("No registrada" / "N/A" cuentan como vacío)
+  const realVitalSign = (v) => {
+    const s = String(v ?? '').trim();
+    return s && !/^no registrad/i.test(s) && s.toUpperCase() !== 'N/A' ? s : '';
+  };
+  const vitalSignValue = (key) => realVitalSign(patient.healthMetrics?.vitalSigns?.[key]) || '—';
+  const hasVitalSigns = ['heartRate', 'temperature', 'respiratoryRate', 'mucosa', 'capillaryRefillTime']
+    .some((k) => realVitalSign(patient.healthMetrics?.vitalSigns?.[k]));
+  const lastVitalSignsDate = patient.healthMetrics?.vitalSignsHistory?.[0]?.date || '';
+
   const getStatusBadge = (status) => {
     switch (status?.toLowerCase()) {
       case 'activo':
@@ -223,26 +233,27 @@ export default function ModalFichaPaciente({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 overflow-y-auto">
       <div className="bg-white dark:bg-[#140f2d] rounded-3xl w-full max-w-7xl xl:max-w-[1400px] shadow-2xl border border-slate-100 dark:border-[#2b2052] overflow-hidden my-6 max-h-[94vh] flex flex-col animate-in fade-in zoom-in-95 duration-150">
-        <div className="px-6 py-3 bg-slate-50 dark:bg-[#1a1438] border-b border-slate-100 dark:border-[#2b2052] flex items-center justify-between text-xs text-slate-500 dark:text-slate-300 shrink-0">
-          <span className="font-semibold flex items-center gap-1.5">
-            <span>🐾</span> Expediente Clínico Digital · Portal Veterinario
+        <div className="px-4 sm:px-6 py-3 bg-slate-50 dark:bg-[#1a1438] border-b border-slate-100 dark:border-[#2b2052] flex items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-300 shrink-0">
+          <span className="font-semibold flex items-center gap-1.5 min-w-0 truncate">
+            <span>🐾</span> Expediente Clínico Digital<span className="hidden sm:inline"> · Portal Veterinario</span>
           </span>
           <button
             onClick={onClose}
-            className="text-slate-400 hover:text-slate-700 dark:hover:text-white font-bold text-lg cursor-pointer"
+            aria-label="Cerrar ficha"
+            className="shrink-0 max-sm:w-9 max-sm:h-9 max-sm:-mr-2 max-sm:flex max-sm:items-center max-sm:justify-center text-slate-400 hover:text-slate-700 dark:hover:text-white font-bold text-lg cursor-pointer"
           >
             ✕
           </button>
         </div>
 
-        <div className="p-6 sm:p-8 overflow-y-auto space-y-6">
+        <div className="p-3 sm:p-8 overflow-y-auto space-y-4 sm:space-y-6">
           {/* ============================================================== */}
           {/* CUADRO INICIAL: Info general requerida por el usuario:         */}
           {/* Info de la tabla (Paciente, Especie/Raza, Propietario, Estado, */}
           {/* Estado muestra, Última visita) + PESO, EDAD + Opciones        */}
           {/* + LÍNEA DE TIEMPO TIPO DELIVERY COMPLETA                       */}
           {/* ============================================================== */}
-          <div className="bg-white dark:bg-[#1b143c] rounded-2xl border border-slate-200 dark:border-[#2b2052] p-6 shadow-xs">
+          <div className="bg-white dark:bg-[#1b143c] rounded-2xl border border-slate-200 dark:border-[#2b2052] p-4 sm:p-6 shadow-xs">
             {/* Fila 1: Encabezado con Avatar, Nombre, ID, Estado y Botones de Acción */}
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5 pb-5 border-b border-slate-100 dark:border-[#2b2052]">
               <div className="flex items-center gap-4">
@@ -275,7 +286,7 @@ export default function ModalFichaPaciente({
                   )}
 
                   <div className="flex items-center gap-3 flex-wrap">
-                    <h2 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">
+                    <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight break-words">
                       {fullPatientName}
                     </h2>
                     <span className="px-2.5 py-0.5 rounded-md text-xs font-mono font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700">
@@ -666,8 +677,9 @@ export default function ModalFichaPaciente({
                   </div>
 
                   {/* Signos Vitales de Último Control (Destacado Clínico Amplio) */}
-                  <div className="bg-slate-50 dark:bg-[#1b143c] rounded-2xl p-5 border border-slate-200/80 dark:border-[#2b2052] shadow-2xs">
-                    <div className="flex items-center justify-between mb-3.5">
+                  {/* Solo datos reales registrados: sin valores de ejemplo cuando no hay registro */}
+                  <div className="bg-slate-50 dark:bg-[#1b143c] rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-[#2b2052] shadow-2xs">
+                    <div className="flex flex-wrap items-center justify-between gap-2 mb-3.5">
                       <div className="flex items-center gap-2">
                         <span className="p-1.5 rounded-lg bg-rose-100 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 text-sm">💓</span>
                         <div>
@@ -679,10 +691,22 @@ export default function ModalFichaPaciente({
                           </span>
                         </div>
                       </div>
-                      <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
-                        ● Registro Activo
-                      </span>
+                      {hasVitalSigns ? (
+                        <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                          ● Registro activo{lastVitalSignsDate ? ` · ${lastVitalSignsDate}` : ''}
+                        </span>
+                      ) : (
+                        <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                          Sin registro
+                        </span>
+                      )}
                     </div>
+
+                    {!hasVitalSigns && (
+                      <p className="mb-3.5 text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+                        Este paciente aún no tiene signos vitales registrados. Se guardan al registrar una consulta o al solicitar un examen desde el portal.
+                      </p>
+                    )}
 
                     <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
                       {/* Frec. Cardíaca */}
@@ -693,7 +717,7 @@ export default function ModalFichaPaciente({
                         </div>
                         <div className="my-1">
                           <span className="text-xl font-black text-slate-900 dark:text-white block">
-                            {patient.healthMetrics?.vitalSigns?.heartRate || '130 bpm'}
+                            {vitalSignValue('heartRate')}
                           </span>
                         </div>
                         <span className="text-[10px] text-slate-400 font-medium">Normal: 70 - 160 bpm</span>
@@ -707,7 +731,7 @@ export default function ModalFichaPaciente({
                         </div>
                         <div className="my-1">
                           <span className="text-xl font-black text-slate-900 dark:text-white block">
-                            {patient.healthMetrics?.vitalSigns?.temperature || '38.5 °C'}
+                            {vitalSignValue('temperature')}
                           </span>
                         </div>
                         <span className="text-[10px] text-slate-400 font-medium">Normal: 38.0 - 39.2 °C</span>
@@ -721,7 +745,7 @@ export default function ModalFichaPaciente({
                         </div>
                         <div className="my-1">
                           <span className="text-xl font-black text-slate-900 dark:text-white block">
-                            {patient.healthMetrics?.vitalSigns?.respiratoryRate || '22 rpm'}
+                            {vitalSignValue('respiratoryRate')}
                           </span>
                         </div>
                         <span className="text-[10px] text-slate-400 font-medium">Normal: 18 - 34 rpm</span>
@@ -735,10 +759,10 @@ export default function ModalFichaPaciente({
                         </div>
                         <div className="my-1">
                           <span className="text-base font-extrabold text-slate-900 dark:text-white block leading-snug">
-                            {patient.healthMetrics?.vitalSigns?.mucosa || 'Rosadas'}
+                            {vitalSignValue('mucosa')}
                           </span>
                         </div>
-                        <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold">Estado Óptimo</span>
+                        <span className="text-[10px] text-slate-400 font-medium">Normal: rosadas</span>
                       </div>
 
                       {/* TLLC */}
@@ -749,13 +773,13 @@ export default function ModalFichaPaciente({
                         </div>
                         <div className="my-1">
                           <span className="text-base font-black text-slate-900 dark:text-white block">
-                            {patient.healthMetrics?.vitalSigns?.capillaryRefillTime
-                              ? (patient.healthMetrics.vitalSigns.capillaryRefillTime.includes('seg')
-                                  ? patient.healthMetrics.vitalSigns.capillaryRefillTime
-                                  : patient.healthMetrics.vitalSigns.capillaryRefillTime.includes('min')
-                                  ? patient.healthMetrics.vitalSigns.capillaryRefillTime.replace('min', 'seg')
-                                  : `${patient.healthMetrics.vitalSigns.capillaryRefillTime} seg`)
-                              : '< 2 seg'}
+                            {(() => {
+                              const tllc = realVitalSign(patient.healthMetrics?.vitalSigns?.capillaryRefillTime);
+                              if (!tllc) return '—';
+                              if (tllc.includes('seg')) return tllc;
+                              if (tllc.includes('min')) return tllc.replace('min', 'seg');
+                              return `${tllc} seg`;
+                            })()}
                           </span>
                         </div>
                         <span className="text-[10px] text-slate-400 font-medium">Normal: 1 - 2 seg</span>

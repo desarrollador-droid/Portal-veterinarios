@@ -138,12 +138,17 @@ export default function BarraLateralAdmin({
   onSelectModule,
   onOpenNewPatientWizard,
   onOpenNewExam,
-  isCollapsed = false,
+  isCollapsed: isCollapsedPref = false,
   onToggleCollapse,
+  isDesktop = true,
+  isMobileOpen = false,
+  onCloseMobile,
   activeClinic = null,
   onLogout = null,
   newResultsCount = 0,
 }) {
+  // En celular/tablet el panel es un menú deslizable y siempre se muestra completo
+  const isCollapsed = isDesktop && isCollapsedPref;
   const menuItems = [
     {
       id: 'pacientes',
@@ -223,8 +228,10 @@ export default function BarraLateralAdmin({
 
   return (
     <aside
-      className={`bg-[#eceff4] border-r border-slate-300/80 text-slate-800 h-screen sticky top-0 flex flex-col justify-between transition-all duration-300 select-none z-40 shrink-0 font-body ${
-        isCollapsed ? 'w-20' : 'w-64 sm:w-72'
+      inert={!isDesktop && !isMobileOpen}
+      className={`bg-[#eceff4] border-r border-slate-300/80 text-slate-800 fixed inset-y-0 left-0 h-[100dvh] lg:sticky lg:top-0 lg:h-screen flex flex-col justify-between transition-all duration-300 select-none z-50 lg:z-40 shrink-0 font-body
+        w-72 max-w-[85vw] ${isMobileOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full'} lg:translate-x-0 lg:shadow-none lg:max-w-none ${
+        isCollapsed ? 'lg:w-20' : 'lg:w-72'
       }`}
     >
       {/* 1. CABECERA ADMINISTRATIVA & LOGO */}
@@ -255,7 +262,7 @@ export default function BarraLateralAdmin({
           <button
             onClick={onToggleCollapse}
             title={isCollapsed ? 'Expandir panel administrativo' : 'Colapsar panel administrativo'}
-            className="p-1.5 rounded-lg text-[#6F2BCC] hover:text-[#2B017C] hover:bg-[#6F2BCC]/10 transition-colors cursor-pointer shrink-0 ml-1"
+            className="hidden lg:block p-1.5 rounded-lg text-[#6F2BCC] hover:text-[#2B017C] hover:bg-[#6F2BCC]/10 transition-colors cursor-pointer shrink-0 ml-1"
           >
             <svg
               className={`w-4 h-4 transition-transform duration-300 ${isCollapsed ? 'rotate-180' : ''}`}
@@ -265,6 +272,15 @@ export default function BarraLateralAdmin({
             >
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M11 19l-7-7 7-7m8 14l-7-7 7-7" />
             </svg>
+          </button>
+          {/* Cerrar el menú deslizable (celular / tablet) */}
+          <button
+            type="button"
+            onClick={onCloseMobile}
+            aria-label="Cerrar menú"
+            className="lg:hidden w-9 h-9 flex items-center justify-center rounded-lg text-[#6F2BCC] hover:bg-[#6F2BCC]/10 text-2xl leading-none cursor-pointer shrink-0 ml-1"
+          >
+            ×
           </button>
         </div>
       </div>

@@ -193,7 +193,7 @@ export default function VistaCatalogoQpcr({ onNavigateToRequestExam }) {
   }, [agents, speciesFilter, groupFilter, searchTerm]);
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-6 animate-in fade-in duration-200">
+    <div className="max-w-6xl mx-auto sm:px-6 py-1 sm:py-6 space-y-4 sm:space-y-6 animate-in fade-in duration-200">
       {/* 1. ENCABEZADO DEL CATÁLOGO */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="flex-1 min-w-0 max-w-xl">
@@ -226,12 +226,12 @@ export default function VistaCatalogoQpcr({ onNavigateToRequestExam }) {
         </div>
 
         {/* Acciones principales: Pestañas + Botón Solicitar */}
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3 shrink-0 self-start lg:self-auto">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3 shrink-0 w-full sm:w-auto sm:self-start lg:self-auto">
           {/* Pestañas: Perfiles qPCR vs Agentes Infecciosos */}
-          <div className="inline-flex rounded-xl bg-slate-100 dark:bg-[#13002E] p-1 border border-slate-200 dark:border-[#2f2257] text-xs font-bold gap-1 shadow-2xs">
+          <div className="grid grid-cols-2 sm:inline-flex rounded-xl bg-slate-100 dark:bg-[#13002E] p-1 border border-slate-200 dark:border-[#2f2257] text-xs font-bold gap-1 shadow-2xs">
             <button
               onClick={() => setActiveTab('perfiles')}
-              className={`px-3.5 py-2 rounded-lg transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
+              className={`px-2 sm:px-3.5 py-2 rounded-lg whitespace-nowrap transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
                 activeTab === 'perfiles'
                   ? 'bg-[#6F2BCC] text-white shadow-xs font-extrabold'
                   : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-white/10'
@@ -247,14 +247,14 @@ export default function VistaCatalogoQpcr({ onNavigateToRequestExam }) {
             </button>
             <button
               onClick={() => setActiveTab('agentes')}
-              className={`px-3.5 py-2 rounded-lg transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
+              className={`px-2 sm:px-3.5 py-2 rounded-lg whitespace-nowrap transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
                 activeTab === 'agentes'
                   ? 'bg-[#6F2BCC] text-white shadow-xs font-extrabold'
                   : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-white/10'
               }`}
             >
               <span>🧬</span>
-              <span>Agentes Oficiales</span>
+              <span>Agentes<span className="hidden min-[400px]:inline"> Oficiales</span></span>
               <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-extrabold ${
                 activeTab === 'agentes' ? 'bg-white/20 text-white' : 'bg-slate-200 dark:bg-[#201840] text-slate-700 dark:text-slate-300'
               }`}>
@@ -278,7 +278,7 @@ export default function VistaCatalogoQpcr({ onNavigateToRequestExam }) {
 
       {/* OBSERVACIÓN GENERAL CLÍNICA Y PREANALÍTICA OFICIAL */}
       {LOCAL_QPCR_GENERAL_OBSERVATION && (
-        <div className="bg-gradient-to-r from-amber-50 via-purple-50/70 to-teal-50/40 dark:from-[#21160a]/70 dark:via-[#191030] dark:to-[#121c2e] rounded-3xl p-5 sm:p-6 border border-amber-300/80 dark:border-amber-500/40 shadow-xs space-y-3">
+        <div className="bg-gradient-to-r from-amber-50 via-purple-50/70 to-teal-50/40 dark:from-[#21160a]/70 dark:via-[#191030] dark:to-[#121c2e] rounded-3xl p-4 sm:p-6 border border-amber-300/80 dark:border-amber-500/40 shadow-xs space-y-3">
           <div className="flex items-center gap-2.5">
             <span className="w-9 h-9 rounded-2xl bg-amber-500 text-white flex items-center justify-center text-base font-black shadow-xs shrink-0 ring-4 ring-amber-100 dark:ring-amber-500/20">
               ⚠️
@@ -322,7 +322,7 @@ export default function VistaCatalogoQpcr({ onNavigateToRequestExam }) {
       {/* 2. BARRA DE FILTROS: CANINO, FELINO, SOLO AMBAS ESPECIES Y TODOS */}
       <div className="bg-white dark:bg-[#181232] rounded-2xl p-4 border border-slate-200 dark:border-[#2f2257] shadow-2xs flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
         {/* Buscador libre */}
-        <div className="flex items-center gap-2.5 flex-1 bg-slate-50 dark:bg-[#13002E] px-3.5 py-2 rounded-xl border border-slate-200 dark:border-[#2f2257]">
+        <div className="flex items-center gap-2.5 flex-1 min-w-0 bg-slate-50 dark:bg-[#13002E] px-3.5 py-2 rounded-xl border border-slate-200 dark:border-[#2f2257]">
           <span className="text-slate-400 dark:text-slate-400 text-sm">🔍</span>
           <input
             type="text"
@@ -348,7 +348,7 @@ export default function VistaCatalogoQpcr({ onNavigateToRequestExam }) {
         {/* 4 Filtros de Especie */}
         <div className="flex items-center gap-2 flex-wrap shrink-0">
           <span className="text-xs font-bold text-[#2B017C] dark:!text-[#01FADA] mr-1">Especie:</span>
-          <div className="inline-flex rounded-xl bg-slate-100 dark:bg-[#13002E] p-1 border border-slate-200 dark:border-[#2f2257] text-xs font-bold gap-1">
+          <div className="grid grid-cols-2 w-full sm:w-auto sm:inline-flex rounded-xl bg-slate-100 dark:bg-[#13002E] p-1 border border-slate-200 dark:border-[#2f2257] text-xs font-bold gap-1 [&>button]:justify-center [&>button]:whitespace-nowrap">
             <button
               onClick={() => setSpeciesFilter('all')}
               className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
@@ -402,7 +402,7 @@ export default function VistaCatalogoQpcr({ onNavigateToRequestExam }) {
       {/* Sub-barra de Síndromes (Lista Desplegable) para la pestaña de Perfiles */}
       {activeTab === 'perfiles' && (
         <div className="bg-white dark:bg-[#181232] rounded-2xl p-4 border border-slate-200 dark:border-[#2f2257] shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2.5 min-w-0">
             <span className="w-9 h-9 rounded-xl bg-purple-50 dark:bg-[#251b47] text-[#6F2BCC] dark:text-[#01FADA] flex items-center justify-center text-lg font-bold border border-purple-100 dark:border-[#6F2BCC]/40 shrink-0">
               🩺
             </span>
@@ -417,7 +417,7 @@ export default function VistaCatalogoQpcr({ onNavigateToRequestExam }) {
           </div>
 
           <div className="flex items-center gap-2 w-full sm:w-auto">
-            <div className="relative flex-1 sm:w-80">
+            <div className="relative flex-1 min-w-0 sm:w-80">
               <select
                 id="syndrome-filter-select"
                 value={CLINICAL_SYNDROMES_LIST.find((cs) => matchSyndromeTokens(cs.id, syndromeFilter))?.id || syndromeFilter}
@@ -508,12 +508,12 @@ export default function VistaCatalogoQpcr({ onNavigateToRequestExam }) {
             {filteredProfiles.map((profile) => (
               <div
                   key={profile.id}
-                  className="bg-white dark:bg-[#181232] rounded-3xl border border-slate-200/90 dark:border-[#2f2257] p-5 sm:p-6 shadow-sm hover:border-[#6F2BCC]/40 dark:hover:border-[#6F2BCC]/60 transition-all flex flex-col justify-between space-y-4"
+                  className="min-w-0 bg-white dark:bg-[#181232] rounded-3xl border border-slate-200/90 dark:border-[#2f2257] p-4 sm:p-6 shadow-sm hover:border-[#6F2BCC]/40 dark:hover:border-[#6F2BCC]/60 transition-all flex flex-col justify-between space-y-4"
                 >
                   <div className="space-y-3.5">
                     {/* Encabezado del Perfil */}
                     <div className="flex items-start justify-between gap-3 pb-3 border-b border-slate-100 dark:border-[#2f2257]">
-                      <div>
+                      <div className="min-w-0">
                         <div className="flex items-center gap-2 flex-wrap mb-1.5">
                           {profile.code && (
                             <span className="text-xs font-black px-2.5 py-0.5 rounded-lg bg-[#2B017C] text-[#01FADA] shadow-2xs">
@@ -538,7 +538,7 @@ export default function VistaCatalogoQpcr({ onNavigateToRequestExam }) {
                             {profile.type}
                           </span>
                         </div>
-                        <h3 className="text-base font-extrabold text-slate-900 dark:text-slate-100 leading-snug">
+                        <h3 className="text-base font-extrabold text-slate-900 dark:text-slate-100 leading-snug break-words">
                           {profile.title}
                         </h3>
                       </div>
@@ -620,7 +620,7 @@ export default function VistaCatalogoQpcr({ onNavigateToRequestExam }) {
                             <span className="text-[11px] font-black uppercase tracking-wider text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
                               <span className="text-sm">🧪</span> Matrices para este perfil:
                             </span>
-                            <span className="px-2 py-0.5 rounded-md text-[9px] font-extrabold uppercase tracking-wider bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                            <span className="max-w-full px-2 py-0.5 rounded-md text-[9px] font-extrabold uppercase tracking-wider bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
                               Se utiliza diferentes tipos de matrices biológicas
                             </span>
                           </div>
@@ -731,8 +731,8 @@ export default function VistaCatalogoQpcr({ onNavigateToRequestExam }) {
                       </span>
                     </div>
 
-                    <div className="flex items-center gap-2 self-end sm:self-auto">
-                      <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-300 bg-slate-100 dark:bg-[#201840] px-3 py-1.5 rounded-full border border-transparent dark:border-[#2f2257]">
+                    <div className="flex flex-wrap items-center justify-end gap-2 sm:self-auto">
+                      <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-300 bg-slate-100 dark:bg-[#201840] px-3 py-1.5 rounded-full whitespace-nowrap border border-transparent dark:border-[#2f2257]">
                         ⏱ Entrega en 24h
                       </span>
                       {onNavigateToRequestExam && (
@@ -750,7 +750,7 @@ export default function VistaCatalogoQpcr({ onNavigateToRequestExam }) {
           </div>
 
           {filteredProfiles.length === 0 && (
-            <div className="bg-white rounded-3xl p-12 text-center border border-slate-200 space-y-3">
+            <div className="bg-white rounded-3xl p-6 sm:p-12 text-center border border-slate-200 space-y-3">
               <span className="text-4xl block">🔍</span>
               <h3 className="text-base font-bold text-slate-800">
                 No se encontraron perfiles qPCR para los criterios seleccionados
@@ -788,12 +788,12 @@ export default function VistaCatalogoQpcr({ onNavigateToRequestExam }) {
             {filteredAgents.map((agent) => (
               <div
                 key={agent.id}
-                className="bg-white dark:bg-[#181232] rounded-3xl border border-slate-200/90 dark:border-[#2f2257] p-5 shadow-sm space-y-4 hover:border-purple-300 dark:hover:border-purple-500 transition-all flex flex-col justify-between"
+                className="min-w-0 bg-white dark:bg-[#181232] rounded-3xl border border-slate-200/90 dark:border-[#2f2257] p-4 sm:p-5 shadow-sm space-y-4 hover:border-purple-300 dark:hover:border-purple-500 transition-all flex flex-col justify-between"
               >
                 <div className="space-y-3.5">
                   {/* Encabezado del Agente */}
                   <div className="flex items-start justify-between gap-3 pb-3 border-b border-slate-100 dark:border-[#2f2257]">
-                    <div>
+                    <div className="min-w-0">
                       <div className="flex items-center gap-2 flex-wrap mb-1.5">
                         <span className="text-[10px] font-black font-mono px-2 py-0.5 rounded-full bg-purple-100 dark:bg-purple-950/80 text-[#6F2BCC] dark:text-[#01FADA] border border-purple-200 dark:border-purple-800/40">
                           {agent.id}
@@ -815,7 +815,7 @@ export default function VistaCatalogoQpcr({ onNavigateToRequestExam }) {
                           {agent.status || 'ACTIVO'}
                         </span>
                       </div>
-                      <h3 className="text-base font-black italic text-[#2B017C] dark:!text-[#01FADA]">
+                      <h3 className="text-base font-black italic text-[#2B017C] dark:!text-[#01FADA] break-words">
                         {agent.name}
                       </h3>
                       {agent.countries && (
@@ -845,7 +845,7 @@ export default function VistaCatalogoQpcr({ onNavigateToRequestExam }) {
                   {/* Perfiles de la Plataforma Asociados */}
                   {agent.profiles && agent.profiles.length > 0 && (
                     <div className="space-y-1.5 pt-1">
-                      <div className="flex items-center justify-between">
+                      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5">
                         <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                           Perfiles qPCR Asociados ({agent.profiles.length})
                         </span>
