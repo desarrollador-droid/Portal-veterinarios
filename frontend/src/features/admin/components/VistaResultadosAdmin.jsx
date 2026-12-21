@@ -1065,7 +1065,7 @@ export default function VistaResultadosAdmin() {
         title="Resultados emitidos"
         subtitle="Informes qPCR por muestra y agente. Filtra por veterinaria, periodo, veterinario, examen o estado."
         actions={(
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Button variant="secondary" onClick={descargar} disabled={!rows.length}>⬇ Exportar CSV</Button>
             <Button variant="secondary" onClick={() => reload(true)} disabled={loading}>↻ Actualizar</Button>
           </div>

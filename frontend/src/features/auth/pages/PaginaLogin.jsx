@@ -7,7 +7,7 @@ import { passwordResetApi } from '../services/passwordResetApi.js';
 import { adminApi } from '../../admin/services/adminApi.js';
 
 const LOGIN_INPUT_CLASS =
-  'w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-slate-950/60 text-slate-900 dark:text-white text-sm placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-[#6F2BCC] focus:ring-4 focus:ring-[#6F2BCC]/15 focus:bg-white dark:focus:bg-slate-950 outline-none transition-all';
+  'w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-slate-950/60 text-slate-900 dark:text-white text-base sm:text-sm placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-[#6F2BCC] focus:ring-4 focus:ring-[#6F2BCC]/15 focus:bg-white dark:focus:bg-slate-950 outline-none transition-all';
 
 const svgProps = {
   viewBox: '0 0 24 24',
@@ -186,7 +186,7 @@ function RecuperarContrasenaAdmin({ initialEmail = '', onBack, onDone }) {
 
   return (
     <div className="max-w-md mx-auto animate-in fade-in zoom-in-95 duration-200">
-      <div className="bg-white dark:bg-slate-900/80 rounded-3xl p-7 sm:p-9 border border-slate-200 dark:border-white/10 shadow-xl shadow-slate-300/40 dark:shadow-black/40 space-y-7">
+      <div className="bg-white dark:bg-slate-900/80 rounded-3xl p-5 sm:p-9 border border-slate-200 dark:border-white/10 shadow-xl shadow-slate-300/40 dark:shadow-black/40 space-y-7">
         <div className="text-center space-y-3">
           <div className="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-tr from-slate-900 to-[#2B017C] flex items-center justify-center text-[#01FADA] shadow-lg">
             <IconKey className="w-6 h-6" />
@@ -390,7 +390,7 @@ function RecuperarContrasena({ initialIdentifier = '', mode = 'reset', onBack, o
 
   return (
     <div className="max-w-md mx-auto animate-in fade-in zoom-in-95 duration-200">
-      <div className="bg-white dark:bg-slate-900/80 rounded-3xl p-7 sm:p-9 border border-slate-200 dark:border-white/10 shadow-xl shadow-slate-300/40 dark:shadow-black/40 space-y-7">
+      <div className="bg-white dark:bg-slate-900/80 rounded-3xl p-5 sm:p-9 border border-slate-200 dark:border-white/10 shadow-xl shadow-slate-300/40 dark:shadow-black/40 space-y-7">
         <div className="text-center space-y-3">
           <div className="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-tr from-[#2B017C] to-[#6F2BCC] flex items-center justify-center text-white shadow-lg shadow-[#6F2BCC]/30">
             {step === 'identify' ? <IconKey className="w-6 h-6" /> : <IconMail className="w-6 h-6" />}
@@ -680,8 +680,8 @@ export default function PaginaLogin({ onLoginSuccess, initialNotice = '' }) {
   return (
     <div className="min-h-screen bg-slate-100 dark:bg-slate-950 text-slate-800 dark:text-slate-100 transition-colors duration-200 flex flex-col">
       {/* Top Header */}
-      <header className="sticky top-0 z-40 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-4 sm:px-8 py-3.5 flex items-center justify-between shadow-2xs">
-        <div className="flex items-center gap-3">
+      <header className="sticky top-0 z-40 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-3 sm:px-8 py-2.5 sm:py-3.5 pt-[max(0.625rem,env(safe-area-inset-top))] flex items-center justify-between gap-3 shadow-2xs">
+        <div className="flex items-center gap-3 min-w-0">
           <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-[#2B017C] via-[#6F2BCC] to-[#01FADA] flex items-center justify-center text-white font-black text-lg shadow-md shadow-[#6F2BCC]/25">
             🧬
           </div>
@@ -690,7 +690,7 @@ export default function PaginaLogin({ onLoginSuccess, initialNotice = '' }) {
               <span className="font-black text-base sm:text-lg tracking-tight text-[#2B017C] dark:text-white">
                 OSD
               </span>
-              <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#6F2BCC]/10 text-[#6F2BCC] dark:bg-[#01FADA]/20 dark:text-[#01FADA] border border-[#6F2BCC]/20 dark:border-[#01FADA]/30">
+              <span className="hidden min-[380px]:inline whitespace-nowrap text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#6F2BCC]/10 text-[#6F2BCC] dark:bg-[#01FADA]/20 dark:text-[#01FADA] border border-[#6F2BCC]/20 dark:border-[#01FADA]/30">
                 On Site Diagnostic
               </span>
             </div>
@@ -706,30 +706,32 @@ export default function PaginaLogin({ onLoginSuccess, initialNotice = '' }) {
       </header>
 
       {/* Main Container */}
-      <main className="flex-1 w-full max-w-4xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
+      <main className="flex-1 w-full max-w-4xl mx-auto px-3 sm:px-6 py-5 sm:py-12">
         {/* Selector de Pestañas: Iniciar Sesión / Registro de Nuevo Cliente */}
-        <div className="flex justify-center mb-8">
-          <div className="inline-flex flex-wrap justify-center p-1 rounded-2xl bg-white/70 dark:bg-white/5 border border-slate-200 dark:border-white/10 backdrop-blur gap-1">
+        <div className="flex justify-center mb-5 sm:mb-8">
+          <div className="grid grid-cols-3 w-full max-w-md sm:w-auto sm:max-w-none sm:inline-flex p-1 rounded-2xl bg-white/70 dark:bg-white/5 border border-slate-200 dark:border-white/10 backdrop-blur gap-1">
             {[
-              { id: 'login', label: 'Iniciar sesión', icon: <IconKey /> },
-              { id: 'register-vet', label: 'Veterinario asociado', icon: <IconStethoscope /> },
-              { id: 'register', label: 'Registrar clínica', icon: <IconBuilding /> },
+              { id: 'login', label: 'Iniciar sesión', short: 'Ingresar', icon: <IconKey /> },
+              { id: 'register-vet', label: 'Veterinario asociado', short: 'Veterinario', icon: <IconStethoscope /> },
+              { id: 'register', label: 'Registrar clínica', short: 'Clínica', icon: <IconBuilding /> },
             ].map((tab) => (
               <button
                 key={tab.id}
                 type="button"
+                aria-pressed={activeTab === tab.id || (tab.id === 'login' && ['admin', 'admin-recover', 'recover'].includes(activeTab))}
                 onClick={() => {
                   setActiveTab(tab.id);
                   setLoginError('');
                 }}
-                className={`px-4 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer flex items-center gap-2 ${
-                  activeTab === tab.id || (tab.id === 'login' && (activeTab === 'admin' || activeTab === 'recover'))
+                className={`min-w-0 px-2 sm:px-5 py-2 sm:py-2.5 rounded-xl text-[11px] sm:text-sm font-bold transition-all cursor-pointer flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 ${
+                  activeTab === tab.id || (tab.id === 'login' && ['admin', 'admin-recover', 'recover'].includes(activeTab))
                     ? 'bg-[#6F2BCC] text-white shadow-md shadow-[#6F2BCC]/30'
                     : 'text-slate-600 dark:text-slate-300 hover:text-[#2B017C] hover:bg-slate-100 dark:hover:text-white dark:hover:bg-white/5'
                 }`}
               >
                 {tab.icon}
-                <span>{tab.label}</span>
+                <span className="sm:hidden truncate max-w-full">{tab.short}</span>
+                <span className="hidden sm:inline">{tab.label}</span>
               </button>
             ))}
           </div>
@@ -738,7 +740,7 @@ export default function PaginaLogin({ onLoginSuccess, initialNotice = '' }) {
         {/* PESTAÑA 1: INICIAR SESIÓN */}
         {activeTab === 'login' && (
           <div className="max-w-md mx-auto animate-in fade-in zoom-in-95 duration-200">
-            <div className="bg-white dark:bg-slate-900/80 rounded-3xl p-7 sm:p-9 border border-slate-200 dark:border-white/10 shadow-xl shadow-slate-300/40 dark:shadow-black/40 space-y-7">
+            <div className="bg-white dark:bg-slate-900/80 rounded-3xl p-5 sm:p-9 border border-slate-200 dark:border-white/10 shadow-xl shadow-slate-300/40 dark:shadow-black/40 space-y-7">
               <div className="text-center space-y-3">
                 <div className="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-tr from-[#2B017C] to-[#6F2BCC] flex items-center justify-center text-white shadow-lg shadow-[#6F2BCC]/30">
                   <IconLock className="w-6 h-6" />
@@ -857,7 +859,7 @@ export default function PaginaLogin({ onLoginSuccess, initialNotice = '' }) {
         {/* PESTAÑA ADMIN: INGRESO DEL ADMINISTRADOR DE LA PLATAFORMA */}
         {activeTab === 'admin' && (
           <div className="max-w-md mx-auto animate-in fade-in zoom-in-95 duration-200">
-            <div className="bg-white dark:bg-slate-900/80 rounded-3xl p-7 sm:p-9 border border-slate-200 dark:border-white/10 shadow-xl shadow-slate-300/40 dark:shadow-black/40 space-y-7">
+            <div className="bg-white dark:bg-slate-900/80 rounded-3xl p-5 sm:p-9 border border-slate-200 dark:border-white/10 shadow-xl shadow-slate-300/40 dark:shadow-black/40 space-y-7">
               <div className="text-center space-y-3">
                 <div className="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-tr from-slate-900 to-[#2B017C] flex items-center justify-center text-[#01FADA] shadow-lg">
                   <IconShield className="w-6 h-6" />
@@ -1047,7 +1049,7 @@ export default function PaginaLogin({ onLoginSuccess, initialNotice = '' }) {
       </main>
 
       {/* Footer */}
-      <footer className="mt-auto py-4 text-center border-t border-slate-200 dark:border-slate-800 text-xs text-slate-400 dark:text-slate-500">
+      <footer className="mt-auto py-4 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-center border-t border-slate-200 dark:border-slate-800 text-xs text-slate-400 dark:text-slate-500">
         On Site Diagnostic (OSD) · Plataforma Integral de Diagnóstico Molecular Veterinario
       </footer>
     </div>

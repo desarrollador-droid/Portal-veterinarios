@@ -45,7 +45,7 @@ export default function BienvenidaAsociadoPendiente({ currentUser, onAccessGrant
 
   return (
     <div className="min-h-screen bg-slate-100 dark:bg-slate-950 flex items-center justify-center p-4">
-      <div className="max-w-xl w-full bg-white dark:bg-slate-900 rounded-3xl p-8 sm:p-10 border border-slate-200 dark:border-slate-800 shadow-xl text-center space-y-6">
+      <div className="max-w-xl w-full bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-10 border border-slate-200 dark:border-slate-800 shadow-xl text-center space-y-6">
         <div className="w-20 h-20 mx-auto rounded-3xl bg-gradient-to-tr from-[#2B017C] via-[#6F2BCC] to-[#01FADA] flex items-center justify-center text-white text-4xl shadow-lg shadow-[#6F2BCC]/30">
           🩺
         </div>

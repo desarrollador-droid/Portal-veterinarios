@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { adminApi } from '../services/adminApi.js';
 import {
-  PageHeader, Card, Button, Badge, EstadoBadge, SolicitudEstadoBadge, SearchInput, Select, DataTable,
+  PageHeader, Card, Button, Badge, EstadoBadge, SolicitudEstadoBadge, SearchInput, FILTER_BAR, Select, DataTable,
   Pagination, usePaged, Modal, Field, TextInput, Toggle, LoadingState, ErrorState, formatDate,
   useAdminData, useDebounced,
 } from './AdminUI.jsx';
@@ -529,7 +529,7 @@ export default function VistaVeterinariasAdmin({ catalog, onNotify }) {
       </p>
 
       <Card>
-        <div className="flex flex-wrap gap-3 p-4 border-b border-slate-100 dark:border-slate-800">
+        <div className={FILTER_BAR}>
           <SearchInput value={search} onChange={setSearch} placeholder="Buscar por nombre, NIT, ciudad, correo o veterinario..." />
           <Select
             value={type}

@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { adminApi } from '../services/adminApi.js';
 import { Card, LoadingState, ErrorState, formatMoney, useAdminData } from './AdminUI.jsx';
 
@@ -33,6 +33,19 @@ const fmtWeek = (iso) => {
   return new Date(y, m - 1, d).toLocaleDateString('es-CO', { day: 'numeric', month: 'short' });
 };
 const fmtLongDate = (iso) => (iso ? new Date(iso).toLocaleDateString('es-CO', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
+
+/** true en pantallas de celular (< 640 px) */
+function useIsNarrow() {
+  const query = '(max-width: 639px)';
+  const [narrow, setNarrow] = useState(() => typeof window !== 'undefined' && window.matchMedia(query).matches);
+  useEffect(() => {
+    const mq = window.matchMedia(query);
+    const onChange = () => setNarrow(mq.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+  return narrow;
+}
 
 /* ---------------------------------------------------------------- tooltip */
 
@@ -220,6 +233,7 @@ export function WeeklyColumns({
   tipTitle = (k) => `Semana del ${fmtWeek(k)}`,
 }) {
   const { containerRef, bind, node } = useTooltip();
+  const isNarrow = useIsNarrow();
   const maxTotal = Math.max(0, ...semanas.map((s) => s.total));
   // Escala "redonda": 4 intervalos de un paso limpio (1, 2, 5, 10, 20, 25, 50…)
   const tickStep = (() => {
@@ -230,7 +244,8 @@ export function WeeklyColumns({
   })();
   const niceMax = tickStep * 4;
   const ticks = [0, 1, 2, 3, 4].map((i) => i * tickStep);
-  const labelEvery = Math.max(1, Math.ceil(semanas.length / 10));
+  // En celular caben menos etiquetas en el eje X sin que se monten
+  const labelEvery = Math.max(1, Math.ceil(semanas.length / (isNarrow ? 4 : 10)));
   const PLOT_H = 180;
 
   if (semanas.length === 0) return <p className="text-sm text-slate-400 py-6 text-center">{emptyText}</p>;

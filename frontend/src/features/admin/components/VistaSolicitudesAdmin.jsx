@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { adminApi } from '../services/adminApi.js';
 import {
-  PageHeader, Card, Button, Badge, SolicitudEstadoBadge, SearchInput, Select, DataTable, Pagination, usePaged,
+  PageHeader, Card, Button, Badge, SolicitudEstadoBadge, SearchInput, FILTER_BAR, Select, DataTable, Pagination, usePaged,
   Modal, Field, LoadingState, ErrorState, formatDate, formatMoney, useAdminData, useDebounced,
 } from './AdminUI.jsx';
 
@@ -155,7 +155,7 @@ export default function VistaSolicitudesAdmin({ onNotify }) {
       </div>
 
       <Card>
-        <div className="flex flex-wrap gap-3 p-4 border-b border-slate-100 dark:border-slate-800">
+        <div className={FILTER_BAR}>
           <SearchInput value={search} onChange={setSearch} placeholder="Buscar por código, muestra, paciente, perfil o veterinaria..." />
           <Select value={clinicId} onChange={setClinicId} options={clinicOptions} className="max-w-[260px]" />
         </div>

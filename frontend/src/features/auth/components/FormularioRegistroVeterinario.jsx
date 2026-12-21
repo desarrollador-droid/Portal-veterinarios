@@ -170,7 +170,7 @@ export default function FormularioRegistroVeterinario({ onBackToLogin }) {
   if (registrationSuccess && registeredData) {
     return (
       <div className="max-w-2xl mx-auto space-y-6 animate-in fade-in zoom-in-95 duration-200">
-        <div className="bg-white dark:bg-slate-850 rounded-3xl p-8 sm:p-10 border border-slate-200 dark:border-slate-800 shadow-2xl space-y-6 text-center">
+        <div className="bg-white dark:bg-slate-850 rounded-3xl p-5 sm:p-10 border border-slate-200 dark:border-slate-800 shadow-2xl space-y-6 text-center">
           {/* Ícono de Bienvenida y Celebración */}
           <div className="w-20 h-20 mx-auto rounded-3xl bg-gradient-to-tr from-[#2B017C] via-[#6F2BCC] to-[#01FADA] flex items-center justify-center text-white text-4xl shadow-xl shadow-[#6F2BCC]/30 animate-bounce">
             🩺
@@ -270,7 +270,7 @@ export default function FormularioRegistroVeterinario({ onBackToLogin }) {
   // =========================================================================
   return (
     <div className="max-w-2xl mx-auto space-y-6 animate-in fade-in zoom-in-95 duration-200">
-      <div className="bg-white dark:bg-slate-850 rounded-3xl p-6 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-xl space-y-6">
+      <div className="bg-white dark:bg-slate-850 rounded-3xl p-4 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-xl space-y-6">
         <div className="text-center space-y-2">
           <div className="w-14 h-14 mx-auto rounded-3xl bg-gradient-to-tr from-[#2B017C] to-[#6F2BCC] flex items-center justify-center text-white text-2xl shadow-lg shadow-[#6F2BCC]/30">
             🩺
@@ -308,7 +308,7 @@ export default function FormularioRegistroVeterinario({ onBackToLogin }) {
                     value={formData.clinicNit}
                     onChange={handleNitChange}
                     placeholder="Ingresa el NIT de la veterinaria (ej. 900845129)"
-                    className={`w-full px-3.5 py-2.5 rounded-xl border bg-white dark:bg-slate-900 text-xs font-medium text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-[#6F2BCC] transition-all pl-9 ${
+                    className={`w-full px-3.5 py-2.5 rounded-xl border bg-white dark:bg-slate-900 text-base sm:text-xs font-medium text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-[#6F2BCC] transition-all pl-9 ${
                       validationErrors.clinicNit
                         ? 'border-red-500 ring-2 ring-red-400/40 bg-red-50/20'
                         : 'border-slate-200 dark:border-slate-700'
@@ -352,7 +352,7 @@ export default function FormularioRegistroVeterinario({ onBackToLogin }) {
                       <select
                         value={formData.sedeId}
                         onChange={(e) => handleChange('sedeId', e.target.value)}
-                        className="w-full px-3 py-1.5 rounded-xl border border-emerald-300 dark:border-emerald-800 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-800 dark:text-white outline-none cursor-pointer"
+                        className="w-full px-3 py-1.5 rounded-xl border border-emerald-300 dark:border-emerald-800 bg-white dark:bg-slate-900 text-base sm:text-xs font-semibold text-slate-800 dark:text-white outline-none cursor-pointer"
                       >
                         {matchedClinic.sedes.map((s) => (
                           <option key={s.id} value={s.id}>
@@ -396,7 +396,7 @@ export default function FormularioRegistroVeterinario({ onBackToLogin }) {
                   value={formData.nombre}
                   onChange={(e) => handleChange('nombre', e.target.value)}
                   placeholder="Ej. Dr(a). Camila Restrepo"
-                  className={`w-full px-3.5 py-2.5 rounded-xl border bg-slate-50 dark:bg-slate-900 text-xs text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-[#6F2BCC] ${
+                  className={`w-full px-3.5 py-2.5 rounded-xl border bg-slate-50 dark:bg-slate-900 text-base sm:text-xs text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-[#6F2BCC] ${
                     validationErrors.nombre
                       ? 'border-red-500 ring-2 ring-red-400/40 bg-red-50/20'
                       : 'border-slate-200 dark:border-slate-700'
@@ -413,7 +413,7 @@ export default function FormularioRegistroVeterinario({ onBackToLogin }) {
                   value={formData.cedula}
                   onChange={(e) => handleChange('cedula', e.target.value.replace(/[^0-9]/g, ''))}
                   placeholder="Ej. 1020456789"
-                  className={`w-full px-3.5 py-2.5 rounded-xl border bg-slate-50 dark:bg-slate-900 text-xs text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-[#6F2BCC] ${
+                  className={`w-full px-3.5 py-2.5 rounded-xl border bg-slate-50 dark:bg-slate-900 text-base sm:text-xs text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-[#6F2BCC] ${
                     validationErrors.cedula
                       ? 'border-red-500 ring-2 ring-red-400/40 bg-red-50/20'
                       : 'border-slate-200 dark:border-slate-700'
@@ -430,7 +430,7 @@ export default function FormularioRegistroVeterinario({ onBackToLogin }) {
                   value={formData.tarjetaProfesional}
                   onChange={(e) => handleChange('tarjetaProfesional', e.target.value)}
                   placeholder="Ej. 24891-CO"
-                  className={`w-full px-3.5 py-2.5 rounded-xl border bg-slate-50 dark:bg-slate-900 text-xs text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-[#6F2BCC] ${
+                  className={`w-full px-3.5 py-2.5 rounded-xl border bg-slate-50 dark:bg-slate-900 text-base sm:text-xs text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-[#6F2BCC] ${
                     validationErrors.tarjetaProfesional
                       ? 'border-red-500 ring-2 ring-red-400/40 bg-red-50/20'
                       : 'border-slate-200 dark:border-slate-700'
@@ -445,7 +445,7 @@ export default function FormularioRegistroVeterinario({ onBackToLogin }) {
                 <select
                   value={formData.especialidad}
                   onChange={(e) => handleChange('especialidad', e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-[#6F2BCC] cursor-pointer"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-base sm:text-xs text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-[#6F2BCC] cursor-pointer"
                 >
                   {VETERINARY_SPECIALTIES.map((esp) => (
                     <option key={esp} value={esp}>
@@ -464,7 +464,7 @@ export default function FormularioRegistroVeterinario({ onBackToLogin }) {
                   value={formData.email}
                   onChange={(e) => handleChange('email', e.target.value)}
                   placeholder="Ej. camila.restrepo@clinicavet.com"
-                  className={`w-full px-3.5 py-2.5 rounded-xl border bg-slate-50 dark:bg-slate-900 text-xs text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-[#6F2BCC] ${
+                  className={`w-full px-3.5 py-2.5 rounded-xl border bg-slate-50 dark:bg-slate-900 text-base sm:text-xs text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-[#6F2BCC] ${
                     validationErrors.email
                       ? 'border-red-500 ring-2 ring-red-400/40 bg-red-50/20'
                       : 'border-slate-200 dark:border-slate-700'
@@ -481,7 +481,7 @@ export default function FormularioRegistroVeterinario({ onBackToLogin }) {
                   value={formData.telefono}
                   onChange={(e) => handleChange('telefono', e.target.value)}
                   placeholder="Ej. 3104567890"
-                  className={`w-full px-3.5 py-2.5 rounded-xl border bg-slate-50 dark:bg-slate-900 text-xs text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-[#6F2BCC] ${
+                  className={`w-full px-3.5 py-2.5 rounded-xl border bg-slate-50 dark:bg-slate-900 text-base sm:text-xs text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-[#6F2BCC] ${
                     validationErrors.telefono
                       ? 'border-red-500 ring-2 ring-red-400/40 bg-red-50/20'
                       : 'border-slate-200 dark:border-slate-700'
@@ -516,7 +516,7 @@ export default function FormularioRegistroVeterinario({ onBackToLogin }) {
                   value={formData.password}
                   onChange={(e) => handleChange('password', e.target.value)}
                   placeholder="••••••••"
-                  className={`w-full px-3.5 py-2.5 rounded-xl border bg-slate-50 dark:bg-slate-900 text-xs text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-[#6F2BCC] ${
+                  className={`w-full px-3.5 py-2.5 rounded-xl border bg-slate-50 dark:bg-slate-900 text-base sm:text-xs text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-[#6F2BCC] ${
                     validationErrors.password
                       ? 'border-red-500 ring-2 ring-red-400/40 bg-red-50/20'
                       : 'border-slate-200 dark:border-slate-700'
@@ -533,7 +533,7 @@ export default function FormularioRegistroVeterinario({ onBackToLogin }) {
                   value={formData.confirmPassword}
                   onChange={(e) => handleChange('confirmPassword', e.target.value)}
                   placeholder="••••••••"
-                  className={`w-full px-3.5 py-2.5 rounded-xl border bg-slate-50 dark:bg-slate-900 text-xs text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-[#6F2BCC] ${
+                  className={`w-full px-3.5 py-2.5 rounded-xl border bg-slate-50 dark:bg-slate-900 text-base sm:text-xs text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-[#6F2BCC] ${
                     validationErrors.confirmPassword
                       ? 'border-red-500 ring-2 ring-red-400/40 bg-red-50/20'
                       : 'border-slate-200 dark:border-slate-700'

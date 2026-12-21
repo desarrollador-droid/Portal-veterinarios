@@ -288,7 +288,7 @@ export default function FormularioRegistroCliente({ onRegisterSubmit, onCancel, 
                 value={formData.nit}
                 onChange={(e) => handleChange('nit', e.target.value)}
                 placeholder="Ej. 900845129"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white font-mono text-xs focus:ring-2 focus:ring-[#6F2BCC] focus:bg-white dark:focus:bg-slate-900 outline-none transition-all"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white font-mono text-base sm:text-xs focus:ring-2 focus:ring-[#6F2BCC] focus:bg-white dark:focus:bg-slate-900 outline-none transition-all"
               />
               <p className="text-[10px] text-amber-700 dark:text-amber-400 font-bold flex items-center gap-1">
                 <span>⚠️</span> *Tenga precaución de evitar errores de digitación.
@@ -308,7 +308,7 @@ export default function FormularioRegistroCliente({ onRegisterSubmit, onCancel, 
                 value={formData.nombreEmpresa}
                 onChange={(e) => handleChange('nombreEmpresa', e.target.value)}
                 placeholder="Ej. Clínica Veterinaria San Bernardo o Dr. Carlos Valencia"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white text-xs focus:ring-2 focus:ring-[#6F2BCC] focus:bg-white dark:focus:bg-slate-900 outline-none transition-all"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white text-base sm:text-xs focus:ring-2 focus:ring-[#6F2BCC] focus:bg-white dark:focus:bg-slate-900 outline-none transition-all"
               />
             </div>
 
@@ -335,7 +335,7 @@ export default function FormularioRegistroCliente({ onRegisterSubmit, onCancel, 
                   value={formData.contrasena}
                   onChange={(e) => handleChange('contrasena', e.target.value)}
                   placeholder="Ej. 1234567 o ClaveSegura2026"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white text-xs font-mono focus:ring-2 focus:ring-[#6F2BCC] focus:bg-white dark:focus:bg-slate-900 outline-none transition-all pl-9"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white text-base sm:text-xs font-mono focus:ring-2 focus:ring-[#6F2BCC] focus:bg-white dark:focus:bg-slate-900 outline-none transition-all pl-9"
                 />
                 <span className="absolute left-3 top-2.5 text-slate-400 text-xs">
                   🔒
@@ -361,7 +361,7 @@ export default function FormularioRegistroCliente({ onRegisterSubmit, onCancel, 
                     formData.confirmarContrasena && formData.contrasena !== formData.confirmarContrasena
                       ? 'border-red-400 dark:border-red-600 focus:ring-red-400'
                       : 'border-slate-200 dark:border-slate-700 focus:ring-[#6F2BCC]'
-                  } bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white text-xs font-mono focus:ring-2 focus:bg-white dark:focus:bg-slate-900 outline-none transition-all pl-9`}
+                  } bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white text-base sm:text-xs font-mono focus:ring-2 focus:bg-white dark:focus:bg-slate-900 outline-none transition-all pl-9`}
                 />
                 <span className="absolute left-3 top-2.5 text-slate-400 text-xs">
                   🔑
@@ -384,7 +384,7 @@ export default function FormularioRegistroCliente({ onRegisterSubmit, onCancel, 
                 value={formData.nombreDirectorMedico}
                 onChange={(e) => handleChange('nombreDirectorMedico', e.target.value)}
                 placeholder="Ej. Dr. Alejandro Morales Restrepo"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white text-xs focus:ring-2 focus:ring-[#6F2BCC] focus:bg-white dark:focus:bg-slate-900 outline-none transition-all"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white text-base sm:text-xs focus:ring-2 focus:ring-[#6F2BCC] focus:bg-white dark:focus:bg-slate-900 outline-none transition-all"
               />
             </div>
 
@@ -398,7 +398,7 @@ export default function FormularioRegistroCliente({ onRegisterSubmit, onCancel, 
                 value={formData.telefonoDirectorMedico}
                 onChange={(e) => handleChange('telefonoDirectorMedico', e.target.value)}
                 placeholder="Ej. 3104567890"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white text-xs font-mono focus:ring-2 focus:ring-[#6F2BCC] focus:bg-white dark:focus:bg-slate-900 outline-none transition-all"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white text-base sm:text-xs font-mono focus:ring-2 focus:ring-[#6F2BCC] focus:bg-white dark:focus:bg-slate-900 outline-none transition-all"
               />
             </div>
 
@@ -412,7 +412,7 @@ export default function FormularioRegistroCliente({ onRegisterSubmit, onCancel, 
                 value={formData.nombreResponsablePagos}
                 onChange={(e) => handleChange('nombreResponsablePagos', e.target.value)}
                 placeholder="Ej. Dra. Marcela Restrepo"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white text-xs focus:ring-2 focus:ring-[#6F2BCC] focus:bg-white dark:focus:bg-slate-900 outline-none transition-all"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white text-base sm:text-xs focus:ring-2 focus:ring-[#6F2BCC] focus:bg-white dark:focus:bg-slate-900 outline-none transition-all"
               />
             </div>
 
@@ -426,7 +426,7 @@ export default function FormularioRegistroCliente({ onRegisterSubmit, onCancel, 
                 value={formData.telefonoPagos}
                 onChange={(e) => handleChange('telefonoPagos', e.target.value)}
                 placeholder="Ej. 3157891234"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white text-xs font-mono focus:ring-2 focus:ring-[#6F2BCC] focus:bg-white dark:focus:bg-slate-900 outline-none transition-all"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white text-base sm:text-xs font-mono focus:ring-2 focus:ring-[#6F2BCC] focus:bg-white dark:focus:bg-slate-900 outline-none transition-all"
               />
             </div>
 
@@ -443,7 +443,7 @@ export default function FormularioRegistroCliente({ onRegisterSubmit, onCancel, 
                 value={formData.ciudad}
                 onChange={(e) => handleChange('ciudad', e.target.value)}
                 placeholder="Ej. Bogotá D.C., Medellín, Cali, Barranquilla..."
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white text-xs focus:ring-2 focus:ring-[#6F2BCC] focus:bg-white dark:focus:bg-slate-900 outline-none transition-all"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white text-base sm:text-xs focus:ring-2 focus:ring-[#6F2BCC] focus:bg-white dark:focus:bg-slate-900 outline-none transition-all"
               />
             </div>
 
@@ -460,7 +460,7 @@ export default function FormularioRegistroCliente({ onRegisterSubmit, onCancel, 
                 value={formData.direccionFisica}
                 onChange={(e) => handleChange('direccionFisica', e.target.value)}
                 placeholder="Ej. Calle 80 # 15-32, Consultorio 204"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white text-xs focus:ring-2 focus:ring-[#6F2BCC] focus:bg-white dark:focus:bg-slate-900 outline-none transition-all"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white text-base sm:text-xs focus:ring-2 focus:ring-[#6F2BCC] focus:bg-white dark:focus:bg-slate-900 outline-none transition-all"
               />
             </div>
 
@@ -477,7 +477,7 @@ export default function FormularioRegistroCliente({ onRegisterSubmit, onCancel, 
                 value={formData.correoFacturacion}
                 onChange={(e) => handleChange('correoFacturacion', e.target.value)}
                 placeholder="facturacion@tuveterinaria.com"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white text-xs focus:ring-2 focus:ring-[#6F2BCC] focus:bg-white dark:focus:bg-slate-900 outline-none transition-all"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white text-base sm:text-xs focus:ring-2 focus:ring-[#6F2BCC] focus:bg-white dark:focus:bg-slate-900 outline-none transition-all"
               />
             </div>
 
@@ -641,7 +641,7 @@ export default function FormularioRegistroCliente({ onRegisterSubmit, onCancel, 
                     value={formData.capacitacionQpcrOtro}
                     onChange={(e) => handleChange('capacitacionQpcrOtro', e.target.value)}
                     placeholder="Especifique su situación con respecto a capacitaciones en qPCR..."
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white text-xs focus:ring-2 focus:ring-[#6F2BCC] focus:bg-white dark:focus:bg-slate-900 outline-none transition-all"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white text-base sm:text-xs focus:ring-2 focus:ring-[#6F2BCC] focus:bg-white dark:focus:bg-slate-900 outline-none transition-all"
                   />
                 </div>
               )}
@@ -655,7 +655,7 @@ export default function FormularioRegistroCliente({ onRegisterSubmit, onCancel, 
               <select
                 value={formData.cantidadVeterinarios}
                 onChange={(e) => handleChange('cantidadVeterinarios', e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white text-xs focus:ring-2 focus:ring-[#6F2BCC] focus:bg-white dark:focus:bg-slate-900 outline-none transition-all cursor-pointer"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white text-base sm:text-xs focus:ring-2 focus:ring-[#6F2BCC] focus:bg-white dark:focus:bg-slate-900 outline-none transition-all cursor-pointer"
               >
                 <option value="">Seleccione una opción del menú desplegable...</option>
                 <option value="1 médico veterinario">1 médico veterinario (profesional independiente)</option>
@@ -780,7 +780,7 @@ export default function FormularioRegistroCliente({ onRegisterSubmit, onCancel, 
                 value={formData.observaciones}
                 onChange={(e) => handleChange('observaciones', e.target.value)}
                 placeholder="Indica observaciones particulares, requerimientos específicos de toma de muestras o logística..."
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white text-xs focus:ring-2 focus:ring-[#6F2BCC] focus:bg-white dark:focus:bg-slate-900 outline-none transition-all"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white text-base sm:text-xs focus:ring-2 focus:ring-[#6F2BCC] focus:bg-white dark:focus:bg-slate-900 outline-none transition-all"
               />
             </div>
           </div>

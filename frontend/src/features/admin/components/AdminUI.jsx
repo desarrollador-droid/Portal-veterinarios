@@ -80,9 +80,15 @@ export function SolicitudEstadoBadge({ solicitud }) {
   return <Badge color="amber">{solicitud.estadoKea}</Badge>;
 }
 
+/**
+ * Barra de filtros horizontal: en celular el buscador ocupa toda la fila
+ * y los selects se reparten de a dos por fila.
+ */
+export const FILTER_BAR = 'flex flex-wrap gap-3 p-3 sm:p-4 border-b border-slate-100 dark:border-slate-800 max-sm:[&>select]:flex-1 max-sm:[&>select]:basis-[calc(50%-0.375rem)] max-sm:[&>select]:max-w-none';
+
 export function SearchInput({ value, onChange, placeholder = 'Buscar...' }) {
   return (
-    <div className="relative flex-1 min-w-[220px]">
+    <div className="relative flex-1 basis-full sm:basis-auto min-w-0 sm:min-w-[220px]">
       <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm">🔍</span>
       <input
         type="search"
@@ -100,7 +106,7 @@ export function Select({ value, onChange, options, className = '' }) {
     <select
       value={value}
       onChange={(e) => onChange(e.target.value)}
-      className={`px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm text-slate-800 dark:text-white focus:ring-2 focus:ring-[#6F2BCC] outline-none cursor-pointer ${className}`}
+      className={`min-w-0 px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm text-slate-800 dark:text-white focus:ring-2 focus:ring-[#6F2BCC] outline-none cursor-pointer ${className}`}
     >
       {options.map((o) => (
         <option key={o.value} value={o.value}>{o.label}</option>
@@ -137,9 +143,48 @@ export function Card({ children, className = '' }) {
   );
 }
 
+/**
+ * Tabla en escritorio; en celular (< md) cada fila se muestra como tarjeta:
+ * la primera columna hace de encabezado y el resto como pares etiqueta/valor.
+ */
 export function DataTable({ columns, rows, rowKey, onRowClick, emptyText = 'No hay registros.' }) {
+  const [headCol, ...restCols] = columns;
   return (
-    <div className="overflow-x-auto">
+    <>
+    <div className="md:hidden">
+      {rows.length === 0 && <div className="px-4 py-12 text-center text-sm text-slate-400">{emptyText}</div>}
+      <ul className="divide-y divide-slate-100 dark:divide-slate-800/70">
+        {rows.map((row) => (
+          <li
+            key={rowKey(row)}
+            onClick={onRowClick ? () => onRowClick(row) : undefined}
+            className={`px-4 py-3.5 text-sm text-slate-700 dark:text-slate-200 ${onRowClick ? 'cursor-pointer active:bg-[#6F2BCC]/5 dark:active:bg-slate-800/60' : ''}`}
+          >
+            {headCol && (
+              <div className="flex items-start justify-between gap-3 min-w-0">
+                <div className="min-w-0 flex-1">{headCol.render ? headCol.render(row) : row[headCol.key]}</div>
+                {onRowClick && <span className="text-slate-300 dark:text-slate-600 text-lg leading-none mt-0.5" aria-hidden>›</span>}
+              </div>
+            )}
+            {restCols.length > 0 && (
+              <dl className="mt-2.5 space-y-1.5">
+                {restCols.map((c) => (
+                  c.label ? (
+                    <div key={c.key} className="flex items-start justify-between gap-3 min-w-0">
+                      <dt className="shrink-0 text-[11px] font-bold uppercase tracking-wider text-slate-400 pt-0.5">{c.label}</dt>
+                      <dd className="min-w-0 text-right [&_.truncate]:max-w-[55vw]">{c.render ? c.render(row) : row[c.key]}</dd>
+                    </div>
+                  ) : (
+                    <div key={c.key} className="pt-1">{c.render ? c.render(row) : row[c.key]}</div>
+                  )
+                ))}
+              </dl>
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
+    <div className="hidden md:block overflow-x-auto">
       <table className="w-full text-sm">
         <thead>
           <tr className="text-left text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
@@ -170,6 +215,7 @@ export function DataTable({ columns, rows, rowKey, onRowClick, emptyText = 'No h
         </tbody>
       </table>
     </div>
+    </>
   );
 }
 
@@ -189,12 +235,12 @@ export function usePaged(rows, pageSize = 25) {
 export function Pagination({ page, totalPages, setPage, total }) {
   if (totalPages <= 1) return <div className="px-4 py-3 text-xs text-slate-500">{total} registro(s)</div>;
   return (
-    <div className="flex items-center justify-between px-4 py-3 border-t border-slate-100 dark:border-slate-800 text-xs text-slate-500">
+    <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-t border-slate-100 dark:border-slate-800 text-xs text-slate-500">
       <span>{total} registro(s)</span>
       <div className="flex items-center gap-2">
-        <Button size="sm" variant="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>← Anterior</Button>
+        <Button size="sm" variant="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>←<span className="hidden sm:inline"> Anterior</span></Button>
         <span className="font-bold tabular-nums">{page} / {totalPages}</span>
-        <Button size="sm" variant="secondary" disabled={page >= totalPages} onClick={() => setPage(page + 1)}>Siguiente →</Button>
+        <Button size="sm" variant="secondary" disabled={page >= totalPages} onClick={() => setPage(page + 1)}><span className="hidden sm:inline">Siguiente </span>→</Button>
       </div>
     </div>
   );
@@ -211,20 +257,20 @@ export function Modal({ open, title, subtitle, onClose, children, footer, size =
   if (!open) return null;
   const widths = { sm: 'max-w-md', md: 'max-w-2xl', lg: 'max-w-4xl', xl: 'max-w-6xl' };
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-950/50 backdrop-blur-sm" onMouseDown={onClose}>
+    <div className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center sm:p-4 bg-slate-950/50 backdrop-blur-sm" onMouseDown={onClose}>
       <div
-        className={`w-full ${widths[size]} max-h-[90vh] flex flex-col bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800`}
+        className={`w-full ${widths[size]} max-h-[92dvh] sm:max-h-[90vh] flex flex-col bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800`}
         onMouseDown={(e) => e.stopPropagation()}
       >
-        <div className="flex items-start justify-between gap-4 px-6 py-4 border-b border-slate-100 dark:border-slate-800">
-          <div>
-            <h3 className="text-lg font-extrabold text-[#2B017C] dark:text-white">{title}</h3>
-            {subtitle && <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{subtitle}</p>}
+        <div className="flex items-start justify-between gap-4 px-4 sm:px-6 py-4 border-b border-slate-100 dark:border-slate-800">
+          <div className="min-w-0">
+            <h3 className="text-lg font-extrabold text-[#2B017C] dark:text-white break-words">{title}</h3>
+            {subtitle && <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 break-words">{subtitle}</p>}
           </div>
-          <button type="button" onClick={onClose} className="text-slate-400 hover:text-slate-700 dark:hover:text-white text-xl leading-none cursor-pointer">×</button>
+          <button type="button" onClick={onClose} aria-label="Cerrar" className="shrink-0 -mr-1 p-1 text-slate-400 hover:text-slate-700 dark:hover:text-white text-2xl leading-none cursor-pointer">×</button>
         </div>
-        <div className="flex-1 overflow-y-auto px-6 py-5">{children}</div>
-        {footer && <div className="px-6 py-4 border-t border-slate-100 dark:border-slate-800 flex justify-end gap-2">{footer}</div>}
+        <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-5">{children}</div>
+        {footer && <div className="px-4 sm:px-6 py-4 pb-[max(1rem,env(safe-area-inset-bottom))] border-t border-slate-100 dark:border-slate-800 flex flex-wrap justify-end gap-2">{footer}</div>}
       </div>
     </div>
   );
