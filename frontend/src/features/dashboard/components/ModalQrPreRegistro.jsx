@@ -145,16 +145,16 @@ export default function ModalQrPreRegistro({ activeClinic, onClose }) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4 overflow-y-auto" onClick={onClose}>
-      <div className="bg-white dark:bg-slate-900 rounded-3xl max-w-2xl w-full shadow-2xl border border-slate-100 dark:border-slate-800 overflow-hidden my-4" onClick={(e) => e.stopPropagation()}>
-        <div className="bg-[#2B017C] text-white px-6 py-4 flex items-center justify-between">
+      <div className="modal-paciente bg-white dark:bg-slate-900 rounded-3xl max-w-2xl w-full min-w-0 shadow-2xl border border-slate-100 dark:border-slate-800 overflow-hidden my-4" onClick={(e) => e.stopPropagation()}>
+        <div className="bg-[#2B017C] text-white px-4 sm:px-6 py-3.5 sm:py-4 flex flex-nowrap items-center justify-between gap-3">
           <div>
-            <h3 className="text-base font-extrabold">QR de pre-registro de pacientes</h3>
+            <h3 className="text-base font-extrabold">QR de pre-registro<span className="max-sm:hidden"> de pacientes</span></h3>
             <p className="text-xs text-purple-200 mt-0.5">{clinicName}</p>
           </div>
-          <button type="button" onClick={onClose} className="text-white/70 hover:text-white text-2xl font-bold cursor-pointer" aria-label="Cerrar">×</button>
+          <button type="button" onClick={onClose} className="shrink-0 text-white/70 hover:text-white text-2xl font-bold cursor-pointer" aria-label="Cerrar">×</button>
         </div>
 
-        <div className="p-6 space-y-5">
+        <div className="p-4 sm:p-6 space-y-4 sm:space-y-5">
           <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
             Comparte este QR o el enlace con los tutores. Ellos llenan sus datos y los de su mascota sin iniciar sesión,
             y el paciente aparece en tu lista como <strong className="text-amber-700">Pendiente por atención</strong>.
@@ -166,9 +166,9 @@ export default function ModalQrPreRegistro({ activeClinic, onClose }) {
             <>
               <div className="flex justify-center">
                 {qrDataUrl ? (
-                  <img src={qrDataUrl} alt="Código QR de pre-registro" className="w-60 h-60 rounded-2xl border border-slate-200" />
+                  <img src={qrDataUrl} alt="Código QR de pre-registro" className="w-52 h-52 sm:w-60 sm:h-60 rounded-2xl border border-slate-200" />
                 ) : (
-                  <div className="w-60 h-60 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-xs font-semibold text-slate-400">Generando…</div>
+                  <div className="w-52 h-52 sm:w-60 sm:h-60 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-xs font-semibold text-slate-400">Generando…</div>
                 )}
               </div>
 
@@ -204,7 +204,7 @@ export default function ModalQrPreRegistro({ activeClinic, onClose }) {
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
                   rows={Math.max(10, message.split('\n').length + 2)}
-                  className="w-full px-3 py-2.5 rounded-xl border border-emerald-200 dark:border-emerald-900 bg-white dark:bg-slate-900 text-xs text-slate-700 dark:text-slate-200 leading-relaxed resize-y focus:outline-none focus:ring-2 focus:ring-emerald-400"
+                  className="w-full px-3 py-2.5 rounded-xl border border-emerald-200 dark:border-emerald-900 bg-white dark:bg-slate-900 text-xs text-slate-700 dark:text-slate-200 leading-relaxed resize-y max-sm:max-h-72 focus:outline-none focus:ring-2 focus:ring-emerald-400"
                   aria-label="Mensaje para enviar por WhatsApp"
                 />
                 {messageMissingUrl && (
@@ -231,7 +231,7 @@ export default function ModalQrPreRegistro({ activeClinic, onClose }) {
                 </div>
               </div>
 
-              <div className="pt-4 border-t border-slate-100 dark:border-slate-800 flex items-start justify-between gap-3">
+              <div className="pt-4 border-t border-slate-100 dark:border-slate-800 flex max-sm:flex-col items-start justify-between gap-3">
                 <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
                   ¿Recibes registros que no son de tus pacientes? Genera un código nuevo: el actual deja de funcionar.
                 </p>

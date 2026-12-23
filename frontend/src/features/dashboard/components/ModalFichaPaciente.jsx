@@ -4,8 +4,12 @@ import PanelEdicionSolicitud from './PanelEdicionSolicitud.jsx';
 import PanelMuestrasFaltantes from './PanelMuestrasFaltantes.jsx';
 import ModalEditarPaciente from './ModalEditarPaciente.jsx';
 import ModalSolicitudExamen from './ModalSolicitudExamen.jsx';
+import PanelBorradoresExamen from './PanelBorradoresExamen.jsx';
+import BotonDetalleOrden from './DetalleOrdenSolicitud.jsx';
+import { examDraftScope, useExamDrafts, deleteExamDraft } from '../utils/examDrafts.js';
 import ModalNuevaConsulta from './ModalNuevaConsulta.jsx';
 import PestanaDocumentosPaciente from './PestanaDocumentosPaciente.jsx';
+import DictadosVozPaciente from './DictadosVozPaciente.jsx';
 import { patientApi } from '../services/patientApi.js';
 import { downloadClinicalHistoryDocument } from '../utils/clinicalHistoryDocument.js';
 import { hasReportedAllergy, getAllergyDisplay } from '../utils/allergyHelpers.js';
@@ -90,6 +94,10 @@ export default function ModalFichaPaciente({
   const [showEditModal, setShowEditModal] = useState(false);
   const [showExamModal, setShowExamModal] = useState(false);
   const [examModalType, setExamModalType] = useState('nuevo');
+  const [examModalDraft, setExamModalDraft] = useState(null);
+  // Solicitudes de examen que quedaron a medio llenar (borradores de este paciente)
+  const draftScope = examDraftScope(currentUser, activeClinic);
+  const examDrafts = useExamDrafts(draftScope, patient.id);
   const [showConsultationModal, setShowConsultationModal] = useState(false);
   const [clinicalDocs, setClinicalDocs] = useState(() => {
     return patient.clinicalDocuments || SAMPLE_DOCS_BY_PATIENT[patient.id] || [];
@@ -112,13 +120,23 @@ export default function ModalFichaPaciente({
     return list;
   }, [patient.clinicalExams, patient.qpcrExams]);
 
-  const handleOpenExam = (examType = 'nuevo') => {
-    setExamModalType(examType);
+  const handleOpenExam = (examType = 'nuevo', draft = null) => {
+    // onClick pasa el evento como primer argumento: solo se aceptan los tipos válidos
+    const type = examType === 'control' ? 'control' : 'nuevo';
+    setExamModalType(draft?.examType || type);
+    setExamModalDraft(draft);
     if (onNavigateToExamModule) {
-      onNavigateToExamModule(patient, examType);
+      onNavigateToExamModule(patient, draft?.examType || type, draft);
     } else {
       setShowExamModal(true);
     }
+  };
+
+  // Detalle de un examen: si es la orden activa, se completa con sus datos (perfiles, signos, resumen)
+  const orderForDetail = (exam) => {
+    const active = patient.activeExamOrder;
+    const ids = [exam?.id, exam?.examCode, exam?.orderId].filter(Boolean);
+    return active && ids.some((id) => id === active.id || id === active.examCode) ? { ...active, ...exam, requestDetail: exam.requestDetail || active.requestDetail } : exam;
   };
 
   const isDeceased = patient.status === 'fallecido';
@@ -232,8 +250,8 @@ export default function ModalFichaPaciente({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 overflow-y-auto">
-      <div className="bg-white dark:bg-[#140f2d] rounded-3xl w-full max-w-7xl xl:max-w-[1400px] shadow-2xl border border-slate-100 dark:border-[#2b2052] overflow-hidden my-6 max-h-[94vh] flex flex-col animate-in fade-in zoom-in-95 duration-150">
-        <div className="px-4 sm:px-6 py-3 bg-slate-50 dark:bg-[#1a1438] border-b border-slate-100 dark:border-[#2b2052] flex items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-300 shrink-0">
+      <div className="ficha-paciente bg-white dark:bg-[#140f2d] rounded-3xl w-full min-w-0 max-w-7xl xl:max-w-[1400px] shadow-2xl border border-slate-100 dark:border-[#2b2052] overflow-hidden my-6 max-h-[94vh] max-sm:max-h-[calc(100dvh-1rem)] flex flex-col animate-in fade-in zoom-in-95 duration-150">
+        <div className="px-4 sm:px-6 py-3 bg-slate-50 dark:bg-[#1a1438] border-b border-slate-100 dark:border-[#2b2052] flex flex-nowrap items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-300 shrink-0">
           <span className="font-semibold flex items-center gap-1.5 min-w-0 truncate">
             <span>🐾</span> Expediente Clínico Digital<span className="hidden sm:inline"> · Portal Veterinario</span>
           </span>
@@ -246,7 +264,7 @@ export default function ModalFichaPaciente({
           </button>
         </div>
 
-        <div className="p-3 sm:p-8 overflow-y-auto space-y-4 sm:space-y-6">
+        <div className="p-3 sm:p-8 overflow-y-auto overflow-x-hidden space-y-4 sm:space-y-6">
           {/* ============================================================== */}
           {/* CUADRO INICIAL: Info general requerida por el usuario:         */}
           {/* Info de la tabla (Paciente, Especie/Raza, Propietario, Estado, */}
@@ -255,13 +273,13 @@ export default function ModalFichaPaciente({
           {/* ============================================================== */}
           <div className="bg-white dark:bg-[#1b143c] rounded-2xl border border-slate-200 dark:border-[#2b2052] p-4 sm:p-6 shadow-xs">
             {/* Fila 1: Encabezado con Avatar, Nombre, ID, Estado y Botones de Acción */}
-            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5 pb-5 border-b border-slate-100 dark:border-[#2b2052]">
-              <div className="flex items-center gap-4">
-                <div className="w-16 h-16 rounded-2xl bg-orange-50 dark:bg-orange-950/40 border border-orange-200 dark:border-orange-800/60 flex items-center justify-center text-3xl shadow-xs shrink-0">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 sm:gap-5 pb-4 sm:pb-5 border-b border-slate-100 dark:border-[#2b2052]">
+              <div className="flex items-start sm:items-center gap-3 sm:gap-4 min-w-0">
+                <div className="w-12 h-12 text-2xl sm:w-16 sm:h-16 sm:text-3xl rounded-2xl bg-orange-50 dark:bg-orange-950/40 border border-orange-200 dark:border-orange-800/60 flex items-center justify-center shadow-xs shrink-0">
                   {patient.avatar || (patient.species?.toLowerCase().includes('felin') ? '🐱' : '🐶')}
                 </div>
 
-                <div>
+                <div className="min-w-0">
                   {/* ALERTA CRÍTICA DE ALERGIA MÉDICA VETERINARIA */}
                   {hasReportedAllergy(patient) && (
                     <div className="mb-2.5">
@@ -285,8 +303,8 @@ export default function ModalFichaPaciente({
                     </div>
                   )}
 
-                  <div className="flex items-center gap-3 flex-wrap">
-                    <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight break-words">
+                  <div className="flex items-center gap-2 sm:gap-3 flex-wrap">
+                    <h2 className="w-full sm:w-auto text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight break-words">
                       {fullPatientName}
                     </h2>
                     <span className="px-2.5 py-0.5 rounded-md text-xs font-mono font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700">
@@ -316,14 +334,14 @@ export default function ModalFichaPaciente({
                 </div>
               </div>
 
-              {/* Botones de Opciones */}
-              <div className="flex items-center gap-2 flex-wrap">
+              {/* Botones de Opciones (celular: rejilla de 2 con el examen a lo ancho) */}
+              <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 sm:flex-wrap max-sm:[&>button]:justify-center max-sm:[&>button]:py-2.5">
                 <button
                   onClick={handleDownloadHistory}
                   title="Descargar historia clínica completa con diseño visual oficial (Guardar como PDF o archivo HTML)"
                   className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 font-semibold text-xs transition-colors shadow-2xs cursor-pointer"
                 >
-                  <span>📄</span> Descargar historia clínica
+                  <span>📄</span> Descargar historia<span className="max-sm:hidden"> clínica</span>
                 </button>
 
                 {isDeceased ? (
@@ -332,28 +350,28 @@ export default function ModalFichaPaciente({
                     title="Paciente fallecido: La ficha médica está bloqueada permanentemente"
                     className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-400 font-semibold text-xs cursor-not-allowed select-none"
                   >
-                    <span>🔒</span> Editar información (Bloqueada)
+                    <span>🔒</span> Editar<span className="max-sm:hidden"> información (Bloqueada)</span>
                   </button>
                 ) : canEditPatient && (
                   <button
                     onClick={() => setShowEditModal(true)}
                     className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#6F2BCC] text-[#6F2BCC] dark:text-[#a78bfa] dark:border-[#a78bfa] hover:bg-sky-50 dark:hover:bg-purple-950/40 font-semibold text-xs transition-colors shadow-2xs cursor-pointer"
                   >
-                    <span>✏️</span> Editar información
+                    <span>✏️</span> Editar<span className="max-sm:hidden"> información</span>
                   </button>
                 )}
 
                 {isDeceased ? (
                   <button
                     disabled
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-400 font-semibold text-xs cursor-not-allowed select-none"
+                    className="max-sm:col-span-2 max-sm:order-first inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-400 font-semibold text-xs cursor-not-allowed select-none"
                   >
                     <span>🔒</span> Solicitar nuevo examen (Bloqueado)
                   </button>
                 ) : (
                   <button
                     onClick={handleOpenExam}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#6F2BCC] hover:bg-[#581ea3] text-white font-bold text-xs transition-all shadow-xs cursor-pointer"
+                    className="max-sm:col-span-2 max-sm:order-first inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#6F2BCC] hover:bg-[#581ea3] text-white font-bold text-xs transition-all shadow-xs cursor-pointer"
                   >
                     <span>+</span> Solicitar nuevo examen
                   </button>
@@ -362,7 +380,7 @@ export default function ModalFichaPaciente({
             </div>
 
             {/* Fila 2: Cuadro de Información General Integral (Campos de la tabla + Sede + Peso + Edad) */}
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5 py-5 border-b border-slate-100 dark:border-[#2b2052] text-xs">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-3.5 py-4 sm:py-5 border-b border-slate-100 dark:border-[#2b2052] text-xs">
               <div className="col-span-2 sm:col-span-1 lg:col-span-2 bg-purple-50/40 dark:bg-purple-950/40 rounded-2xl p-4 border border-purple-100 dark:border-purple-800/60 shadow-2xs">
                 <span className="text-purple-600 dark:text-purple-300 block text-[10px] font-bold uppercase tracking-wider">
                   🐾 Especie / Raza
@@ -436,6 +454,9 @@ export default function ModalFichaPaciente({
             {patient.activeExamOrder ? (
               <div className="mt-4">
                 <SeguimientoEnvio order={patient.activeExamOrder} />
+                <div className="flex justify-end mt-2">
+                  <BotonDetalleOrden order={patient.activeExamOrder} patientName={fullPatientName} label="Ver detalle de la solicitud" />
+                </div>
                 <PanelEdicionSolicitud
                   patient={patient}
                   order={patient.activeExamOrder}
@@ -451,7 +472,7 @@ export default function ModalFichaPaciente({
               </div>
             ) : (
               !isDeceased && canRequestExam && (
-                <div className="mt-4 p-4 rounded-xl bg-slate-50 border border-dashed border-slate-200 flex items-center justify-between text-xs text-slate-500">
+                <div className="mt-4 p-4 rounded-xl bg-slate-50 border border-dashed border-slate-200 flex max-sm:flex-col max-sm:items-start items-center justify-between max-sm:gap-2 text-xs text-slate-500">
                   <div className="flex items-center gap-2">
                     <span>🔬</span>
                     <span>No hay solicitudes de examen activas en curso en este momento.</span>
@@ -464,6 +485,16 @@ export default function ModalFichaPaciente({
                   </button>
                 </div>
               )
+            )}
+
+            {/* Solicitudes guardadas en borradores: continuar donde se dejó o ver lo escogido */}
+            {!isDeceased && canRequestExam && examDrafts.length > 0 && (
+              <PanelBorradoresExamen
+                className="mt-4"
+                drafts={examDrafts}
+                onContinue={(draft) => handleOpenExam(draft.examType, draft)}
+                onDelete={(draft) => deleteExamDraft(draftScope, draft.patientId, draft.category)}
+              />
             )}
           </div>
 
@@ -506,10 +537,10 @@ export default function ModalFichaPaciente({
 
           <div className="bg-white dark:bg-[#1b143c] rounded-2xl border border-slate-200/90 dark:border-[#2b2052] shadow-xs overflow-hidden">
             {/* Pestañas de Navegación Modular (Sin scrollbar nativo desagradable) */}
-            <div className="flex border-b border-slate-200 dark:border-[#2b2052] bg-slate-50/70 dark:bg-[#171035] text-xs font-bold px-3 sm:px-4 gap-1 sm:gap-1.5 overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+            <div className="flex border-b border-slate-200 dark:border-[#2b2052] bg-slate-50/70 dark:bg-[#171035] text-xs font-bold px-1.5 sm:px-4 gap-0.5 sm:gap-1.5 overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
               <button
                 onClick={() => setActiveTab('dashboard')}
-                className={`py-3 px-3.5 border-b-2 flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap ${
+                className={`py-3 px-2.5 sm:px-3.5 border-b-2 flex items-center gap-1 sm:gap-1.5 shrink-0 transition-all cursor-pointer whitespace-nowrap ${
                   activeTab === 'dashboard'
                     ? 'border-[#6F2BCC] text-[#6F2BCC] dark:text-[#01FADA] dark:border-[#01FADA] bg-white dark:bg-[#1b143c] font-extrabold'
                     : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white hover:bg-slate-100/50 dark:hover:bg-slate-800/50'
@@ -521,7 +552,7 @@ export default function ModalFichaPaciente({
 
               <button
                 onClick={() => setActiveTab('consultas')}
-                className={`py-3 px-3.5 border-b-2 flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap ${
+                className={`py-3 px-2.5 sm:px-3.5 border-b-2 flex items-center gap-1 sm:gap-1.5 shrink-0 transition-all cursor-pointer whitespace-nowrap ${
                   activeTab === 'consultas'
                     ? 'border-[#6F2BCC] text-[#6F2BCC] dark:text-[#01FADA] dark:border-[#01FADA] bg-white dark:bg-[#1b143c] font-extrabold'
                     : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white hover:bg-slate-100/50 dark:hover:bg-slate-800/50'
@@ -540,14 +571,14 @@ export default function ModalFichaPaciente({
 
               <button
                 onClick={() => setActiveTab('qpcr')}
-                className={`py-3 px-3.5 border-b-2 flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap ${
+                className={`py-3 px-2.5 sm:px-3.5 border-b-2 flex items-center gap-1 sm:gap-1.5 shrink-0 transition-all cursor-pointer whitespace-nowrap ${
                   activeTab === 'qpcr'
                     ? 'border-[#6F2BCC] text-[#6F2BCC] dark:text-[#01FADA] dark:border-[#01FADA] bg-white dark:bg-[#1b143c] font-extrabold'
                     : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white hover:bg-slate-100/50 dark:hover:bg-slate-800/50'
                 }`}
               >
                 <span>🔬</span>
-                <span>Exámenes qPCR</span>
+                <span><span className="max-sm:hidden">Exámenes </span>qPCR</span>
                 <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-extrabold ${
                   activeTab === 'qpcr'
                     ? 'bg-[#6F2BCC]/15 text-[#6F2BCC] dark:bg-[#01FADA]/25 dark:text-[#01FADA]'
@@ -559,14 +590,14 @@ export default function ModalFichaPaciente({
 
               <button
                 onClick={() => setActiveTab('clinicas')}
-                className={`py-3 px-3.5 border-b-2 flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap ${
+                className={`py-3 px-2.5 sm:px-3.5 border-b-2 flex items-center gap-1 sm:gap-1.5 shrink-0 transition-all cursor-pointer whitespace-nowrap ${
                   activeTab === 'clinicas'
                     ? 'border-[#6F2BCC] text-[#6F2BCC] dark:text-[#01FADA] dark:border-[#01FADA] bg-white dark:bg-[#1b143c] font-extrabold'
                     : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white hover:bg-slate-100/50 dark:hover:bg-slate-800/50'
                 }`}
               >
                 <span>🧪</span>
-                <span>Pruebas Clínicas</span>
+                <span><span className="max-sm:hidden">Pruebas </span>Clínicas</span>
                 <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-extrabold ${
                   activeTab === 'clinicas'
                     ? 'bg-[#6F2BCC]/15 text-[#6F2BCC] dark:bg-[#01FADA]/25 dark:text-[#01FADA]'
@@ -578,14 +609,14 @@ export default function ModalFichaPaciente({
 
               <button
                 onClick={() => setActiveTab('documentos')}
-                className={`py-3 px-3.5 border-b-2 flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap ${
+                className={`py-3 px-2.5 sm:px-3.5 border-b-2 flex items-center gap-1 sm:gap-1.5 shrink-0 transition-all cursor-pointer whitespace-nowrap ${
                   activeTab === 'documentos'
                     ? 'border-[#6F2BCC] text-[#6F2BCC] dark:text-[#01FADA] dark:border-[#01FADA] bg-white dark:bg-[#1b143c] font-extrabold'
                     : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white hover:bg-slate-100/50 dark:hover:bg-slate-800/50'
                 }`}
               >
                 <span>📁</span>
-                <span>Exámenes e Historia</span>
+                <span><span className="max-sm:hidden">Exámenes e </span>Historia</span>
                 <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-extrabold ${
                   activeTab === 'documentos'
                     ? 'bg-[#6F2BCC]/15 text-[#6F2BCC] dark:bg-[#01FADA]/25 dark:text-[#01FADA]'
@@ -597,26 +628,26 @@ export default function ModalFichaPaciente({
 
               <button
                 onClick={() => setActiveTab('general')}
-                className={`py-3 px-3.5 border-b-2 flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap ${
+                className={`py-3 px-2.5 sm:px-3.5 border-b-2 flex items-center gap-1 sm:gap-1.5 shrink-0 transition-all cursor-pointer whitespace-nowrap ${
                   activeTab === 'general'
                     ? 'border-[#6F2BCC] text-[#6F2BCC] dark:text-[#01FADA] dark:border-[#01FADA] bg-white dark:bg-[#1b143c] font-extrabold'
                     : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white hover:bg-slate-100/50 dark:hover:bg-slate-800/50'
                 }`}
               >
                 <span>📋</span>
-                <span>Datos Generales & Tutor</span>
+                <span><span className="max-sm:hidden">Datos Generales & </span>Tutor</span>
               </button>
 
               <button
                 onClick={() => setActiveTab('auditoria')}
-                className={`py-3 px-3.5 border-b-2 flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap ${
+                className={`py-3 px-2.5 sm:px-3.5 border-b-2 flex items-center gap-1 sm:gap-1.5 shrink-0 transition-all cursor-pointer whitespace-nowrap ${
                   activeTab === 'auditoria'
                     ? 'border-[#6F2BCC] text-[#6F2BCC] dark:text-[#01FADA] dark:border-[#01FADA] bg-white dark:bg-[#1b143c] font-extrabold'
                     : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white hover:bg-slate-100/50 dark:hover:bg-slate-800/50'
                 }`}
               >
                 <span>📜</span>
-                <span>Historial de Cambios</span>
+                <span><span className="max-sm:hidden">Historial de </span>Cambios</span>
                 <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-extrabold ${
                   activeTab === 'auditoria'
                     ? 'bg-[#6F2BCC]/15 text-[#6F2BCC] dark:bg-[#01FADA]/25 dark:text-[#01FADA]'
@@ -627,7 +658,7 @@ export default function ModalFichaPaciente({
               </button>
             </div>
 
-            <div className="p-6">
+            <div className="p-3 sm:p-6">
               {/* PESTAÑA 1: DASHBOARD DEL PACIENTE */}
               {activeTab === 'dashboard' && (
                 <div className="space-y-6 animate-in fade-in duration-150">
@@ -1263,7 +1294,8 @@ export default function ModalFichaPaciente({
                                 </div>
                               </div>
 
-                              <div className="flex items-center gap-2 self-start md:self-auto shrink-0">
+                              <div className="flex flex-wrap items-center gap-2 self-start md:self-auto shrink-0">
+                                <BotonDetalleOrden order={orderForDetail(exam)} patientName={fullPatientName} />
                                 <span
                                   className={`px-3 py-1 rounded-full text-xs font-extrabold border shadow-2xs ${
                                     isIssued
@@ -1433,7 +1465,7 @@ export default function ModalFichaPaciente({
                       })}
                     </div>
                   ) : (
-                    <div className="p-12 text-center text-slate-400 text-xs bg-slate-50 rounded-2xl border border-slate-200">
+                    <div className="p-6 sm:p-12 text-center text-slate-400 text-xs bg-slate-50 rounded-2xl border border-slate-200">
                       <span className="text-2xl block mb-2">🔬</span>
                       No hay exámenes qPCR registrados aún en el expediente de este paciente.
                     </div>
@@ -1519,7 +1551,8 @@ export default function ModalFichaPaciente({
                                 </div>
                               </div>
 
-                              <div className="flex items-center gap-2 self-start md:self-auto shrink-0">
+                              <div className="flex flex-wrap items-center gap-2 self-start md:self-auto shrink-0">
+                                <BotonDetalleOrden order={orderForDetail(exam)} patientName={fullPatientName} />
                                 <span
                                   className={`px-3 py-1 rounded-full text-xs font-extrabold border shadow-2xs ${
                                     isIssued
@@ -1577,7 +1610,7 @@ export default function ModalFichaPaciente({
                             </div>
 
                             {/* TABLA DE PARÁMETROS CLÍNICOS */}
-                            <div className="rounded-xl border border-slate-200 overflow-hidden">
+                            <div className="rounded-xl border border-slate-200 overflow-x-auto">
                               <table className="w-full text-xs text-left">
                                 <thead className="bg-slate-100/80 text-slate-700 font-bold uppercase text-[10px] tracking-wider border-b border-slate-200">
                                   <tr>
@@ -1608,7 +1641,7 @@ export default function ModalFichaPaciente({
                       })}
                     </div>
                   ) : (
-                    <div className="p-12 text-center text-slate-400 text-xs bg-slate-50 rounded-2xl border border-slate-200">
+                    <div className="p-6 sm:p-12 text-center text-slate-400 text-xs bg-slate-50 rounded-2xl border border-slate-200">
                       <span className="text-2xl block mb-2">🧪</span>
                       No hay pruebas clínicas registradas aún en el expediente de este paciente.
                     </div>
@@ -1642,6 +1675,9 @@ export default function ModalFichaPaciente({
                     }
                   }}
                 />
+              )}
+              {activeTab === 'documentos' && (
+                <DictadosVozPaciente recordings={patient.voiceRecordings} />
               )}
 
               {/* PESTAÑA 5: DATOS GENERALES & TUTOR */}
@@ -2070,7 +2106,11 @@ export default function ModalFichaPaciente({
           patient={patient}
           patients={[patient]}
           initialExamType={examModalType}
-          onClose={() => setShowExamModal(false)}
+          initialRequestCategory={examModalDraft?.category || null}
+          initialDraft={examModalDraft}
+          currentUser={currentUser}
+          activeClinic={activeClinic}
+          onClose={() => { setShowExamModal(false); setExamModalDraft(null); }}
           onRequest={async (arg1, arg2) => {
             const examData = arg2 || arg1;
             const targetId = arg2 ? arg1 : patient.id;

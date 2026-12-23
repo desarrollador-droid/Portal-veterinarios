@@ -38,6 +38,25 @@ export const voiceApi = {
     }
   },
 
+  /** Guarda el audio completo de un dictado en el paciente (Cloudinary + enlace en Kea). */
+  async saveRecording({ patientId, blob, transcript, durationSec, context }) {
+    if (!API_BASE_URL) throw new Error('No hay conexión con el servidor de VetLab.');
+    const dataUrl = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => reject(new Error('No se pudo leer el audio del dictado.'));
+      reader.readAsDataURL(blob);
+    });
+    try {
+      const res = await axios.post(`${API_BASE_URL}/recordings`, {
+        patientId, dataUrl, transcript, durationSec, context,
+      }, { timeout: 180000 });
+      return res.data?.data?.recording || null;
+    } catch (err) {
+      throw toError(err);
+    }
+  },
+
   async extract(transcript, currentSection, scope) {
     try {
       const res = await axios.post(`${API_BASE_URL}/extract`, { transcript, currentSection, scope }, { timeout: 120000 });

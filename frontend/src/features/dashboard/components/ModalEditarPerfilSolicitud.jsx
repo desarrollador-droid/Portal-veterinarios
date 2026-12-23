@@ -172,13 +172,13 @@ export default function ModalEditarPerfilSolicitud({ patient, order, currentUser
 
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4 overflow-y-auto" onClick={onClose}>
-      <div className="bg-white dark:bg-slate-900 rounded-3xl max-w-3xl w-full shadow-2xl border border-slate-100 dark:border-slate-800 overflow-hidden my-4" onClick={(e) => e.stopPropagation()}>
-        <div className="bg-[#2B017C] text-white px-6 py-4 flex items-center justify-between gap-4">
-          <div>
+      <div className="modal-paciente bg-white dark:bg-slate-900 rounded-3xl max-w-3xl w-full min-w-0 shadow-2xl border border-slate-100 dark:border-slate-800 overflow-hidden my-4" onClick={(e) => e.stopPropagation()}>
+        <div className="bg-[#2B017C] text-white px-4 sm:px-6 py-3.5 sm:py-4 flex flex-nowrap items-start sm:items-center justify-between gap-3 sm:gap-4">
+          <div className="min-w-0">
             <h3 className="text-base font-extrabold">Cambiar perfil y agentes</h3>
             <p className="text-xs text-purple-200 mt-0.5">{patient?.name} · {order?.examCode || order?.id}</p>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             {editState.canEdit && (
               <span className="px-2.5 py-1 rounded-full bg-white/15 text-xs font-bold tabular-nums" title="Tiempo que queda para modificar la solicitud">
                 ⏱ {formatRemaining(editState.remainingMs)}
@@ -188,7 +188,7 @@ export default function ModalEditarPerfilSolicitud({ patient, order, currentUser
           </div>
         </div>
 
-        <div className="p-6 space-y-5 max-h-[75vh] overflow-y-auto">
+        <div className="p-3.5 sm:p-6 space-y-4 sm:space-y-5 max-h-[75vh] max-sm:max-h-[calc(100dvh-10rem)] overflow-y-auto overflow-x-hidden">
           {!editState.canEdit ? (
             <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-sm text-amber-900">
               Pasaron los 20 minutos para modificar esta solicitud. Si necesitas cancelarla, comunícate con logística al <strong>{LOGISTICS_PHONE_DISPLAY}</strong>.
@@ -231,9 +231,9 @@ export default function ModalEditarPerfilSolicitud({ patient, order, currentUser
                       const replaced = norm(agent) !== norm(p.originalAgents[idx]);
                       const isEditing = editing?.profileId === p.id && editing?.idx === idx;
                       return (
-                        <li key={`${p.id}-${idx}`} className="py-2 flex items-center justify-between gap-3 text-xs">
+                        <li key={`${p.id}-${idx}`} className="py-2 flex items-center justify-between gap-2 sm:gap-3 text-xs">
                           {isEditing ? (
-                            <div className="flex-1 flex items-center gap-2">
+                            <div className="flex-1 min-w-0 flex max-sm:flex-wrap items-center gap-2">
                               <input
                                 autoFocus
                                 list="agentes-catalogo"
@@ -241,7 +241,7 @@ export default function ModalEditarPerfilSolicitud({ patient, order, currentUser
                                 onChange={(e) => setEditing({ ...editing, value: e.target.value })}
                                 onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); confirmReplace(); } if (e.key === 'Escape') setEditing(null); }}
                                 placeholder="Escribe o elige el agente"
-                                className="flex-1 min-w-0 px-3 py-1.5 rounded-lg border border-[#6F2BCC] text-xs focus:outline-none focus:ring-2 focus:ring-[#6F2BCC]/40 dark:bg-slate-800"
+                                className="flex-1 min-w-0 max-sm:basis-full px-3 py-1.5 rounded-lg border border-[#6F2BCC] text-xs focus:outline-none focus:ring-2 focus:ring-[#6F2BCC]/40 dark:bg-slate-800"
                               />
                               <button type="button" onClick={confirmReplace} className="px-2.5 py-1.5 rounded-lg bg-[#6F2BCC] text-white font-bold cursor-pointer">Aplicar</button>
                               <button type="button" onClick={() => setEditing(null)} className="px-2 py-1.5 text-slate-500 font-semibold cursor-pointer">Cancelar</button>
@@ -340,7 +340,7 @@ export default function ModalEditarPerfilSolicitud({ patient, order, currentUser
           {error && <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-700">{error}</div>}
         </div>
 
-        <div className="px-6 py-4 border-t border-slate-100 dark:border-slate-800 flex justify-end gap-2">
+        <div className="px-3.5 sm:px-6 py-3 sm:py-4 border-t border-slate-100 dark:border-slate-800 flex justify-end gap-2 max-sm:[&>button]:flex-1">
           <button type="button" onClick={onClose} className="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-600 dark:text-slate-300 cursor-pointer">Cerrar</button>
           <button
             type="button"

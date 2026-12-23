@@ -521,7 +521,7 @@ export default function PestanaDocumentosPaciente({
       {/* 1. Header Informativo con Botón de Subida */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 bg-gradient-to-r from-purple-50 via-indigo-50/60 to-sky-50 dark:from-[#1b143c] dark:via-[#1e1644] dark:to-[#171136] border border-purple-200/80 dark:border-[#352864] rounded-2xl shadow-2xs">
         <div className="space-y-1">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <span className="text-2xl">📂</span>
             <h3 className="text-base font-extrabold text-[#2B017C] dark:text-[#01FADA]">
               Exámenes Previos e Historia Clínica Adjunta
@@ -547,7 +547,7 @@ export default function PestanaDocumentosPaciente({
       </div>
 
       {/* 2. Filtro de Categorías */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-1 text-xs">
+      <div className="flex items-center gap-2 overflow-x-auto pb-1 text-xs max-sm:-mx-3 max-sm:px-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&>button]:shrink-0 [&>button]:whitespace-nowrap">
         <button
           type="button"
           onClick={() => setFilterType('all')}
@@ -605,7 +605,7 @@ export default function PestanaDocumentosPaciente({
               <div className="space-y-2.5">
                 {/* Cabecera del Documento */}
                 <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
                     <span className="w-10 h-10 rounded-xl bg-purple-50 dark:bg-purple-950/60 border border-purple-200 dark:border-purple-800 flex items-center justify-center text-xl shadow-2xs shrink-0">
                       {getDocTypeIcon(doc.documentType)}
                     </span>
@@ -819,7 +819,7 @@ export default function PestanaDocumentosPaciente({
           ))}
         </div>
       ) : (
-        <div className="p-12 text-center text-slate-400 dark:text-slate-500 bg-white dark:bg-[#1a1338] rounded-2xl border border-dashed border-slate-200 dark:border-[#2b2052] space-y-3">
+        <div className="p-6 sm:p-12 text-center text-slate-400 dark:text-slate-500 bg-white dark:bg-[#1a1338] rounded-2xl border border-dashed border-slate-200 dark:border-[#2b2052] space-y-3">
           <span className="text-4xl block">📂</span>
           <p className="text-sm font-bold text-slate-700 dark:text-slate-200">
             No hay documentos clínicos ni exámenes previos subidos en esta categoría.

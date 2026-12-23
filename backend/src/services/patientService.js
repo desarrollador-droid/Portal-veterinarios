@@ -3,6 +3,7 @@ import { keaService } from './keaService.js';
 import { clinicService } from './clinicService.js';
 import { qpcrService } from './qpcrService.js';
 import { realVetName } from '../utils/vetNames.js';
+import { sanitizeRequestDetail } from '../utils/requestDetail.js';
 
 export const PAUSE_DATABASE_CONNECTION = false;
 
@@ -39,6 +40,12 @@ function buildPatientAttachmentsText(patient = {}) {
   }
   for (const exam of [...(patient.qpcrExams || []), ...(patient.clinicalExams || []), ...(patient.microbiotaExams || [])]) {
     addExamAttachments(exam);
+  }
+  for (const rec of patient.voiceRecordings || []) {
+    const when = rec.recordedAt
+      ? new Date(rec.recordedAt).toLocaleString('es-CO', { timeZone: 'America/Bogota', dateStyle: 'short', timeStyle: 'short' })
+      : '';
+    add(`Audio dictado por voz${when ? ` (${when})` : ''}${rec.context ? ` · ${rec.context}` : ''}`, rec);
   }
   return lines.join('\n');
 }
@@ -175,6 +182,98 @@ const localVitalsUpdatedMs = (patient) => {
   return Number.isFinite(t) ? t : 0;
 };
 
+/** Códigos con los que se puede identificar una orden (incluye el provisional que tuvo antes del de Kea). */
+const orderCodes = (o) => [o?.id, o?.examCode, o?.solicitudCodigo, o?.orderId, o?.portalCode]
+  .map((c) => String(c || '').trim())
+  .filter(Boolean);
+const orderHasCode = (o, code) => Boolean(o && code && orderCodes(o).includes(String(code).trim()));
+
+const isQpcrOrder = (o) => {
+  const cat = String(o?.requestCategory || '').toLowerCase();
+  if (cat) return cat === 'qpcr';
+  return !/^(CLN|MIC)-/i.test(String(o?.examCode || o?.id || ''));
+};
+
+/**
+ * Orden qPCR cuyo código no está en Kea (provisional, o el flujo de Kea asignó otro CODIGO):
+ * busca la solicitud del mismo paciente creada en Kea alrededor de la hora de la orden y que no
+ * pertenezca ya a otra orden del paciente. Sin hora de creación confiable no se adivina.
+ */
+function findKeaSolicitudForOrder(patient, order, solicitudesByPatient, byCode) {
+  if (!patient?.id || !isQpcrOrder(order)) return null;
+  // Si Kea nunca recibió la solicitud no hay registro que buscar (evita tomar otra solicitud del paciente)
+  if (!order.workflowStarted && !order.keaRecordId) return null;
+  const created = orderCreatedMs(order);
+  if (created === null) return null;
+  const candidates = solicitudesByPatient.get(String(patient.id).trim()) || [];
+  if (!candidates.length) return null;
+
+  const own = new Set(orderCodes(order));
+  const claimed = new Set();
+  const holders = [patient.activeExamOrder, ...(Array.isArray(patient.qpcrExams) ? patient.qpcrExams : [])];
+  for (const h of holders) {
+    if (!h) continue;
+    const codes = orderCodes(h);
+    const isSameOrder = codes.some((c) => own.has(c));
+    if (!isSameOrder) codes.forEach((c) => claimed.add(c));
+    for (const req of h.missingSampleRequests || []) if (req?.codigo) claimed.add(String(req.codigo).trim());
+  }
+
+  let best = null;
+  for (const sol of candidates) {
+    const code = String(sol.CODIGO || '').trim();
+    if (!code || claimed.has(code) || !byCode.has(code)) continue;
+    const t = Date.parse(sol.FECHA_CREACION || '');
+    if (!Number.isFinite(t) || t < created - 2 * 60 * 1000 || t > created + 15 * 60 * 1000) continue;
+    const diff = Math.abs(t - created);
+    if (!best || diff < best.diff) best = { sol, diff };
+  }
+  return best?.sol || null;
+}
+
+/**
+ * Deja el CODIGO de Kea como código visible de la orden (id, examCode, solicitudCodigo) y actualiza las
+ * referencias del paciente que usaban el código anterior. Devuelve true si cambió algo.
+ */
+function adoptKeaSolicitudCode(patient, order, keaCode) {
+  const code = String(keaCode || '').trim();
+  if (!order || !code) return false;
+  if (order.id === code && order.examCode === code && order.solicitudCodigo === code && !order.keaCodigoPendiente) return false;
+
+  const oldCodes = new Set(orderCodes(order).filter((c) => c !== code));
+  if (!order.portalCode) {
+    const previous = [order.examCode, order.id].map((c) => String(c || '').trim()).find((c) => c && c !== code);
+    if (previous) order.portalCode = previous;
+  }
+  order.id = code;
+  order.examCode = code;
+  order.solicitudCodigo = code;
+  order.keaCodigoPendiente = false;
+
+  if (oldCodes.size) {
+    for (const ex of Array.isArray(patient.qpcrExams) ? patient.qpcrExams : []) {
+      if (ex === order || !orderCodes(ex).some((c) => oldCodes.has(c))) continue;
+      if (!ex.portalCode) {
+        const previous = [ex.examCode, ex.id].map((c) => String(c || '').trim()).find((c) => c && c !== code);
+        if (previous) ex.portalCode = previous;
+      }
+      ex.id = code;
+      ex.examCode = code;
+      ex.solicitudCodigo = code;
+      if (ex.orderId && oldCodes.has(String(ex.orderId).trim())) ex.orderId = code;
+      ex.keaCodigoPendiente = false;
+    }
+    for (const h of patient.healthMetrics?.vitalSignsHistory || []) {
+      if (h?.examCode && oldCodes.has(String(h.examCode).trim())) h.examCode = code;
+    }
+  }
+  console.log(`[Kea Status Sync] ${patient.id}: código de la orden ${[...oldCodes].join(' / ') || '(sin código)'} → ${code} (CODIGO en Kea).`);
+  return true;
+}
+
+export const orderCodeSync = { findKeaSolicitudForOrder, adoptKeaSolicitudCode, orderHasCode };
+export const attachmentsInternals = { buildPatientAttachmentsText };
+
 /** Busca en Kea (SOLICITUD_MUESTRA) el registro de la orden por su código. */
 async function findKeaSolicitudRecord(order) {
   const codigo = order?.solicitudCodigo;
@@ -192,7 +291,8 @@ async function loadEditableOrder(patientId, orderId, action) {
   const patient = patientsStore.find((p) => p.id === patientId);
   if (!patient) throw httpError('Paciente no encontrado', 404);
   const order = patient.activeExamOrder;
-  if (!order || (orderId && order.id !== orderId)) {
+  // Se acepta también el código provisional que la orden tuvo antes de recibir el CODIGO de Kea
+  if (!order || (orderId && !orderHasCode(order, orderId))) {
     throw httpError('La solicitud ya no es la orden activa de este paciente. Actualiza la ficha.', 409);
   }
 
@@ -519,6 +619,32 @@ export const patientService = {
     return isPatientAssociatedWithClinic(p, targetNit, targetClinicId);
   },
 
+  /**
+   * Registra el audio de un dictado por voz (ya subido a Cloudinary) en el paciente y deja su enlace
+   * en Kea (columna de adjuntos de PACIENTE). Devuelve el registro guardado.
+   */
+  addVoiceRecording(patientId, recording) {
+    const patient = patientsStore.find((p) => p.id === patientId);
+    if (!patient) throw httpError('Paciente no encontrado', 404);
+    const entry = {
+      id: `VOZ-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+      url: recording.url,
+      token: recording.token,
+      fileName: recording.fileName,
+      mimeType: recording.mimeType,
+      bytes: recording.bytes || null,
+      durationSec: Number.isFinite(recording.durationSec) ? Math.round(recording.durationSec) : null,
+      transcript: String(recording.transcript || '').slice(0, 20000),
+      context: String(recording.context || '').slice(0, 120),
+      recordedBy: String(recording.recordedBy || '').slice(0, 120),
+      recordedAt: recording.recordedAt || new Date().toISOString(),
+    };
+    patient.voiceRecordings = [entry, ...(Array.isArray(patient.voiceRecordings) ? patient.voiceRecordings : [])];
+    savePatientsToDisk();
+    syncPatientAttachmentsToKea(patient);
+    return entry;
+  },
+
   getPatientById(id) {
     const p = patientsStore.find((pat) => pat.id === id);
     if (!p) return null;
@@ -577,7 +703,8 @@ export const patientService = {
     }
 
     // Campos inmutables protegidos: name, lastName, sex, birthDate
-    const { name, lastName, sex, birthDate, age, id: ignoredId, editedBy, ...allowedUpdates } = updateData;
+    // voiceRecordings lo administra solo el servidor (POST /api/voice/recordings): una ficha con datos viejos no lo pisa
+    const { name, lastName, sex, birthDate, age, id: ignoredId, editedBy, voiceRecordings: ignoredRecordings, ...allowedUpdates } = updateData;
     const editorName = realVetName(editedBy) || 'Sin registrar';
 
     const now = new Date();
@@ -954,13 +1081,18 @@ export const patientService = {
       }
     }
 
-    const orderId = keaSolicitud?.CODIGO || examData.id || `${orderPrefix}-2026-${randomNum}`;
-    const examCode = keaSolicitud?.CODIGO || (isClinicas ? `CLN-2026-${randomNum}` : isMicrobiota ? `MIC-2026-${randomNum}` : `QPCR-2026-${randomNum}`);
+    // El código del examen es el de la columna CODIGO de SOLICITUD_MUESTRA en Kea. Si Kea no registró
+    // la solicitud, el código queda provisional y la sincronización lo reemplaza cuando aparezca en Kea.
+    const keaCodigo = keaSolicitud && !keaSolicitud.notRegistered ? keaSolicitud.CODIGO || null : null;
+    const orderId = keaCodigo || examData.id || `${orderPrefix}-2026-${randomNum}`;
+    const examCode = keaCodigo || (isClinicas ? `CLN-2026-${randomNum}` : isMicrobiota ? `MIC-2026-${randomNum}` : `QPCR-2026-${randomNum}`);
 
     const newOrder = {
       id: orderId,
       examCode,
-      solicitudCodigo: keaSolicitud?.CODIGO || null,
+      solicitudCodigo: keaCodigo,
+      keaCodigoPendiente: reqCat === 'qpcr' && !keaCodigo,
+      keaCodigoConfirmado: Boolean(keaCodigo && keaSolicitud?.codigoConfirmado),
       keaRecordId: keaSolicitud?.id || null,
       keaInstanceId: keaSolicitud?.instanceId || keaSolicitud?.instance_id || null,
       workflowStarted: Boolean(keaSolicitud?.workflowStarted),
@@ -1007,6 +1139,8 @@ export const patientService = {
           }))
         : [],
       editCount: 0,
+      // Todo lo que el médico escogió al solicitar ("Ver detalle" de la orden)
+      requestDetail: sanitizeRequestDetail(examData.requestDetail),
       currentStep: 0,
       steps: isClinicas ? [
         { label: 'Solicitud creada', desc: 'Orden médica generada en clínica', date: formattedDate, completed: true },
@@ -1205,6 +1339,7 @@ export const patientService = {
         : 'qPCR TaqMan multiplex en tiempo real',
       agents: examAgents,
       reportUrl: '#',
+      requestDetail: newOrder.requestDetail,
     };
 
     if (isClinicas) {
@@ -1267,7 +1402,7 @@ export const patientService = {
     const patient = patientsStore.find((p) => p.id === patientId);
     if (!patient) throw httpError('Paciente no encontrado', 404);
 
-    const sameCode = (o) => o && orderId && [o.id, o.solicitudCodigo, o.examCode, o.orderId].some((c) => c && String(c) === String(orderId));
+    const sameCode = (o) => orderHasCode(o, orderId);
     const active = sameCode(patient.activeExamOrder) ? patient.activeExamOrder : null;
     const historic = active ? null : (patient.qpcrExams || []).find(sameCode);
     const order = active || historic;
@@ -1840,6 +1975,7 @@ export const patientService = {
             microbiotaExams: current.microbiotaExams || [],
             documents: current.documents || [],
             clinicalDocuments: current.clinicalDocuments || [],
+            voiceRecordings: current.voiceRecordings || [],
             auditHistory: current.auditHistory || [],
           };
           updated++;
@@ -1916,6 +2052,7 @@ export const patientService = {
 
         const byCode = new Map();
         const latestByPatient = new Map();
+        const solicitudesByPatient = new Map();
         // Solicitud más reciente de cada paciente que trae signos vitales (columnas de SOLICITUD_MUESTRA)
         const latestVitalsByPatient = new Map();
 
@@ -1932,6 +2069,10 @@ export const patientService = {
           const patCode = String(sol.PACIENTE || '').trim();
           if (patCode && !latestByPatient.has(patCode)) {
             latestByPatient.set(patCode, sol);
+          }
+          if (patCode && code) {
+            if (!solicitudesByPatient.has(patCode)) solicitudesByPatient.set(patCode, []);
+            solicitudesByPatient.get(patCode).push(sol);
           }
           if (patCode && !latestVitalsByPatient.has(patCode)) {
             const vitals = vitalSignsFromKeaSolicitud(sol);
@@ -1988,18 +2129,18 @@ export const patientService = {
           let matchedSol = null;
 
           if (activeOrder) {
-            const lookupKey = activeOrder.solicitudCodigo || activeOrder.id || activeOrder.examCode;
-            if (lookupKey && byCode.has(String(lookupKey).trim())) {
-              matchedSol = byCode.get(String(lookupKey).trim());
-            } else if (
-              patient.id &&
-              latestByPatient.has(String(patient.id).trim()) &&
-              String(lookupKey || '').startsWith('SOL-')
-            ) {
-              matchedSol = latestByPatient.get(String(patient.id).trim());
-              if (matchedSol?.CODIGO && activeOrder.solicitudCodigo !== matchedSol.CODIGO) {
-                activeOrder.solicitudCodigo = matchedSol.CODIGO;
-              }
+            const lookupKeys = [activeOrder.solicitudCodigo, activeOrder.id, activeOrder.examCode]
+              .map((k) => String(k || '').trim())
+              .filter(Boolean);
+            const directKey = lookupKeys.find((k) => byCode.has(k));
+            if (directKey) {
+              matchedSol = byCode.get(directKey);
+            } else {
+              matchedSol = findKeaSolicitudForOrder(patient, activeOrder, solicitudesByPatient, byCode);
+            }
+            // El código visible del examen es siempre el CODIGO de SOLICITUD_MUESTRA en Kea
+            if (matchedSol?.CODIGO && adoptKeaSolicitudCode(patient, activeOrder, matchedSol.CODIGO)) {
+              updatedCount++;
             }
           } else if (patient.id && latestByPatient.has(String(patient.id).trim())) {
             // Solo crear activeExamOrder desde Kea si el paciente aún no tiene orden activa

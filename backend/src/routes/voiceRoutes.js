@@ -1,6 +1,8 @@
 ﻿import express, { Router } from 'express';
 import { voiceService } from '../services/voiceService.js';
 import { requireSession } from '../middlewares/sessionAuth.js';
+import { fileStorageService } from '../services/fileStorageService.js';
+import { patientService } from '../services/patientService.js';
 
 const router = Router();
 router.use(requireSession);
@@ -34,6 +36,39 @@ router.post(
 router.post('/extract', handle(async (req) => {
   const { transcript, currentSection, scope } = req.body || {};
   return voiceService.extract(transcript, currentSection, scope);
+}));
+
+// Audio completo de un dictado: se guarda privado en Cloudinary y el enlace queda en el paciente
+// (y en Kea, columna de adjuntos de PACIENTE). Body: { patientId, dataUrl, transcript, durationSec, context }
+const publicBase = (req) => (process.env.PUBLIC_API_URL || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '');
+const statusError = (status, message) => Object.assign(new Error(message), { status });
+
+router.post('/recordings', handle(async (req) => {
+  const { patientId, dataUrl, transcript, durationSec, context } = req.body || {};
+  const id = String(patientId || '').trim();
+  if (!id) throw statusError(400, 'Falta el paciente del dictado.');
+  const owns = patientService.patientBelongsTo(id, req.auth.nit, req.auth.clinicId);
+  if (owns === null) throw statusError(404, 'Paciente no encontrado.');
+  if (!owns) throw statusError(403, 'Este paciente no pertenece a tu veterinaria.');
+
+  const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+  const ref = await fileStorageService.upload({
+    dataUrl,
+    fileName: `dictado-${id}-${stamp}`,
+    category: 'dictado-voz',
+    ownerId: id,
+    allowAudio: true,
+  });
+  const recording = patientService.addVoiceRecording(id, {
+    ...ref,
+    fileName: `dictado-${stamp}.${ref.format || 'webm'}`,
+    url: `${publicBase(req)}/api/files/${ref.token}`,
+    transcript,
+    durationSec: Number(durationSec),
+    context,
+    recordedBy: req.auth.vet?.nombre || req.auth.clinic?.nombreVeterinaria || req.auth.clinic?.nombre || '',
+  });
+  return { recording };
 }));
 
 export default router;

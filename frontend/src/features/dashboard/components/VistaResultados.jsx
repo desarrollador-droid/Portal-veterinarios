@@ -490,7 +490,7 @@ export default function VistaResultados({
   }, [allResults, searchTerm, categoryFilter, filterResult]);
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-6 animate-in fade-in duration-200">
+    <div className="resultados-vista max-w-6xl mx-auto sm:px-6 py-1 sm:py-6 space-y-4 sm:space-y-6 animate-in fade-in duration-200">
       {/* Encabezado del Módulo de Resultados */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
@@ -498,7 +498,7 @@ export default function VistaResultados({
             <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-rose-100 dark:bg-rose-950/70 text-rose-800 dark:text-rose-300 border border-rose-200 dark:border-rose-900/60">
               MÓDULO DE RESULTADOS
             </span>
-            <span className="text-xs text-slate-400 dark:text-slate-400 font-medium">
+            <span className="max-sm:hidden text-xs text-slate-400 dark:text-slate-400 font-medium">
               · Diagnóstico Molecular, Clínico & Microbiota
             </span>
           </div>
@@ -512,7 +512,7 @@ export default function VistaResultados({
 
         <button
           onClick={() => onNavigateToNewExam?.(null, 'nuevo')}
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#6F2BCC] hover:bg-[#581ea3] text-white font-bold text-xs shadow-xs transition-all cursor-pointer self-start sm:self-auto"
+          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#6F2BCC] hover:bg-[#581ea3] text-white font-bold text-xs shadow-xs transition-all cursor-pointer self-start sm:self-auto max-sm:w-full max-sm:justify-center max-sm:py-3"
         >
           <span>✨</span> Solicitar nuevo examen
         </button>
@@ -546,7 +546,7 @@ export default function VistaResultados({
       {/* Barra de Filtros Principales: Búsqueda, Categoría y Estado */}
       <div className="space-y-3">
         {/* Pestañas de Selección de Categoría */}
-        <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
+        <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none max-sm:-mx-3 max-sm:px-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <button
             type="button"
             onClick={() => setCategoryFilter('all')}
@@ -557,7 +557,7 @@ export default function VistaResultados({
             }`}
           >
             <span>📋</span>
-            <span>Todos los Exámenes</span>
+            <span>Todos<span className="max-sm:hidden"> los Exámenes</span></span>
             <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-black/10 dark:bg-white/20">
               {categoryCounts.all}
             </span>
@@ -573,7 +573,7 @@ export default function VistaResultados({
             }`}
           >
             <span>🧬</span>
-            <span>Biología Molecular (qPCR)</span>
+            <span><span className="max-sm:hidden">Biología Molecular (</span>qPCR<span className="max-sm:hidden">)</span></span>
             <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-black/10 dark:bg-white/20">
               {categoryCounts.qpcr}
             </span>
@@ -594,7 +594,7 @@ export default function VistaResultados({
             }`}
           >
             <span>🏥</span>
-            <span>Portafolio Clínico (223 Pruebas)</span>
+            <span><span className="max-sm:hidden">Portafolio </span>Clínico<span className="max-sm:hidden"> (223 Pruebas)</span></span>
             <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-black/10 dark:bg-white/20">
               {categoryCounts.clinicas}
             </span>
@@ -610,7 +610,7 @@ export default function VistaResultados({
             }`}
           >
             <span>🦠</span>
-            <span>Microbiota 16S (NGS)</span>
+            <span>Microbiota<span className="max-sm:hidden"> 16S (NGS)</span></span>
             <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-black/10 dark:bg-white/20">
               {categoryCounts.microbiota}
             </span>
@@ -618,7 +618,7 @@ export default function VistaResultados({
         </div>
 
         {/* Barra de Filtros: Buscador + Filtro Positivos/Negativos */}
-        <div className="bg-white dark:bg-[#150f28] rounded-2xl p-4 border border-slate-200/80 dark:border-[#2f2257] shadow-2xs flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div className="bg-white dark:bg-[#150f28] rounded-2xl p-3 sm:p-4 border border-slate-200/80 dark:border-[#2f2257] shadow-2xs flex flex-col sm:flex-row items-center justify-between gap-3">
           <div className="flex items-center gap-2 w-full sm:w-96">
             <span className="text-slate-400 text-sm">🔍</span>
             <input
@@ -639,9 +639,9 @@ export default function VistaResultados({
             )}
           </div>
 
-          <div className="flex items-center gap-2 self-start sm:self-auto">
-            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">Estado:</span>
-            <div className="flex rounded-xl bg-slate-100 dark:bg-[#1b1434] p-0.5 border border-slate-200 dark:border-[#2f2257] text-xs font-bold">
+          <div className="flex items-center gap-2 self-start sm:self-auto max-sm:w-full">
+            <span className="max-sm:hidden text-xs font-semibold text-slate-500 dark:text-slate-400">Estado:</span>
+            <div className="flex max-sm:grid max-sm:grid-cols-3 max-sm:w-full max-sm:[&>button]:px-1 max-sm:[&>button]:py-1.5 rounded-xl bg-slate-100 dark:bg-[#1b1434] p-0.5 border border-slate-200 dark:border-[#2f2257] text-xs font-bold">
               <button
                 onClick={() => setFilterResult('all')}
                 className={`px-3 py-1 rounded-lg transition-all cursor-pointer ${
@@ -660,7 +660,7 @@ export default function VistaResultados({
                     : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white'
                 }`}
               >
-                Con Positivos / Alterados
+                <span className="max-sm:hidden">Con </span>Positivos<span className="max-sm:hidden"> / Alterados</span>
               </button>
               <button
                 onClick={() => setFilterResult('negative')}
@@ -670,7 +670,7 @@ export default function VistaResultados({
                     : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white'
                 }`}
               >
-                Negativos / Normales
+                <span className="max-sm:hidden">Negativos / </span>Normales
               </button>
             </div>
           </div>
@@ -696,7 +696,7 @@ export default function VistaResultados({
               >
                 {/* Cabecera del Examen con Alta Trazabilidad del Paciente */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100 dark:border-[#2f2257]/60">
-                  <div className="flex items-center gap-3.5">
+                  <div className="flex items-start sm:items-center gap-3 sm:gap-3.5 min-w-0">
                     {/* Avatar de la Mascota con Distintivo de Categoría */}
                     <div className="relative shrink-0">
                       <div className="w-12 h-12 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/50 flex items-center justify-center text-2xl shadow-2xs">
@@ -763,7 +763,7 @@ export default function VistaResultados({
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
+                  <div className="flex items-center gap-2 self-start sm:self-auto shrink-0 max-sm:w-full max-sm:[&>button]:flex-1 max-sm:[&>button]:justify-center max-sm:[&>button]:py-2">
                     {hasFicha && (
                     <button
                       onClick={() => onSelectPatient(item.patient)}
@@ -844,7 +844,7 @@ export default function VistaResultados({
                     {item.agents.map((agent, aIdx) => (
                       <div
                         key={aIdx}
-                        className={`p-3 rounded-2xl border transition-all flex items-center justify-between ${
+                        className={`p-3 rounded-2xl border transition-all flex items-center justify-between max-sm:gap-x-3 max-sm:gap-y-1.5 ${
                           agent.isPositive || agent.isAltered
                             ? 'bg-rose-50/80 dark:bg-rose-950/40 border-rose-300 dark:border-rose-900 ring-1 ring-rose-200 dark:ring-rose-800'
                             : agent.isPending
@@ -929,7 +929,7 @@ export default function VistaResultados({
                     )}
                   </div>
 
-                  <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
+                  <div className="flex items-center gap-2 w-full sm:w-auto justify-end max-sm:flex-wrap max-sm:[&>button]:flex-1 max-sm:[&>button]:justify-center max-sm:[&>button]:py-2">
                     {!hasFicha && (
                       <span className="text-[11px] text-slate-400 dark:text-slate-500 font-medium">
                         Muestra sin paciente enlazado en el portal
@@ -941,7 +941,7 @@ export default function VistaResultados({
                       onClick={() => onSelectPatient?.(item.patient)}
                       className="px-3.5 py-1.5 rounded-xl border border-slate-200 dark:border-[#2f2257] hover:bg-slate-50 dark:hover:bg-[#1f163d] text-slate-700 dark:text-slate-200 font-bold text-xs transition-colors cursor-pointer flex items-center gap-1.5"
                     >
-                      <span>📄</span> Ver Ficha de {item.patient.name}
+                      <span>📄</span> Ver Ficha<span className="max-sm:hidden"> de {item.patient.name}</span>
                     </button>
                     )}
 
@@ -951,7 +951,7 @@ export default function VistaResultados({
                         onClick={() => onNavigateToNewExam?.(item.patient, 'control')}
                         className="px-4 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white font-extrabold text-xs flex items-center gap-1.5 shadow-xs cursor-pointer transition-all"
                       >
-                        <span>🔄</span> Solicitar control qPCR (-15% dcto)
+                        <span>🔄</span> <span className="max-sm:hidden">Solicitar c</span><span className="sm:hidden">C</span>ontrol qPCR (-15%<span className="max-sm:hidden"> dcto</span>)
                       </button>
                     )}
                   </div>
@@ -961,7 +961,7 @@ export default function VistaResultados({
           })}
         </div>
       ) : (
-        <div className="bg-white dark:bg-[#150f28] rounded-3xl border border-slate-200/80 dark:border-[#2f2257] p-12 text-center shadow-2xs space-y-3">
+        <div className="bg-white dark:bg-[#150f28] rounded-3xl border border-slate-200/80 dark:border-[#2f2257] p-6 sm:p-12 text-center shadow-2xs space-y-3">
           <span className="text-4xl block">📋</span>
           <h3 className="text-base font-bold text-slate-800 dark:text-white">No se encontraron resultados con ese criterio</h3>
           <p className="text-xs text-slate-500 dark:text-slate-400">Prueba ajustando los filtros de búsqueda o solicitando un nuevo examen.</p>

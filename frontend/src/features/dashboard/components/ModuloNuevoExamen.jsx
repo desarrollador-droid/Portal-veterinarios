@@ -17,6 +17,8 @@ export default function ModuloNuevoExamen({
   onClose,
   onRequest,
   onNavigateToTracking,
+  initialDraft = null,
+  draftControlRef = null,
 }) {
   return (
     <div className="w-full min-h-[calc(100vh-80px)] py-4">
@@ -32,6 +34,8 @@ export default function ModuloNuevoExamen({
         onClose={onClose}
         onRequest={onRequest}
         onNavigateToTracking={onNavigateToTracking}
+        initialDraft={initialDraft}
+        draftControlRef={draftControlRef}
       />
     </div>
   );

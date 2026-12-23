@@ -175,10 +175,10 @@ export default function PaginaPreRegistroTutor({ code }) {
   };
 
   const header = (
-    <div className="bg-[#2B017C] text-white px-5 pt-8 pb-10">
+    <div className="bg-[#2B017C] text-white px-4 min-[380px]:px-5 pt-6 sm:pt-8 pb-10">
       <div className="max-w-xl mx-auto">
         <div className="text-xs font-bold uppercase tracking-widest text-[#01FADA]">Pre-registro de paciente</div>
-        <h1 className="text-2xl font-extrabold mt-1">{clinic?.nombre || 'Tu veterinaria'}</h1>
+        <h1 className="text-xl min-[380px]:text-2xl font-extrabold mt-1 break-words">{clinic?.nombre || 'Tu veterinaria'}</h1>
         {clinic?.ciudad && <p className="text-sm text-purple-200 mt-0.5">{clinic.ciudad}</p>}
       </div>
     </div>
@@ -187,7 +187,7 @@ export default function PaginaPreRegistroTutor({ code }) {
   if (loadError) {
     return (
       <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
-        <div className="max-w-md w-full bg-white rounded-3xl border border-slate-200 p-8 text-center shadow-sm">
+        <div className="max-w-md w-full bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 text-center shadow-sm">
           <div className="text-4xl mb-3">🔗</div>
           <h1 className="text-lg font-extrabold text-slate-900">No pudimos abrir el registro</h1>
           <p className="text-sm text-slate-600 mt-2">{loadError}</p>
@@ -208,8 +208,8 @@ export default function PaginaPreRegistroTutor({ code }) {
     return (
       <div className="min-h-screen bg-slate-50">
         {header}
-        <div className="max-w-xl mx-auto px-5 -mt-6 pb-10">
-          <div className="bg-white rounded-3xl border border-slate-200 p-8 text-center shadow-sm">
+        <div className="max-w-xl mx-auto px-3 min-[380px]:px-5 -mt-6 pb-10">
+          <div className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 text-center shadow-sm">
             <div className="w-16 h-16 mx-auto rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center text-3xl">✓</div>
             <h2 className="text-xl font-extrabold text-slate-900 mt-4">
               {done.duplicate ? 'Ya teníamos este registro' : '¡Registro recibido!'}
@@ -235,8 +235,8 @@ export default function PaginaPreRegistroTutor({ code }) {
   return (
     <div className="min-h-screen bg-slate-50">
       {header}
-      <form onSubmit={handleSubmit} noValidate className="max-w-xl mx-auto px-5 -mt-6 pb-12 space-y-5">
-        <div className="bg-white rounded-3xl border border-slate-200 p-5 shadow-sm text-sm text-slate-600 leading-relaxed">
+      <form onSubmit={handleSubmit} noValidate className="max-w-xl mx-auto px-3 min-[380px]:px-5 -mt-6 pb-12 space-y-4 sm:space-y-5">
+        <div className="bg-white rounded-3xl border border-slate-200 p-4 min-[380px]:p-5 shadow-sm text-sm text-slate-600 leading-relaxed">
           Llena estos datos antes de tu cita para agilizar la atención. Solo toma un par de minutos.
           Los campos con <span className="text-rose-500 font-bold">*</span> son obligatorios.
         </div>
@@ -254,7 +254,7 @@ export default function PaginaPreRegistroTutor({ code }) {
         />
 
         {/* TUTOR */}
-        <section className="bg-white rounded-3xl border border-slate-200 p-5 shadow-sm space-y-4">
+        <section className="bg-white rounded-3xl border border-slate-200 p-4 min-[380px]:p-5 shadow-sm space-y-4">
           <h2 className="text-base font-extrabold text-[#2B017C]">👤 Tus datos</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Field id="f-ownerFirstName" label="Nombres" required error={errors.ownerFirstName}>
@@ -264,7 +264,7 @@ export default function PaginaPreRegistroTutor({ code }) {
               <input className={inputCls(errors.ownerLastName)} value={form.ownerLastName} onChange={(e) => set('ownerLastName', e.target.value)} autoComplete="family-name" maxLength={60} />
             </Field>
           </div>
-          <div className="grid grid-cols-[110px_1fr] gap-3">
+          <div className="grid grid-cols-[110px_1fr] max-sm:grid-cols-[124px_minmax(0,1fr)] gap-3">
             <Field id="f-ownerDocumentType" label="Documento" required error={errors.ownerDocumentType}>
               <select className={inputCls(errors.ownerDocumentType)} value={form.ownerDocumentType} onChange={(e) => set('ownerDocumentType', e.target.value)}>
                 {DOCUMENT_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
@@ -302,7 +302,7 @@ export default function PaginaPreRegistroTutor({ code }) {
         </section>
 
         {/* MASCOTA */}
-        <section className="bg-white rounded-3xl border border-slate-200 p-5 shadow-sm space-y-4">
+        <section className="bg-white rounded-3xl border border-slate-200 p-4 min-[380px]:p-5 shadow-sm space-y-4">
           <h2 className="text-base font-extrabold text-[#2B017C]">🐾 Tu mascota</h2>
           <Field id="f-name" label="Nombre" required error={errors.name}>
             <input className={inputCls(errors.name)} value={form.name} onChange={(e) => set('name', e.target.value)} maxLength={40} />
@@ -340,9 +340,9 @@ export default function PaginaPreRegistroTutor({ code }) {
               hasError={errors.sex}
             />
           </Field>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-3 [&>div]:min-w-0">
             <Field id="f-birthDate" label="Fecha de nacimiento" required error={errors.birthDate} hint="Aproximada si no la sabes">
-              <input className={inputCls(errors.birthDate)} type="date" max={todayIso()} value={form.birthDate} onChange={(e) => set('birthDate', e.target.value)} />
+              <input className={`${inputCls(errors.birthDate)} max-sm:min-w-0 max-sm:min-h-[3.125rem] max-sm:appearance-none max-sm:[&::-webkit-date-and-time-value]:text-left`} type="date" max={todayIso()} value={form.birthDate} onChange={(e) => set('birthDate', e.target.value)} />
             </Field>
             <Field id="f-weight" label="Peso (kg)" error={errors.weight} hint="Si lo sabes">
               <input className={inputCls(errors.weight)} value={form.weight} onChange={(e) => set('weight', e.target.value.replace(/[^0-9.,]/g, ''))} inputMode="decimal" maxLength={6} />
@@ -370,7 +370,7 @@ export default function PaginaPreRegistroTutor({ code }) {
         </section>
 
         {/* AUTORIZACIÓN DE DATOS */}
-        <section id="f-consent" className={`bg-white rounded-3xl border p-5 shadow-sm ${errors.consent ? 'border-rose-400' : 'border-slate-200'}`}>
+        <section id="f-consent" className={`bg-white rounded-3xl border p-4 min-[380px]:p-5 shadow-sm ${errors.consent ? 'border-rose-400' : 'border-slate-200'}`}>
           <label className="flex items-start gap-3 cursor-pointer">
             <input
               type="checkbox"

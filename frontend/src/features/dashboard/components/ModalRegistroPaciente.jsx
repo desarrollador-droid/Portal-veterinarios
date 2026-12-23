@@ -585,10 +585,10 @@ export default function ModalRegistroPaciente({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-3 sm:p-4 overflow-y-auto">
-      <div className="bg-white rounded-3xl max-w-4xl w-full shadow-2xl border border-slate-100 overflow-hidden my-4 max-h-[95vh] flex flex-col animate-in fade-in zoom-in-95 duration-150">
+      <div className="modal-paciente bg-white rounded-3xl max-w-4xl w-full min-w-0 shadow-2xl border border-slate-100 overflow-hidden my-4 max-h-[95vh] max-sm:max-h-[calc(100dvh-1rem)] flex flex-col animate-in fade-in zoom-in-95 duration-150">
         {/* Cabecera Wizard */}
-        <div className="bg-[#2B017C] text-white px-6 sm:px-8 py-4.5 border-b border-[#01FADA]/30 flex items-center justify-between shrink-0">
-          <div>
+        <div className="bg-[#2B017C] text-white px-4 sm:px-8 py-3.5 sm:py-4.5 border-b border-[#01FADA]/30 flex flex-nowrap items-center justify-between gap-3 shrink-0">
+          <div className="min-w-0">
             <div className="flex items-center gap-2">
               <span className="text-xl">🐾</span>
               <h3 className="text-base sm:text-lg font-extrabold tracking-tight">
@@ -601,7 +601,8 @@ export default function ModalRegistroPaciente({
           </div>
           <button
             onClick={onClose}
-            className="text-white/70 hover:text-white font-bold text-2xl cursor-pointer"
+            aria-label="Cerrar"
+            className="shrink-0 text-white/70 hover:text-white font-bold text-2xl cursor-pointer"
           >
             ✕
           </button>
@@ -609,7 +610,7 @@ export default function ModalRegistroPaciente({
 
         {/* Stepper horizontal con las 3 etapas */}
         <div className="bg-slate-50 border-b border-slate-200 px-4 sm:px-6 py-2.5 overflow-x-auto shrink-0">
-          <div className="flex items-center justify-between gap-2 max-w-2xl mx-auto">
+          <div className="flex flex-nowrap items-center justify-between gap-1.5 sm:gap-2 max-w-2xl mx-auto">
             {stepsMetadata.map((st) => (
               <button
                 key={st.num}
@@ -619,7 +620,7 @@ export default function ModalRegistroPaciente({
                     setCurrentStep(st.num);
                   }
                 }}
-                className={`flex items-center gap-2 py-1.5 px-3.5 rounded-xl text-xs font-bold transition-all ${
+                className={`flex items-center gap-2 py-1.5 px-2.5 sm:px-3.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${
                   currentStep === st.num
                     ? 'bg-[#6F2BCC] text-white shadow-xs'
                     : st.num < currentStep
@@ -632,14 +633,14 @@ export default function ModalRegistroPaciente({
                 }`}>
                   {st.num < currentStep ? '✓' : st.num}
                 </span>
-                <span>{st.title}</span>
+                <span className={currentStep === st.num ? '' : 'max-sm:hidden'}>{st.title}</span>
               </button>
             ))}
           </div>
         </div>
 
         {/* Contenedor con scroll para los formularios */}
-        <div id="new-patient-modal-content" className="p-6 sm:p-8 overflow-y-auto space-y-6 flex-1">
+        <div id="new-patient-modal-content" className="p-3.5 sm:p-8 overflow-y-auto overflow-x-hidden space-y-4 sm:space-y-6 flex-1">
           {/* Banner de Alerta Visual Diseñada para Campos Pendientes */}
           {formAlert && (
             <div className="relative overflow-hidden p-4 sm:p-5 rounded-3xl bg-gradient-to-r from-amber-500/15 via-amber-500/10 to-orange-500/5 dark:from-amber-950/40 dark:via-amber-900/30 dark:to-orange-950/20 border-l-4 border-l-amber-500 border border-amber-400 dark:border-amber-500/60 shadow-xl shadow-amber-500/10 animate-in fade-in slide-in-from-top-3 duration-200">
@@ -1876,26 +1877,26 @@ export default function ModalRegistroPaciente({
         </div>
 
         {/* Footer con botones de navegación y acciones finales */}
-        <div className="bg-slate-50 border-t border-slate-200 px-6 py-4 flex items-center justify-between shrink-0">
-          <div>
+        <div className="bg-slate-50 border-t border-slate-200 px-3 sm:px-6 py-3 sm:py-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:pb-4 flex max-sm:flex-col-reverse max-sm:items-stretch items-center justify-between max-sm:gap-2 shrink-0">
+          <div className="max-sm:empty:hidden">
             {currentStep > 1 && (
               <button
                 type="button"
                 onClick={handlePrev}
                 disabled={submitting}
-                className="px-4 py-2 border border-slate-300 text-slate-700 rounded-xl text-xs font-bold hover:bg-white transition-all cursor-pointer"
+                className="max-sm:w-full max-sm:py-2.5 px-4 py-2 border border-slate-300 text-slate-700 rounded-xl text-xs font-bold hover:bg-white transition-all cursor-pointer"
               >
                 ← Anterior
               </button>
             )}
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 max-sm:w-full">
             <button
               type="button"
               onClick={onClose}
               disabled={submitting}
-              className="px-4 py-2 text-slate-500 hover:text-slate-700 text-xs font-bold cursor-pointer"
+              className="max-sm:hidden px-4 py-2 text-slate-500 hover:text-slate-700 text-xs font-bold cursor-pointer"
             >
               Cancelar
             </button>
@@ -1904,18 +1905,18 @@ export default function ModalRegistroPaciente({
               <button
                 type="button"
                 onClick={handleNext}
-                className="px-5 py-2.5 bg-[#6F2BCC] hover:bg-[#581ea3] text-white rounded-xl text-xs font-extrabold transition-all shadow-xs cursor-pointer flex items-center gap-1.5"
+                className="max-sm:flex-1 max-sm:justify-center max-sm:py-3 px-5 py-2.5 bg-[#6F2BCC] hover:bg-[#581ea3] text-white rounded-xl text-xs font-extrabold transition-all shadow-xs cursor-pointer flex items-center gap-1.5"
               >
                 <span>Siguiente etapa</span>
                 <span>→</span>
               </button>
             ) : (
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 max-sm:flex-1 max-sm:grid max-sm:grid-cols-2">
                 <button
                   type="button"
                   onClick={() => handleSubmit(false)}
                   disabled={submitting}
-                  className="px-4 py-2.5 border-2 border-[#6F2BCC] text-[#6F2BCC] hover:bg-purple-50 rounded-xl text-xs font-extrabold transition-all cursor-pointer"
+                  className="max-sm:py-3 px-4 py-2.5 border-2 border-[#6F2BCC] text-[#6F2BCC] hover:bg-purple-50 rounded-xl text-xs font-extrabold transition-all cursor-pointer"
                 >
                   {submitting ? 'Guardando...' : 'Guardar Paciente'}
                 </button>
@@ -1923,9 +1924,9 @@ export default function ModalRegistroPaciente({
                   type="button"
                   onClick={() => handleSubmit(true)}
                   disabled={submitting}
-                  className="px-5 py-2.5 bg-[#6F2BCC] hover:bg-[#581ea3] text-white rounded-xl text-xs font-black transition-all shadow-md cursor-pointer flex items-center gap-1.5"
+                  className="max-sm:justify-center max-sm:px-2 max-sm:py-3 px-5 py-2.5 bg-[#6F2BCC] hover:bg-[#581ea3] text-white rounded-xl text-xs font-black transition-all shadow-md cursor-pointer flex items-center gap-1.5"
                 >
-                  <span>{submitting ? 'Procesando...' : 'Guardar y Solicitar Examen'}</span>
+                  <span>{submitting ? 'Procesando...' : <>Guardar y <span className="max-sm:hidden">Solicitar </span>Examen</>}</span>
                   <span>✨</span>
                 </button>
               </div>

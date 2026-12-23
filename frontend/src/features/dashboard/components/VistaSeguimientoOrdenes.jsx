@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import SeguimientoEnvio from './SeguimientoEnvio.jsx';
+import BotonDetalleOrden from './DetalleOrdenSolicitud.jsx';
 import PanelMuestrasFaltantes from './PanelMuestrasFaltantes.jsx';
 
 export default function VistaSeguimientoOrdenes({
@@ -558,12 +559,15 @@ export default function VistaSeguimientoOrdenes({
                   </div>
                 </div>
 
-                <button
-                  onClick={() => onSelectPatient(patient)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 hover:border-slate-300 text-slate-700 font-bold text-xs transition-all cursor-pointer self-start sm:self-auto hover:bg-slate-50"
-                >
-                  Ver ficha completa →
-                </button>
+                <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto max-sm:w-full max-sm:[&>button]:flex-1 max-sm:[&>button]:justify-center">
+                  <BotonDetalleOrden order={order} patientName={` `.trim()} />
+                  <button
+                    onClick={() => onSelectPatient(patient)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 hover:border-slate-300 text-slate-700 font-bold text-xs transition-all cursor-pointer hover:bg-slate-50"
+                  >
+                    Ver ficha completa →
+                  </button>
+                </div>
               </div>
 
               {/* Componente SeguimientoEnvio para esta orden */}

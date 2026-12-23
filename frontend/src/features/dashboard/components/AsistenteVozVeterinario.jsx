@@ -112,6 +112,9 @@ export default function AsistenteVozVeterinario({
   guide = null,
   question = null,
   questionOnly = false, // solo la pregunta hablada: sin panel de dictado ni barra lateral
+  // { patientId, context }: guarda el audio completo de cada dictado en el paciente (y su enlace en Kea)
+  audioArchive = null,
+  onRecordingSaved,
 }) {
   const [status, setStatus] = useState(null);
   const [recording, setRecording] = useState(false);
@@ -182,6 +185,19 @@ export default function AsistenteVozVeterinario({
   const sessionRef = useRef(0); // identifica la captura vigente; descarta respuestas atrasadas
   const mimeTypeRef = useRef('');
 
+  // Grabación completa del dictado (en paralelo a los fragmentos) para guardarla en el paciente
+  const fullRecRef = useRef(null);
+  const archiveRef = useRef(audioArchive);
+  archiveRef.current = audioArchive;
+  const onRecordingSavedRef = useRef(onRecordingSaved);
+  onRecordingSavedRef.current = onRecordingSaved;
+  const [archiveState, setArchiveState] = useState(null); // { state: 'saving'|'saved'|'error', message }
+  useEffect(() => {
+    if (archiveState?.state !== 'saved') return undefined;
+    const t = setTimeout(() => setArchiveState(null), 6000);
+    return () => clearTimeout(t);
+  }, [archiveState]);
+
   const contextRef = useRef(contextSection);
   contextRef.current = contextSection;
   const scopeRef = useRef(scope);
@@ -251,6 +267,13 @@ export default function AsistenteVozVeterinario({
     voiceApi.getStatus().then(setStatus);
     refreshMics();
     return () => {
+      // Se cerró el formulario en pleno dictado: ese audio no se guarda (como al cancelar)
+      const rec = fullRecRef.current;
+      fullRecRef.current = null;
+      if (rec) {
+        rec.discard = true;
+        if (rec.recorder.state !== 'inactive') rec.recorder.stop();
+      }
       sessionRef.current += 1;
       const seg = segRef.current;
       segRef.current = null;
@@ -359,6 +382,7 @@ export default function AsistenteVozVeterinario({
     const blob = new Blob(seg.chunks, { type: (seg.recorder.mimeType || 'audio/webm').split(';')[0] });
     if (!seg.discard && !seg.muted && hasSpeech && blob.size >= 1000) {
       sentAnyRef.current = true;
+      spokenSessionsRef.current.add(seg.session);
       const short = vadRef.current.ok && seg.speechMs < (seg.final ? FINAL_SPEECH_MIN_MS : SPEECH_MIN_MS);
       enqueue(blob, seg.session, short);
     }
@@ -385,6 +409,81 @@ export default function AsistenteVozVeterinario({
     recorder.onstop = () => finishSegment(seg);
     recorder.start();
     segRef.current = seg;
+  };
+
+  /* ------------------- audio completo del dictado (archivo) ------------------- */
+
+  const spokenSessionsRef = useRef(new Set()); // sesiones de dictado en las que se captó voz
+
+  /** Graba el dictado completo en paralelo a los fragmentos (solo si hay paciente al que guardarlo). */
+  const startFullRecording = (stream, session) => {
+    const archive = archiveRef.current;
+    // Las respuestas sí / no a una pregunta hablada no son un dictado: no se guardan
+    if (!archive?.patientId || questionOnlyRef.current || autoStartedRef.current) return;
+    try {
+      const mimeType = mimeTypeRef.current;
+      // 32 kbps: voz clara y ~2,4 MB para el máximo de 10 minutos
+      const recorder = new MediaRecorder(stream, { audioBitsPerSecond: 32000, ...(mimeType ? { mimeType } : {}) });
+      const rec = {
+        recorder,
+        session,
+        chunks: [],
+        startedAt: Date.now(),
+        transcriptStart: transcriptRef.current.length,
+        patientId: archive.patientId,
+        context: archive.context || contextLabel || '',
+        discard: false,
+      };
+      recorder.ondataavailable = (e) => { if (e.data.size > 0) rec.chunks.push(e.data); };
+      recorder.onstop = () => saveFullRecording(rec);
+      recorder.start(1000);
+      fullRecRef.current = rec;
+    } catch (_) {
+      fullRecRef.current = null; // sin archivo de audio; el dictado sigue funcionando
+    }
+  };
+
+  /** Termina la grabación completa: se guarda, o se descarta si el dictado se canceló. */
+  const endFullRecording = ({ discard = false } = {}) => {
+    const rec = fullRecRef.current;
+    fullRecRef.current = null;
+    if (!rec) return;
+    rec.discard = discard;
+    rec.durationSec = (Date.now() - rec.startedAt) / 1000;
+    if (rec.recorder.state !== 'inactive') rec.recorder.stop();
+    else saveFullRecording(rec);
+  };
+
+  const saveFullRecording = async (rec) => {
+    if (rec.discard || rec.saved) return;
+    rec.saved = true;
+    const blob = new Blob(rec.chunks, { type: (rec.recorder.mimeType || 'audio/webm').split(';')[0] });
+    if (blob.size < 2000) return;
+    // Espera a que se transcriban todos los fragmentos de este dictado (el último se cierra al detener)
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    for (let i = 0; i < 40; i++) {
+      const pendingQueue = queueRef.current;
+      await pendingQueue.catch(() => {});
+      await new Promise((resolve) => setTimeout(resolve, 60));
+      if (pendingQueue === queueRef.current) break;
+    }
+    if (!spokenSessionsRef.current.has(rec.session)) return; // no se captó voz
+    const full = transcriptRef.current;
+    const transcript = full.slice(Math.min(rec.transcriptStart, full.length)).trim();
+    setArchiveState({ state: 'saving' });
+    try {
+      const saved = await voiceApi.saveRecording({
+        patientId: rec.patientId,
+        blob,
+        transcript,
+        durationSec: rec.durationSec,
+        context: rec.context,
+      });
+      setArchiveState({ state: 'saved' });
+      onRecordingSavedRef.current?.(saved);
+    } catch (err) {
+      setArchiveState({ state: 'error', message: err.message || 'No se pudo guardar el audio del dictado.' });
+    }
   };
 
   /** Cierra el fragmento actual y sigue grabando en uno nuevo (sin cortar el micrófono). */
@@ -469,6 +568,7 @@ export default function AsistenteVozVeterinario({
     autoStartedRef.current = false;
     clearInterval(timerRef.current);
     setRecording(false);
+    endFullRecording();
     const seg = segRef.current;
     segRef.current = null;
     if (seg?.recorder.state === 'recording') {
@@ -509,6 +609,7 @@ export default function AsistenteVozVeterinario({
       const session = ++sessionRef.current;
       startMeter(stream);
       startSegment(stream, session);
+      startFullRecording(stream, session);
 
       setSeconds(0);
       setRecording(true);
@@ -529,6 +630,7 @@ export default function AsistenteVozVeterinario({
   }, [recording, seconds]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const cancelRecording = () => {
+    endFullRecording({ discard: true });
     sessionRef.current += 1; // descarta lo que esté en camino (lo ya llenado se conserva)
     const seg = segRef.current;
     segRef.current = null;
@@ -829,7 +931,7 @@ export default function AsistenteVozVeterinario({
   );
 
   // En celular / tablet el panel solo aparece si hay algo que atender (pregunta, error o cambios por revisar)
-  const compactShowsPanel = Boolean(questionBanner) || Boolean(error) || pending.length > 0;
+  const compactShowsPanel = Boolean(questionBanner) || Boolean(error) || pending.length > 0 || archiveState?.state === 'error';
 
   return (
     <>
@@ -1005,6 +1107,25 @@ export default function AsistenteVozVeterinario({
         <div className="mt-2.5 p-2.5 rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/30 text-red-700 dark:text-red-300 font-semibold flex justify-between gap-2">
           <span>{error}</span>
           <button type="button" onClick={() => setError('')} className="cursor-pointer" aria-label="Cerrar aviso">✕</button>
+        </div>
+      )}
+
+      {archiveState && (
+        <div
+          role="status"
+          aria-live="polite"
+          className={`mt-2.5 p-2.5 rounded-xl border font-semibold flex justify-between gap-2 ${archiveState.state === 'error'
+            ? 'bg-amber-50 dark:bg-amber-500/10 border-amber-200 dark:border-amber-500/30 text-amber-800 dark:text-amber-200'
+            : 'bg-white/70 dark:bg-slate-900/60 border-[#6F2BCC]/20 text-slate-600 dark:text-slate-300'}`}
+        >
+          <span>
+            {archiveState.state === 'saving' && '💾 Guardando el audio del dictado en la ficha del paciente…'}
+            {archiveState.state === 'saved' && '✅ Audio del dictado guardado en la ficha del paciente.'}
+            {archiveState.state === 'error' && `No se pudo guardar el audio del dictado: ${archiveState.message}`}
+          </span>
+          {archiveState.state !== 'saving' && (
+            <button type="button" onClick={() => setArchiveState(null)} className="cursor-pointer" aria-label="Cerrar aviso">✕</button>
+          )}
         </div>
       )}
 

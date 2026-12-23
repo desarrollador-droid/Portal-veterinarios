@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { CLINICAL_EXAMS, CLINICAL_CATEGORIES } from '../data/clinicalCatalogData.js';
 import { firstVetName } from '../utils/vetNames.js';
 import { clinicContact } from '../utils/clinicContact.js';
+import { useDraftSession, useDraftState, useDraftRestoreEffect } from '../utils/examDrafts.js';
 
 // Lista oficial de sintomatología según formulario OSD
 const SYMPTOMS_OPTIONS = [
@@ -59,10 +60,13 @@ export default function FormularioOrdenClinica({
   isModal = false,
   activeClinic = null,
   currentUser = null,
+  draftRegistry = null,
 }) {
+  // Borrador: los campos registrados se guardan y restauran al salir y volver a la solicitud
+  const draftSession = useDraftSession(draftRegistry);
   // Pestañas / Pasos de navegación simplificados (2 pasos limpios y ágiles)
   // 1: muestra_antecedentes | 2: pruebas_pago
-  const [activeStep, setActiveStep] = useState(1);
+  const [activeStep, setActiveStep] = useDraftState(draftSession, 'activeStep', 1);
 
   // ============================================================================
   // PACIENTE SELECCIONADO & BARRA DE BÚSQUEDA
@@ -77,48 +81,48 @@ export default function FormularioOrdenClinica({
   // NADA PREMARCADO: El veterinario debe seleccionar cada opción
   // ============================================================================
   // 1.1 Cobertura VetPlus (ÚNICA aseguradora vinculada)
-  const [isVetPlusInsured, setIsVetPlusInsured] = useState(() => {
+  const [isVetPlusInsured, setIsVetPlusInsured] = useDraftState(draftSession, 'isVetPlusInsured', () => {
     if (activePatient?.owner?.hasVetPlus || activePatient?.hasVetPlus) return 'Sí';
     return ''; // Nada premarcado
   });
-  const [vetPlusAuthCode, setVetPlusAuthCode] = useState(() => {
+  const [vetPlusAuthCode, setVetPlusAuthCode] = useDraftState(draftSession, 'vetPlusAuthCode', () => {
     return activePatient?.owner?.vetPlusCode || activePatient?.vetPlusCode || '';
   });
 
   // 1.2 Estado Sintomático o Asintomático
-  const [isSymptomatic, setIsSymptomatic] = useState(''); // '' (nada premarcado) | 'Sintomático' | 'Asintomático'
-  const [selectedSymptoms, setSelectedSymptoms] = useState([]); // nada premarcado
-  const [otherSymptomText, setOtherSymptomText] = useState('');
-  const [isOtherSymptomChecked, setIsOtherSymptomChecked] = useState(false);
+  const [isSymptomatic, setIsSymptomatic] = useDraftState(draftSession, 'isSymptomatic', ''); // '' (nada premarcado) | 'Sintomático' | 'Asintomático'
+  const [selectedSymptoms, setSelectedSymptoms] = useDraftState(draftSession, 'selectedSymptoms', []); // nada premarcado
+  const [otherSymptomText, setOtherSymptomText] = useDraftState(draftSession, 'otherSymptomText', '');
+  const [isOtherSymptomChecked, setIsOtherSymptomChecked] = useDraftState(draftSession, 'isOtherSymptomChecked', false);
 
   // 1.3 Fecha de Toma y Tipos de Muestra Biológica
-  const [sampleCollectionDate, setSampleCollectionDate] = useState(() => {
+  const [sampleCollectionDate, setSampleCollectionDate] = useDraftState(draftSession, 'sampleCollectionDate', () => {
     return new Date().toISOString().split('T')[0];
   });
-  const [selectedSampleTypes, setSelectedSampleTypes] = useState([]); // Array vacío por defecto
-  const [otherSampleTypeText, setOtherSampleTypeText] = useState('');
-  const [isOtherSampleTypeChecked, setIsOtherSampleTypeChecked] = useState(false);
+  const [selectedSampleTypes, setSelectedSampleTypes] = useDraftState(draftSession, 'selectedSampleTypes', []); // Array vacío por defecto
+  const [otherSampleTypeText, setOtherSampleTypeText] = useDraftState(draftSession, 'otherSampleTypeText', '');
+  const [isOtherSampleTypeChecked, setIsOtherSampleTypeChecked] = useDraftState(draftSession, 'isOtherSampleTypeChecked', false);
 
   // 1.4 Antecedentes Patológicos
-  const [selectedAntecedents, setSelectedAntecedents] = useState([]); // Array vacío por defecto
-  const [otherAntecedentText, setOtherAntecedentText] = useState('');
-  const [isOtherAntecedentChecked, setIsOtherAntecedentChecked] = useState(false);
+  const [selectedAntecedents, setSelectedAntecedents] = useDraftState(draftSession, 'selectedAntecedents', []); // Array vacío por defecto
+  const [otherAntecedentText, setOtherAntecedentText] = useDraftState(draftSession, 'otherAntecedentText', '');
+  const [isOtherAntecedentChecked, setIsOtherAntecedentChecked] = useDraftState(draftSession, 'isOtherAntecedentChecked', false);
 
   // 1.5 Tratamiento Actual
-  const [isInTreatment, setIsInTreatment] = useState(''); // '' (nada premarcado) | 'Sí' | 'No'
-  const [treatmentDetails, setTreatmentDetails] = useState('');
+  const [isInTreatment, setIsInTreatment] = useDraftState(draftSession, 'isInTreatment', ''); // '' (nada premarcado) | 'Sí' | 'No'
+  const [treatmentDetails, setTreatmentDetails] = useDraftState(draftSession, 'treatmentDetails', '');
 
   // ============================================================================
   // SECCIÓN 2: PRUEBAS DIAGNÓSTICAS, CÓDIGO VETPLUS Y MÉTODO DE PAGO
   // NADA PREMARCADO
   // ============================================================================
-  const [selectedCatalogExams, setSelectedCatalogExams] = useState(() => {
+  const [selectedCatalogExams, setSelectedCatalogExams] = useDraftState(draftSession, 'selectedCatalogExams', () => {
     return initialClinicalExam ? [initialClinicalExam] : [];
   });
   const [customTestNameInput, setCustomTestNameInput] = useState('');
-  const [examVetPlusCodes, setExamVetPlusCodes] = useState({}); // { [examId]: { hasVetPlus: boolean, code: string } }
-  const [paymentMethod, setPaymentMethod] = useState(''); // '' (nada premarcado)
-  const [observations, setObservations] = useState('');
+  const [examVetPlusCodes, setExamVetPlusCodes] = useDraftState(draftSession, 'examVetPlusCodes', {}); // { [examId]: { hasVetPlus: boolean, code: string } }
+  const [paymentMethod, setPaymentMethod] = useDraftState(draftSession, 'paymentMethod', ''); // '' (nada premarcado)
+  const [observations, setObservations] = useDraftState(draftSession, 'observations', '');
 
   // Resaltado visual en rojo de campos requeridos (sin alertas de texto largas)
   const [missingFieldIds, setMissingFieldIds] = useState([]);
@@ -500,6 +504,8 @@ export default function FormularioOrdenClinica({
       onSubmitOrder(payload);
     }
   };
+
+  useDraftRestoreEffect(draftSession);
 
   return (
     <div id="clinical-order-container" className="space-y-6 font-body">

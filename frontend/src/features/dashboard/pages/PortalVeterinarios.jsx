@@ -63,6 +63,11 @@ export default function PortalVeterinarios({ currentUser = null, onLogout = null
   const [examModuleType, setExamModuleType] = useState('nuevo');
   const [examModuleCategory, setExamModuleCategory] = useState(null);
   const [examModuleInitialExam, setExamModuleInitialExam] = useState(null);
+  // Borrador a retomar al abrir el módulo, y una llave para montar una solicitud limpia cada vez que se abre
+  const [examModuleDraft, setExamModuleDraft] = useState(null);
+  const [examModuleKey, setExamModuleKey] = useState(0);
+  // La solicitud abierta expone aquí si tiene datos sin enviar (para preguntar antes de salir)
+  const examDraftControlRef = useRef(null);
   const [temporalEvolutionPatient, setTemporalEvolutionPatient] = useState(null);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   // Celular / tablet (< 1024 px): el panel lateral es un menú deslizable
@@ -275,14 +280,25 @@ export default function PortalVeterinarios({ currentUser = null, onLogout = null
   };
 
   // Apertura y gestión del Módulo "Nuevo Examen" desde el panel
-  const handleOpenExamModule = (patient = null, initialType = 'nuevo', initialCategory = null, initialExam = null) => {
-    setExamModulePatient(patient);
-    setExamModuleType(initialType);
-    setExamModuleCategory(initialCategory);
-    setExamModuleInitialExam(initialExam);
-    setSelectedPatient(null);
-    setShowGeneralExamModal(false);
-    setActiveModule('nuevo-examen');
+  // Si hay una solicitud de examen a medio llenar, pregunta (borradores) antes de salir de ella
+  const guardExamLeave = (action) => {
+    const control = activeModule === 'nuevo-examen' ? examDraftControlRef.current : null;
+    if (control?.requestLeave) control.requestLeave(action);
+    else action();
+  };
+
+  const handleOpenExamModule = (patient = null, initialType = 'nuevo', initialCategory = null, initialExam = null, draft = null) => {
+    guardExamLeave(() => {
+      setExamModulePatient(draft ? patient || patients.find((p) => p.id === draft.patientId) || null : patient);
+      setExamModuleType(draft?.examType || initialType);
+      setExamModuleCategory(draft?.category || initialCategory);
+      setExamModuleInitialExam(initialExam);
+      setExamModuleDraft(draft);
+      setExamModuleKey((k) => k + 1);
+      setSelectedPatient(null);
+      setShowGeneralExamModal(false);
+      setActiveModule('nuevo-examen');
+    });
   };
 
   const handleCloseExamModule = () => {
@@ -291,6 +307,7 @@ export default function PortalVeterinarios({ currentUser = null, onLogout = null
     setExamModuleType('nuevo');
     setExamModuleCategory(null);
     setExamModuleInitialExam(null);
+    setExamModuleDraft(null);
   };
 
   const handleNavigateToTracking = () => {
@@ -469,9 +486,12 @@ export default function PortalVeterinarios({ currentUser = null, onLogout = null
           if (mod === 'nuevo-examen') {
             handleOpenExamModule(null);
           } else {
-            setActiveModule(mod);
-            setExamModulePatient(null);
-            setTemporalEvolutionPatient(null);
+            guardExamLeave(() => {
+              setActiveModule(mod);
+              setExamModulePatient(null);
+              setExamModuleDraft(null);
+              setTemporalEvolutionPatient(null);
+            });
           }
         }}
         onOpenNewPatientWizard={can(currentUser, 'crear_pacientes') ? () => { setIsMobileMenuOpen(false); setShowNewPatientWizard(true); } : undefined}
@@ -483,7 +503,7 @@ export default function PortalVeterinarios({ currentUser = null, onLogout = null
         isDesktop={isDesktop}
         isMobileOpen={isMobileMenuOpen}
         onCloseMobile={() => setIsMobileMenuOpen(false)}
-        onLogout={onLogout}
+        onLogout={() => guardExamLeave(onLogout)}
         newResultsCount={labResults.newCount}
       />
 
@@ -579,6 +599,9 @@ export default function PortalVeterinarios({ currentUser = null, onLogout = null
           {/* MÓDULO 2: NUEVO EXAMEN (qPCR WIZARD MODULE) */}
           {activeModule === 'nuevo-examen' && (
             <ModuloNuevoExamen
+              key={examModuleKey}
+              initialDraft={examModuleDraft}
+              draftControlRef={examDraftControlRef}
               patient={examModulePatient}
               currentUser={currentUser}
               activeClinic={activeClinic}
@@ -675,12 +698,12 @@ export default function PortalVeterinarios({ currentUser = null, onLogout = null
           onUpdatePatient={handleUpdatePatient}
           onRequestExam={handleRequestExam}
           onPatientChanged={handlePatientChanged}
-          onNavigateToExamModule={(p, type) => handleOpenExamModule(p, type || 'nuevo')}
-          onNavigateToTemporalEvolution={(p) => {
+          onNavigateToExamModule={(p, type, draft = null) => handleOpenExamModule(p, type || 'nuevo', null, null, draft)}
+          onNavigateToTemporalEvolution={(p) => guardExamLeave(() => {
             setTemporalEvolutionPatient(p);
             setSelectedPatient(null);
             setActiveModule('evolucion-temporal');
-          }}
+          })}
         />
       )}
 

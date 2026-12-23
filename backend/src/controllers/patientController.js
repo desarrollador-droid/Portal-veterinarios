@@ -1,4 +1,5 @@
 import { patientService } from '../services/patientService.js';
+import { examDraftService } from '../services/examDraftService.js';
 
 export const getDashboardStats = async (req, res) => {
   try {
@@ -87,6 +88,14 @@ export const requestExam = async (req, res) => {
   try {
     const { id } = req.params;
     const newOrder = await patientService.requestNewExam(id, req.body);
+    // La solicitud ya se envió: su borrador (si lo había) deja de servir
+    try {
+      if (req.auth?.clinicId && newOrder?.requestCategory) {
+        examDraftService.remove(req.auth.clinicId, id, newOrder.requestCategory);
+      }
+    } catch (err) {
+      console.warn('[Borradores] No se pudo borrar el borrador de la orden enviada:', err.message);
+    }
     return res.status(201).json({
       success: true,
       message: 'Nueva orden de examen qPCR generada exitosamente',

@@ -150,6 +150,38 @@ const fetchKeaRecordsByQuery = async (baseUrl, token, queryString) => {
 };
 
 /**
+ * Busca en SOLICITUD_MUESTRA el registro recién creado por el flujo de Kea para leer su CODIGO real.
+ * Primero por el código que envió el portal; si el flujo asignó otro, por el paciente y la hora de creación.
+ * El flujo puede tardar unos segundos en escribir el registro, por eso reintenta.
+ */
+export const findCreatedSolicitudInKea = async (codigo, pacienteCodigo, sentAtMs, { attempts = 3, delayMs = 1500 } = {}) => {
+  const baseUrl = DEFAULT_KEA_SOLICITUDES_URL;
+  const token = DEFAULT_KEA_SOLICITUDES_TOKEN;
+  if (!baseUrl || !token) return null;
+  const cleanCode = String(codigo || '').trim();
+  const cleanPatient = String(pacienteCodigo || '').trim();
+  for (let attempt = 1; attempt <= attempts; attempt++) {
+    if (cleanCode) {
+      const exact = await fetchKeaRecordsByQuery(baseUrl, token, `CODIGO__eq=${encodeURIComponent(cleanCode)}`);
+      const hit = exact.find((r) => String(r?.CODIGO || '').trim() === cleanCode);
+      if (hit) return hit;
+    }
+    if (cleanPatient) {
+      const byPatient = await fetchKeaRecordsByQuery(baseUrl, token, `PACIENTE__eq=${encodeURIComponent(cleanPatient)}&sort=-FECHA_CREACION&limit=20`);
+      // Solo solicitudes de ese paciente creadas a partir del envío (con margen por diferencia de relojes)
+      const recent = byPatient
+        .filter((r) => String(r?.PACIENTE || '').trim() === cleanPatient && r?.CODIGO)
+        .map((r) => ({ r, t: Date.parse(r.FECHA_CREACION || '') }))
+        .filter(({ t }) => Number.isFinite(t) && t >= sentAtMs - 2 * 60 * 1000 && t <= sentAtMs + 10 * 60 * 1000)
+        .sort((a, b) => Math.abs(a.t - sentAtMs) - Math.abs(b.t - sentAtMs));
+      if (recent.length) return recent[0].r;
+    }
+    if (attempt < attempts) await new Promise((resolve) => setTimeout(resolve, delayMs));
+  }
+  return null;
+};
+
+/**
  * Mapea un registro devuelto por Kea Tools al formato estándar de Paciente del Portal Veterinario
  */
 export const mapKeaRecordToPatient = (record, index = 0, ownersMap = null) => {
@@ -3148,15 +3180,23 @@ export const keaService = {
           const formJson = await formRes.json();
           if (formRes.ok) {
             console.log(`[Kea Workflow] Actividad iniciada en Kea Tools: ${codigo} (instance_id: ${formJson.instance_id}, process: ${formJson.process})`);
+            // El código que vale es el de la columna CODIGO de SOLICITUD_MUESTRA: se confirma en Kea
+            // por si el flujo asignó uno propio en vez del enviado como codigoSolicitud.
+            const keaRecord = await findCreatedSolicitudInKea(codigo, pacienteCodigo, now.getTime());
+            if (keaRecord?.CODIGO && keaRecord.CODIGO !== codigo) {
+              console.log(`[Kea Workflow] Kea asignó el código ${keaRecord.CODIGO} (el portal envió ${codigo}).`);
+            }
             return {
-              CODIGO: codigo,
+              ...formJson,
+              CODIGO: keaRecord?.CODIGO || codigo,
+              codigoConfirmado: Boolean(keaRecord?.CODIGO),
+              keaDbRecordId: keaRecord?.id || null,
               id: formJson.instance_id || formJson.historyprocess || null,
               instanceId: formJson.instance_id || null,
               historyProcess: formJson.historyprocess || null,
               processId: formJson.process || null,
               idP: formJson.idP || null,
               workflowStarted: true,
-              ...formJson,
             };
           }
           console.warn(`[Kea Workflow] external-submissions rechazado (HTTP ${formRes.status}):`, formJson);
@@ -3210,7 +3250,8 @@ export const keaService = {
           const resJson = await response.json();
           if (response.ok && (resJson.status === 'success' || !resJson.status)) {
             console.log(`[Kea DB SOLICITUD_MUESTRA] Solicitud creada por fallback en Kea Tools: ${codigo}`);
-            return { ...(resJson.data || resJson), workflowStarted: false };
+            const created = resJson.data || resJson;
+            return { ...created, CODIGO: created?.CODIGO || codigo, codigoConfirmado: Boolean(created?.CODIGO), workflowStarted: false };
           } else {
             const msg = (resJson.message || JSON.stringify(resJson)).toLowerCase();
             console.warn(`[Kea DB SOLICITUD_MUESTRA] Intento ${attempt} rechazado:`, resJson.message || resJson);
@@ -3226,12 +3267,12 @@ export const keaService = {
               delete payload.VETERINARIO;
               continue;
             }
-            return { ...payload, id: null, workflowStarted: false };
+            return { ...payload, id: null, workflowStarted: false, notRegistered: true };
           }
         } catch (postErr) {
           console.warn(`[Kea DB SOLICITUD_MUESTRA] Error en intento ${attempt}:`, postErr.message);
           if (attempt === 4) {
-            return { ...payload, id: null, workflowStarted: false };
+            return { ...payload, id: null, workflowStarted: false, notRegistered: true };
           }
         }
       }

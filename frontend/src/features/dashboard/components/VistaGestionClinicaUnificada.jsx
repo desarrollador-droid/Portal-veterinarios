@@ -399,26 +399,26 @@ export default function VistaGestionClinicaUnificada({ currentUser = null, activ
   }
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8 space-y-6 max-w-7xl mx-auto">
+    <div className="gestion-clinica sm:p-6 lg:p-8 space-y-4 sm:space-y-6 max-w-7xl mx-auto">
       {/* 1. CABECERA INSTITUCIONAL */}
-      <div className="bg-gradient-to-r from-[#2B017C] via-[#3d02ad] to-[#6F2BCC] rounded-3xl p-6 sm:p-8 text-white shadow-xl shadow-purple-900/10 relative overflow-hidden">
+      <div className="bg-gradient-to-r from-[#2B017C] via-[#3d02ad] to-[#6F2BCC] rounded-3xl p-5 sm:p-8 text-white shadow-xl shadow-purple-900/10 relative overflow-hidden">
         <div className="absolute top-0 right-0 -mt-10 -mr-10 w-64 h-64 bg-[#01FADA]/10 rounded-full blur-3xl pointer-events-none" />
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative z-10">
           <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 bg-white/10 rounded-full text-xs font-semibold text-[#01FADA] border border-white/10 mb-2">
-              <span>👑 Administración Principal Multi-sede</span>
-              <span>·</span>
-              <span>{activeClinic?.nombreVeterinaria || 'Clínica Veterinaria'}</span>
+            <div className="inline-flex items-center gap-2 max-w-full px-3 py-1 bg-white/10 rounded-full text-xs font-semibold text-[#01FADA] border border-white/10 mb-2">
+              <span className="max-sm:hidden">👑 Administración Principal Multi-sede</span>
+              <span className="max-sm:hidden">·</span>
+              <span className="truncate">{activeClinic?.nombreVeterinaria || 'Clínica Veterinaria'}</span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
-              Gestión Integral de Clínica, Sedes & Equipo
+              Gestión<span className="max-sm:hidden"> Integral</span> de Clínica, Sedes & Equipo
             </h1>
             <p className="text-purple-100/90 text-xs sm:text-sm mt-1 max-w-2xl">
               Control centralizado de usuarios médicos, permisos de laboratorio, asignación de sucursales físicas (NIT único consecutivo) y datos corporativos.
             </p>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
             <span className="px-3.5 py-1.5 rounded-xl bg-white/15 backdrop-blur-md border border-white/20 text-xs font-mono font-bold">
               NIT: {activeClinic?.nit || currentUser?.nit || '---'}
             </span>
@@ -429,7 +429,7 @@ export default function VistaGestionClinicaUnificada({ currentUser = null, activ
         </div>
 
         {/* SUBPESTAÑAS UNIFICADAS: EQUIPO | SEDES | DATOS CLÍNICA */}
-        <div className="flex gap-2 mt-6 pt-4 border-t border-white/15 overflow-x-auto">
+        <div className="flex gap-2 mt-5 sm:mt-6 pt-4 border-t border-white/15 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <button
             onClick={() => setActiveTab('equipo')}
             className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer whitespace-nowrap ${
@@ -438,7 +438,7 @@ export default function VistaGestionClinicaUnificada({ currentUser = null, activ
                 : 'text-purple-100 hover:bg-white/10'
             }`}
           >
-            <span>👥</span> Equipo Médico & Usuarios ({veterinarians.length})
+            <span>👥</span> Equipo<span className="max-sm:hidden"> Médico & Usuarios</span> ({veterinarians.length})
           </button>
           <button
             onClick={() => setActiveTab('sedes')}
@@ -448,7 +448,7 @@ export default function VistaGestionClinicaUnificada({ currentUser = null, activ
                 : 'text-purple-100 hover:bg-white/10'
             }`}
           >
-            <span>🏢</span> Sedes & Sucursales ({activeClinic?.sedes?.length || 1})
+            <span>🏢</span> Sedes<span className="max-sm:hidden"> & Sucursales</span> ({activeClinic?.sedes?.length || 1})
           </button>
           <button
             onClick={() => setActiveTab('clinica')}
@@ -458,7 +458,7 @@ export default function VistaGestionClinicaUnificada({ currentUser = null, activ
                 : 'text-purple-100 hover:bg-white/10'
             }`}
           >
-            <span>🏥</span> Perfil & Datos de la Clínica
+            <span>🏥</span> <span className="max-sm:hidden">Perfil & Datos de la </span>Clínica
           </button>
         </div>
       </div>
@@ -470,7 +470,7 @@ export default function VistaGestionClinicaUnificada({ currentUser = null, activ
         <div className="space-y-4 animate-in fade-in duration-150">
           {/* Barra de Filtros y Botón de Nuevo Usuario */}
           <div className="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="flex items-center gap-3 flex-1">
+            <div className="flex max-sm:flex-col max-sm:items-stretch items-center gap-2 sm:gap-3 flex-1">
               <div className="relative flex-1 max-w-md">
                 <span className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400 text-xs">
                   🔍
@@ -500,7 +500,7 @@ export default function VistaGestionClinicaUnificada({ currentUser = null, activ
             {canManage && (
             <button
               onClick={() => setShowAddVetModal(true)}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#6F2BCC] hover:bg-[#581ea3] text-white font-bold text-xs shadow-xs transition-all cursor-pointer shrink-0"
+              className="inline-flex items-center justify-center gap-1.5 px-4 py-2 max-sm:py-2.5 rounded-xl bg-[#6F2BCC] hover:bg-[#581ea3] text-white font-bold text-xs shadow-xs transition-all cursor-pointer shrink-0"
             >
               <span>+</span> Nuevo Profesional Médico
             </button>
@@ -616,13 +616,13 @@ export default function VistaGestionClinicaUnificada({ currentUser = null, activ
                   </div>
 
                   {/* Acciones claras: "Ver" y "Editar" */}
-                  <div className="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
+                  <div className="pt-3 border-t border-slate-100 flex items-center justify-end gap-2 max-sm:[&>button]:flex-1 max-sm:[&>button]:justify-center">
                     <button
                       type="button"
                       onClick={() => handleOpenViewModal(vet)}
                       className="px-3.5 py-1.5 rounded-xl border border-slate-200 hover:border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer"
                     >
-                      <span>👁️</span> Ver Ficha & Permisos
+                      <span>👁️</span> Ver Ficha<span className="max-sm:hidden"> & Permisos</span>
                     </button>
 
                     {canEditVet(vet) && (
@@ -648,7 +648,7 @@ export default function VistaGestionClinicaUnificada({ currentUser = null, activ
       {/* ==================================================================== */}
       {activeTab === 'sedes' && (
         <div className="space-y-4 animate-in fade-in duration-150">
-          <div className="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-xs flex items-center justify-between gap-3">
+          <div className="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-xs flex max-sm:flex-col max-sm:items-stretch items-center justify-between gap-3">
             <div>
               <h3 className="text-sm font-extrabold text-[#2B017C]">
                 Sedes Físicas & Puntos de Recolección de Muestras
@@ -662,7 +662,7 @@ export default function VistaGestionClinicaUnificada({ currentUser = null, activ
               onClick={() => setShowAddSedeModal(true)}
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#6F2BCC] hover:bg-[#581ea3] text-white font-bold text-xs shadow-xs transition-all cursor-pointer shrink-0"
             >
-              <span>+</span> Agregar Sucursal / Sede
+              <span>+</span> Agregar Sucursal<span className="max-sm:hidden"> / Sede</span>
             </button>
             )}
           </div>
@@ -803,7 +803,7 @@ export default function VistaGestionClinicaUnificada({ currentUser = null, activ
             </div>
 
             {isEditingClinicData && (
-              <div className="sm:col-span-2 pt-4 flex justify-end">
+              <div className="sm:col-span-2 pt-4 flex justify-end max-sm:[&>button]:w-full">
                 <button
                   type="submit"
                   className="px-6 py-2.5 rounded-xl bg-[#6F2BCC] hover:bg-[#581ea3] text-white font-bold text-xs shadow-xs transition-all cursor-pointer"
@@ -822,14 +822,14 @@ export default function VistaGestionClinicaUnificada({ currentUser = null, activ
       {viewingVet && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4 overflow-y-auto">
           <div className="bg-white rounded-3xl max-w-2xl w-full shadow-2xl border border-slate-100 overflow-hidden flex flex-col my-4 max-h-[90vh]">
-            <div className="bg-[#2B017C] text-white px-6 py-4 flex items-center justify-between shrink-0">
+            <div className="bg-[#2B017C] text-white px-4 sm:px-6 py-3.5 sm:py-4 flex flex-nowrap items-center justify-between gap-3 shrink-0">
               <div className="flex items-center gap-2">
                 <span className="text-xl">👁️</span>
                 <h3 className="font-extrabold text-base">Ficha del Profesional Médico</h3>
               </div>
               <button
                 onClick={() => setViewingVet(null)}
-                className="text-white/70 hover:text-white font-bold text-xl cursor-pointer"
+                className="shrink-0 text-white/70 hover:text-white font-bold text-xl cursor-pointer"
               >
                 ✕
               </button>
@@ -907,7 +907,7 @@ export default function VistaGestionClinicaUnificada({ currentUser = null, activ
               </div>
             </div>
 
-            <div className="p-4 bg-slate-50 border-t border-slate-200 flex items-center justify-between shrink-0">
+            <div className="p-4 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2 shrink-0 max-sm:[&>button]:flex-1 max-sm:[&>button]:justify-center">
               <button
                 type="button"
                 onClick={() => {
@@ -917,7 +917,7 @@ export default function VistaGestionClinicaUnificada({ currentUser = null, activ
                 }}
                 className="px-4 py-2 bg-[#6F2BCC] hover:bg-[#581ea3] text-white font-bold text-xs rounded-xl flex items-center gap-1.5 cursor-pointer shadow-xs transition-all"
               >
-                <span>✏️</span> Editar Ficha & Permisos
+                <span>✏️</span> Editar<span className="max-sm:hidden"> Ficha & Permisos</span>
               </button>
               <button
                 onClick={() => setViewingVet(null)}
@@ -936,13 +936,13 @@ export default function VistaGestionClinicaUnificada({ currentUser = null, activ
       {editingVet && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4 overflow-y-auto">
           <div className="bg-white rounded-3xl max-w-4xl w-full shadow-2xl border border-slate-100 overflow-hidden flex flex-col my-4 max-h-[92vh]">
-            <div className="bg-[#2B017C] text-white px-6 py-4 flex items-center justify-between shrink-0">
+            <div className="bg-[#2B017C] text-white px-4 sm:px-6 py-3.5 sm:py-4 flex flex-nowrap items-center justify-between gap-3 shrink-0">
               <div className="flex items-center gap-2">
                 <h3 className="font-extrabold text-base">Editar Ficha & Accesos de Veterinario</h3>
               </div>
               <button
                 onClick={() => setEditingVet(null)}
-                className="text-white/70 hover:text-white font-bold text-xl cursor-pointer"
+                className="shrink-0 text-white/70 hover:text-white font-bold text-xl cursor-pointer"
               >
                 ✕
               </button>
@@ -1119,7 +1119,7 @@ export default function VistaGestionClinicaUnificada({ currentUser = null, activ
                       Activa o desactiva las autorizaciones específicas de este profesional para solicitar exámenes, gestionar historias y consultar resultados.
                     </p>
                   </div>
-                  <div className="flex items-center gap-1.5 shrink-0">
+                  <div className="flex flex-wrap items-center gap-1.5 shrink-0">
                     <button
                       type="button"
                       onClick={handleSelectAllPermissions}
@@ -1250,7 +1250,7 @@ export default function VistaGestionClinicaUnificada({ currentUser = null, activ
                 )}
               </div>
 
-              <div className="pt-3 border-t border-slate-100 flex items-center justify-end gap-2 shrink-0">
+              <div className="pt-3 border-t border-slate-100 flex items-center justify-end gap-2 shrink-0 max-sm:[&>button]:flex-1">
                 <button
                   type="button"
                   onClick={() => setEditingVet(null)}
@@ -1276,13 +1276,13 @@ export default function VistaGestionClinicaUnificada({ currentUser = null, activ
       {showAddVetModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4 overflow-y-auto">
           <div className="bg-white rounded-3xl max-w-4xl w-full shadow-2xl border border-slate-100 overflow-hidden flex flex-col my-4 max-h-[92vh]">
-            <div className="bg-[#2B017C] text-white px-6 py-4 flex items-center justify-between shrink-0">
+            <div className="bg-[#2B017C] text-white px-4 sm:px-6 py-3.5 sm:py-4 flex flex-nowrap items-center justify-between gap-3 shrink-0">
               <h3 className="font-extrabold text-base flex items-center gap-2">
                 Registrar Nuevo Profesional Médico
               </h3>
               <button
                 onClick={() => setShowAddVetModal(false)}
-                className="text-white/70 hover:text-white font-bold text-xl cursor-pointer"
+                className="shrink-0 text-white/70 hover:text-white font-bold text-xl cursor-pointer"
               >
                 ✕
               </button>
@@ -1606,7 +1606,7 @@ export default function VistaGestionClinicaUnificada({ currentUser = null, activ
                 </div>
               </div>
 
-              <div className="pt-3 border-t border-slate-100 flex justify-end gap-2 shrink-0">
+              <div className="pt-3 border-t border-slate-100 flex justify-end gap-2 shrink-0 max-sm:[&>button]:flex-1">
                 <button
                   type="button"
                   onClick={() => setShowAddVetModal(false)}
@@ -1632,13 +1632,13 @@ export default function VistaGestionClinicaUnificada({ currentUser = null, activ
       {showAddSedeModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4 overflow-y-auto">
           <div className="bg-white rounded-3xl max-w-xl w-full shadow-2xl border border-slate-100 overflow-hidden flex flex-col my-4">
-            <div className="bg-[#2B017C] text-white px-6 py-4 flex items-center justify-between shrink-0">
+            <div className="bg-[#2B017C] text-white px-4 sm:px-6 py-3.5 sm:py-4 flex flex-nowrap items-center justify-between gap-3 shrink-0">
               <h3 className="font-extrabold text-base flex items-center gap-2">
                 <span>🏢</span> Agregar Nueva Sede / Sucursal
               </h3>
               <button
                 onClick={() => setShowAddSedeModal(false)}
-                className="text-white/70 hover:text-white font-bold text-xl cursor-pointer"
+                className="shrink-0 text-white/70 hover:text-white font-bold text-xl cursor-pointer"
               >
                 ✕
               </button>
@@ -1718,7 +1718,7 @@ export default function VistaGestionClinicaUnificada({ currentUser = null, activ
                 </div>
               </div>
 
-              <div className="pt-3 border-t border-slate-100 flex justify-end gap-2">
+              <div className="pt-3 border-t border-slate-100 flex justify-end gap-2 max-sm:[&>button]:flex-1">
                 <button
                   type="button"
                   onClick={() => setShowAddSedeModal(false)}

@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { IMAGES } from '../../../config/cloudinaryImages.js';
 import { firstVetName } from '../utils/vetNames.js';
 import { clinicContact } from '../utils/clinicContact.js';
+import { useDraftSession, useDraftState, useDraftRestoreEffect } from '../utils/examDrafts.js';
 
 /**
  * Edad de la mascota en meses cumplidos: primero por fecha de nacimiento; si no la
@@ -55,15 +56,18 @@ export default function FormularioOrdenMicrobiota({
   isModal = false,
   activeClinic = null,
   currentUser = null,
+  draftRegistry = null,
 }) {
+  // Borrador: los campos registrados se guardan y restauran al salir y volver a la solicitud
+  const draftSession = useDraftSession(draftRegistry);
   // Datos de la veterinaria con sesión iniciada para prellenar (vacíos si no existen)
   const contact = useMemo(() => clinicContact(activeClinic, currentUser), [activeClinic, currentUser]);
 
   // Subtipo de solicitud: 'kit' | 'recoleccion' (Default 'kit' según solicitud del usuario)
-  const [subtype, setSubtype] = useState('kit');
+  const [subtype, setSubtype] = useDraftState(draftSession, 'subtype', 'kit');
 
   // Pestaña activa dentro de la Ficha de Recolección / Anamnesis: 'logistica' | 'mascota' | 'dieta' | 'salud'
-  const [activeTab, setActiveTab] = useState('logistica');
+  const [activeTab, setActiveTab] = useDraftState(draftSession, 'activeTab', 'logistica');
 
   // Buscador de paciente cuando no hay paciente pre-seleccionado
   const [patientSearch, setPatientSearch] = useState('');
@@ -72,48 +76,48 @@ export default function FormularioOrdenMicrobiota({
   // 1. ESTADOS PARA SOLICITUD DE KIT DE MICROBIOTA (Formulario Oficial)
   // ============================================================================
   // Selecciona la opción según tu caso: 'Propietario de mascota' | 'Médico veterinario'
-  const [kitUserRole, setKitUserRole] = useState('Médico veterinario');
+  const [kitUserRole, setKitUserRole] = useDraftState(draftSession, 'kitUserRole', 'Médico veterinario');
 
   // Información general de la veterinaria (información oficial de la clínica)
-  const [kitNameOrBusiness, setKitNameOrBusiness] = useState(contact.nombre);
-  const [kitDocId, setKitDocId] = useState(contact.nit); // NIT o documento (Sin dígito de verificación)
-  const [kitCity, setKitCity] = useState(contact.ciudad);
-  const [kitShippingAddress, setKitShippingAddress] = useState(contact.direccion);
-  const [kitPhone, setKitPhone] = useState(contact.telefono);
-  const [kitReportEmail, setKitReportEmail] = useState(contact.correoResultados);
-  const [kitBillingEmail, setKitBillingEmail] = useState(contact.correoFacturacion);
+  const [kitNameOrBusiness, setKitNameOrBusiness] = useDraftState(draftSession, 'kitNameOrBusiness', contact.nombre);
+  const [kitDocId, setKitDocId] = useDraftState(draftSession, 'kitDocId', contact.nit); // NIT o documento (Sin dígito de verificación)
+  const [kitCity, setKitCity] = useDraftState(draftSession, 'kitCity', contact.ciudad);
+  const [kitShippingAddress, setKitShippingAddress] = useDraftState(draftSession, 'kitShippingAddress', contact.direccion);
+  const [kitPhone, setKitPhone] = useDraftState(draftSession, 'kitPhone', contact.telefono);
+  const [kitReportEmail, setKitReportEmail] = useDraftState(draftSession, 'kitReportEmail', contact.correoResultados);
+  const [kitBillingEmail, setKitBillingEmail] = useDraftState(draftSession, 'kitBillingEmail', contact.correoFacturacion);
 
   // Información de la mascota (sin datos precargados, con buscador dinámico interactivo)
-  const [kitPetName, setKitPetName] = useState(activePatient?.name || '');
-  const [kitPetSpecies, setKitPetSpecies] = useState(activePatient?.species || '');
+  const [kitPetName, setKitPetName] = useDraftState(draftSession, 'kitPetName', activePatient?.name || '');
+  const [kitPetSpecies, setKitPetSpecies] = useDraftState(draftSession, 'kitPetSpecies', activePatient?.species || '');
   const [petDropdownOpen, setPetDropdownOpen] = useState(false);
   const petDropdownRef = useRef(null);
 
   // Recuerda que este formulario es para la solicitud de prueba de microbiota:
   // "Si, es la prueba de microbiota lo que necesito"
-  const [isMicrobiotaConfirmed, setIsMicrobiotaConfirmed] = useState(false);
+  const [isMicrobiotaConfirmed, setIsMicrobiotaConfirmed] = useDraftState(draftSession, 'isMicrobiotaConfirmed', false);
 
   // ¿Cuenta con acuerdo de pago? Recuerda que los acuerdos de pago solo aplica para veterinarios:
   // 'Sí' | 'No'
-  const [hasPaymentAgreement, setHasPaymentAgreement] = useState('Sí');
+  const [hasPaymentAgreement, setHasPaymentAgreement] = useDraftState(draftSession, 'hasPaymentAgreement', 'Sí');
 
   // Cantidad de kits (opcional, default 1) e instrucciones de entrega
-  const [kitQuantity, setKitQuantity] = useState(1);
-  const [kitNotes, setKitNotes] = useState('');
+  const [kitQuantity, setKitQuantity] = useDraftState(draftSession, 'kitQuantity', 1);
+  const [kitNotes, setKitNotes] = useDraftState(draftSession, 'kitNotes', '');
 
   // ============================================================================
   // 2. ESTADOS PARA RECOLECCIÓN Y LOGÍSTICA
   // ============================================================================
-  const [userRole, setUserRole] = useState('Médico veterinario'); // 'Médico veterinario' | 'Propietario de mascota'
-  const [clinicName, setClinicName] = useState(contact.nombre);
-  const [clinicNit, setClinicNit] = useState(contact.nit);
-  const [attendingVet, setAttendingVet] = useState(firstVetName(contact.vetNombre, activePatient?.attendingVet));
-  const [ownerName, setOwnerName] = useState(activePatient?.owner?.name || '');
-  const [city, setCity] = useState(activePatient?.owner?.city || contact.ciudad);
-  const [collectionAddress, setCollectionAddress] = useState(activePatient?.owner?.address || '');
-  const [contactPhone, setContactPhone] = useState(activePatient?.owner?.phone || '');
-  const [reportEmail, setReportEmail] = useState(activePatient?.owner?.email || contact.correoResultados);
-  const [billingEmail, setBillingEmail] = useState(contact.correoFacturacion);
+  const [userRole, setUserRole] = useDraftState(draftSession, 'userRole', 'Médico veterinario'); // 'Médico veterinario' | 'Propietario de mascota'
+  const [clinicName, setClinicName] = useDraftState(draftSession, 'clinicName', contact.nombre);
+  const [clinicNit, setClinicNit] = useDraftState(draftSession, 'clinicNit', contact.nit);
+  const [attendingVet, setAttendingVet] = useDraftState(draftSession, 'attendingVet', firstVetName(contact.vetNombre, activePatient?.attendingVet));
+  const [ownerName, setOwnerName] = useDraftState(draftSession, 'ownerName', activePatient?.owner?.name || '');
+  const [city, setCity] = useDraftState(draftSession, 'city', activePatient?.owner?.city || contact.ciudad);
+  const [collectionAddress, setCollectionAddress] = useDraftState(draftSession, 'collectionAddress', activePatient?.owner?.address || '');
+  const [contactPhone, setContactPhone] = useDraftState(draftSession, 'contactPhone', activePatient?.owner?.phone || '');
+  const [reportEmail, setReportEmail] = useDraftState(draftSession, 'reportEmail', activePatient?.owner?.email || contact.correoResultados);
+  const [billingEmail, setBillingEmail] = useDraftState(draftSession, 'billingEmail', contact.correoFacturacion);
 
   // Los datos de la veterinaria pueden llegar después de abrir el formulario: se completan solo los campos vacíos
   useEffect(() => {
@@ -135,88 +139,88 @@ export default function FormularioOrdenMicrobiota({
     fillIfEmpty(setBillingEmail, contact.correoFacturacion);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [contact]);
-  const [sampleDate, setSampleDate] = useState(() => new Date().toISOString().split('T')[0]);
-  const [collectionDate, setCollectionDate] = useState('');
-  const [collectionNotes, setCollectionNotes] = useState('');
+  const [sampleDate, setSampleDate] = useDraftState(draftSession, 'sampleDate', () => new Date().toISOString().split('T')[0]);
+  const [collectionDate, setCollectionDate] = useDraftState(draftSession, 'collectionDate', '');
+  const [collectionNotes, setCollectionNotes] = useDraftState(draftSession, 'collectionNotes', '');
 
   // ============================================================================
   // 3. ESTADOS INFORMACIÓN DE LA MASCOTA & CONDICIÓN CORPORAL (Escala 1 al 9)
   // ============================================================================
-  const [petName, setPetName] = useState(activePatient?.name || '');
-  const [petSpecies, setPetSpecies] = useState(activePatient?.species || '');
-  const [petBreed, setPetBreed] = useState(activePatient?.breed || '');
-  const [petAgeMonths, setPetAgeMonths] = useState(() => patientAgeInMonths(activePatient));
-  const [petSex, setPetSex] = useState(activePatient?.sex || '');
-  const [petWeight, setPetWeight] = useState(
+  const [petName, setPetName] = useDraftState(draftSession, 'petName', activePatient?.name || '');
+  const [petSpecies, setPetSpecies] = useDraftState(draftSession, 'petSpecies', activePatient?.species || '');
+  const [petBreed, setPetBreed] = useDraftState(draftSession, 'petBreed', activePatient?.breed || '');
+  const [petAgeMonths, setPetAgeMonths] = useDraftState(draftSession, 'petAgeMonths', () => patientAgeInMonths(activePatient));
+  const [petSex, setPetSex] = useDraftState(draftSession, 'petSex', activePatient?.sex || '');
+  const [petWeight, setPetWeight] = useDraftState(draftSession, 'petWeight', 
     activePatient?.weight ? parseFloat(activePatient.weight) || '' : ''
   );
-  const [isSterilized, setIsSterilized] = useState(
+  const [isSterilized, setIsSterilized] = useDraftState(draftSession, 'isSterilized', 
     activePatient?.isSterilized !== undefined ? (activePatient.isSterilized ? 'Sí' : 'No') : ''
   );
-  const [bodyScore, setBodyScore] = useState(null); // 1 a 9
+  const [bodyScore, setBodyScore] = useDraftState(draftSession, 'bodyScore', null); // 1 a 9
 
   // ============================================================================
   // 4. ESTADOS DIETA Y NUTRICIÓN
   // ============================================================================
-  const [dietTypes, setDietTypes] = useState([]);
-  const [mainDietCategory, setMainDietCategory] = useState(''); // 'Comercial' | 'Casera'
+  const [dietTypes, setDietTypes] = useDraftState(draftSession, 'dietTypes', []);
+  const [mainDietCategory, setMainDietCategory] = useDraftState(draftSession, 'mainDietCategory', ''); // 'Comercial' | 'Casera'
   // Dieta Comercial
-  const [commercialForm, setCommercialForm] = useState('');
-  const [commercialBrand, setCommercialBrand] = useState('');
-  const [commercialFlavor, setCommercialFlavor] = useState('');
-  const [commercialGramsDay, setCommercialGramsDay] = useState('');
-  const [commercialPortionsDay, setCommercialPortionsDay] = useState('');
+  const [commercialForm, setCommercialForm] = useDraftState(draftSession, 'commercialForm', '');
+  const [commercialBrand, setCommercialBrand] = useDraftState(draftSession, 'commercialBrand', '');
+  const [commercialFlavor, setCommercialFlavor] = useDraftState(draftSession, 'commercialFlavor', '');
+  const [commercialGramsDay, setCommercialGramsDay] = useDraftState(draftSession, 'commercialGramsDay', '');
+  const [commercialPortionsDay, setCommercialPortionsDay] = useDraftState(draftSession, 'commercialPortionsDay', '');
   // Dieta Casera
-  const [homemadeIngredients, setHomemadeIngredients] = useState('');
-  const [homemadeGramsDay, setHomemadeGramsDay] = useState('');
-  const [homemadePortionsDay, setHomemadePortionsDay] = useState('');
+  const [homemadeIngredients, setHomemadeIngredients] = useDraftState(draftSession, 'homemadeIngredients', '');
+  const [homemadeGramsDay, setHomemadeGramsDay] = useDraftState(draftSession, 'homemadeGramsDay', '');
+  const [homemadePortionsDay, setHomemadePortionsDay] = useDraftState(draftSession, 'homemadePortionsDay', '');
   // Cambios de dieta
-  const [hasDietChange3Weeks, setHasDietChange3Weeks] = useState('');
-  const [dietChangeDetails, setDietChangeDetails] = useState('');
-  const [dietDurationTime, setDietDurationTime] = useState('');
-  const [dietChangeFrequency, setDietChangeFrequency] = useState('');
+  const [hasDietChange3Weeks, setHasDietChange3Weeks] = useDraftState(draftSession, 'hasDietChange3Weeks', '');
+  const [dietChangeDetails, setDietChangeDetails] = useDraftState(draftSession, 'dietChangeDetails', '');
+  const [dietDurationTime, setDietDurationTime] = useDraftState(draftSession, 'dietDurationTime', '');
+  const [dietChangeFrequency, setDietChangeFrequency] = useDraftState(draftSession, 'dietChangeFrequency', '');
   // Hábitos alimenticios
-  const [foodMeasuringMethod, setFoodMeasuringMethod] = useState('');
-  const [feedingStyle, setFeedingStyle] = useState('');
-  const [feederPeople, setFeederPeople] = useState([]);
-  const [givesTreats, setGivesTreats] = useState('');
-  const [treatsDetails, setTreatsDetails] = useState('');
-  const [treatsGramsDay, setTreatsGramsDay] = useState('');
-  const [oralMedsWithFood, setOralMedsWithFood] = useState('');
-  const [eatsNonEdible, setEatsNonEdible] = useState('');
-  const [givesMilk, setGivesMilk] = useState('');
-  const [givesFreshWaterDaily, setGivesFreshWaterDaily] = useState('');
-  const [waterChangeFrequency, setWaterChangeFrequency] = useState('');
-  const [coprophagy, setCoprophagy] = useState('');
-  const [coprophagyFrequency, setCoprophagyFrequency] = useState('');
-  const [garbageScavenging, setGarbageScavenging] = useState('');
-  const [dietComments, setDietComments] = useState('');
+  const [foodMeasuringMethod, setFoodMeasuringMethod] = useDraftState(draftSession, 'foodMeasuringMethod', '');
+  const [feedingStyle, setFeedingStyle] = useDraftState(draftSession, 'feedingStyle', '');
+  const [feederPeople, setFeederPeople] = useDraftState(draftSession, 'feederPeople', []);
+  const [givesTreats, setGivesTreats] = useDraftState(draftSession, 'givesTreats', '');
+  const [treatsDetails, setTreatsDetails] = useDraftState(draftSession, 'treatsDetails', '');
+  const [treatsGramsDay, setTreatsGramsDay] = useDraftState(draftSession, 'treatsGramsDay', '');
+  const [oralMedsWithFood, setOralMedsWithFood] = useDraftState(draftSession, 'oralMedsWithFood', '');
+  const [eatsNonEdible, setEatsNonEdible] = useDraftState(draftSession, 'eatsNonEdible', '');
+  const [givesMilk, setGivesMilk] = useDraftState(draftSession, 'givesMilk', '');
+  const [givesFreshWaterDaily, setGivesFreshWaterDaily] = useDraftState(draftSession, 'givesFreshWaterDaily', '');
+  const [waterChangeFrequency, setWaterChangeFrequency] = useDraftState(draftSession, 'waterChangeFrequency', '');
+  const [coprophagy, setCoprophagy] = useDraftState(draftSession, 'coprophagy', '');
+  const [coprophagyFrequency, setCoprophagyFrequency] = useDraftState(draftSession, 'coprophagyFrequency', '');
+  const [garbageScavenging, setGarbageScavenging] = useDraftState(draftSession, 'garbageScavenging', '');
+  const [dietComments, setDietComments] = useDraftState(draftSession, 'dietComments', '');
 
   // ============================================================================
   // 5. ESTADOS ESTILO DE VIDA Y SALUD
   // ============================================================================
-  const [livingEnvironment, setLivingEnvironment] = useState('');
-  const [hasOtherPets, setHasOtherPets] = useState('');
-  const [otherPetsDetails, setOtherPetsDetails] = useState('');
-  const [doesPhysicalActivity, setDoesPhysicalActivity] = useState('');
-  const [activityType, setActivityType] = useState('');
-  const [activityLevel, setActivityLevel] = useState('');
-  const [activityFrequency, setActivityFrequency] = useState('');
-  const [outdoorAccess, setOutdoorAccess] = useState('');
-  const [outdoorAccessFrequency, setOutdoorAccessFrequency] = useState('');
-  const [hasPastIllness, setHasPastIllness] = useState('');
-  const [pastIllnessDetails, setPastIllnessDetails] = useState('');
-  const [vomitOrDiarrhea3Weeks, setVomitOrDiarrhea3Weeks] = useState('');
-  const [vomitDiarrheaDetails, setVomitDiarrheaDetails] = useState('');
-  const [medsLast3Weeks, setMedsLast3Weeks] = useState('');
-  const [medsName, setMedsName] = useState('');
-  const [medsDose, setMedsDose] = useState('');
-  const [medsDuration, setMedsDuration] = useState('');
-  const [weightChange3Weeks, setWeightChange3Weeks] = useState('');
-  const [appetiteChange3Weeks, setAppetiteChange3Weeks] = useState('');
-  const [recentTravel, setRecentTravel] = useState('');
-  const [recentTravelDetails, setRecentTravelDetails] = useState('');
-  const [lifestyleComments, setLifestyleComments] = useState('');
+  const [livingEnvironment, setLivingEnvironment] = useDraftState(draftSession, 'livingEnvironment', '');
+  const [hasOtherPets, setHasOtherPets] = useDraftState(draftSession, 'hasOtherPets', '');
+  const [otherPetsDetails, setOtherPetsDetails] = useDraftState(draftSession, 'otherPetsDetails', '');
+  const [doesPhysicalActivity, setDoesPhysicalActivity] = useDraftState(draftSession, 'doesPhysicalActivity', '');
+  const [activityType, setActivityType] = useDraftState(draftSession, 'activityType', '');
+  const [activityLevel, setActivityLevel] = useDraftState(draftSession, 'activityLevel', '');
+  const [activityFrequency, setActivityFrequency] = useDraftState(draftSession, 'activityFrequency', '');
+  const [outdoorAccess, setOutdoorAccess] = useDraftState(draftSession, 'outdoorAccess', '');
+  const [outdoorAccessFrequency, setOutdoorAccessFrequency] = useDraftState(draftSession, 'outdoorAccessFrequency', '');
+  const [hasPastIllness, setHasPastIllness] = useDraftState(draftSession, 'hasPastIllness', '');
+  const [pastIllnessDetails, setPastIllnessDetails] = useDraftState(draftSession, 'pastIllnessDetails', '');
+  const [vomitOrDiarrhea3Weeks, setVomitOrDiarrhea3Weeks] = useDraftState(draftSession, 'vomitOrDiarrhea3Weeks', '');
+  const [vomitDiarrheaDetails, setVomitDiarrheaDetails] = useDraftState(draftSession, 'vomitDiarrheaDetails', '');
+  const [medsLast3Weeks, setMedsLast3Weeks] = useDraftState(draftSession, 'medsLast3Weeks', '');
+  const [medsName, setMedsName] = useDraftState(draftSession, 'medsName', '');
+  const [medsDose, setMedsDose] = useDraftState(draftSession, 'medsDose', '');
+  const [medsDuration, setMedsDuration] = useDraftState(draftSession, 'medsDuration', '');
+  const [weightChange3Weeks, setWeightChange3Weeks] = useDraftState(draftSession, 'weightChange3Weeks', '');
+  const [appetiteChange3Weeks, setAppetiteChange3Weeks] = useDraftState(draftSession, 'appetiteChange3Weeks', '');
+  const [recentTravel, setRecentTravel] = useDraftState(draftSession, 'recentTravel', '');
+  const [recentTravelDetails, setRecentTravelDetails] = useDraftState(draftSession, 'recentTravelDetails', '');
+  const [lifestyleComments, setLifestyleComments] = useDraftState(draftSession, 'lifestyleComments', '');
 
   // Resaltado visual en rojo de campos requeridos al continuar/enviar
   const [missingFieldIds, setMissingFieldIds] = useState([]);
@@ -224,7 +228,7 @@ export default function FormularioOrdenMicrobiota({
 
   // Etapas del flujo de recolección y anamnesis
   const STAGES = ['logistica', 'mascota', 'dieta', 'salud'];
-  const [unlockedTabs, setUnlockedTabs] = useState(['logistica']);
+  const [unlockedTabs, setUnlockedTabs] = useDraftState(draftSession, 'unlockedTabs', ['logistica']);
 
   // Obtener campos faltantes obligatorios por etapa en recolección
   const getMissingForStage = (stageName) => {
@@ -726,6 +730,8 @@ export default function FormularioOrdenMicrobiota({
       onSubmitOrder(payload);
     }
   };
+
+  useDraftRestoreEffect(draftSession);
 
   return (
     <div className="space-y-6">

@@ -23,6 +23,19 @@ import { authService } from '../../auth/services/authService.js';
 import { showAestheticAlert, showAestheticConfirm } from './ModalEstetico.jsx';
 import { firstVetName } from '../utils/vetNames.js';
 import { clinicContact } from '../utils/clinicContact.js';
+import {
+  createDraftRegistry,
+  useDraftSession,
+  useDraftState,
+  useDraftRestoreEffect,
+  examDraftScope,
+  saveExamDraft,
+  saveExamDraftOnUnload,
+  deleteExamDraft,
+  useExamDrafts,
+} from '../utils/examDrafts.js';
+import { readSessionToken } from '../../auth/services/sessionHttp.js';
+import PanelBorradoresExamen from './PanelBorradoresExamen.jsx';
 import { can } from '../utils/permissions.js';
 
 
@@ -509,6 +522,9 @@ export const COLOMBIAN_DEPARTMENTS_LIST = [
   'Otro departamento / Región',
 ];
 
+// Código visible de una orden: el CODIGO de SOLICITUD_MUESTRA en Kea cuando existe, sin prefijos inventados
+const orderDisplayCode = (order) => order?.solicitudCodigo || order?.examCode || order?.id || '';
+
 // Metadatos visuales oficiales e iconos específicos por tipo de muestra biológica
 export const getSampleIconAndColor = (sampleName = '') => {
   const s = (sampleName || '').toLowerCase();
@@ -731,7 +747,11 @@ export default function ModalSolicitudExamen({
   onRequest,
   isModal = true,
   onNavigateToTracking,
+  initialDraft = null,
+  draftControlRef = null,
 }) {
+  // Borrador de la solicitud: los campos registrados con useDraftState se guardan al salir y se restauran al volver
+  const draftSession = useDraftSession(null, initialDraft?.snapshot?.main);
   // Función para resolver el nombre del doctor autenticado desde la sesión actual
   const getLoggedInDoctorName = () => {
     const user = currentUser || authService.getCurrentUser();
@@ -782,7 +802,7 @@ export default function ModalSolicitudExamen({
     return list;
   }, [currentUser, activeClinic, initialPatient?.attendingVet]);
 
-  const [selectedDoctorName, setSelectedDoctorName] = useState(() => getLoggedInDoctorName());
+  const [selectedDoctorName, setSelectedDoctorName] = useDraftState(draftSession, 'selectedDoctorName', () => getLoggedInDoctorName());
   const selectedDoctorInfo = useMemo(() => {
     const found = availableClinicVets.find(
       (v) => v.nombre.toLowerCase() === String(selectedDoctorName || '').trim().toLowerCase()
@@ -791,7 +811,7 @@ export default function ModalSolicitudExamen({
   }, [availableClinicVets, selectedDoctorName]);
 
   // Estado de paso actual (Inicia en 1 para validar paciente, esterilización y alergias)
-  const [currentStep, setCurrentStep] = useState(1);
+  const [currentStep, setCurrentStep] = useDraftState(draftSession, 'currentStep', 1);
 
   // ============================================================================
   // REQUERIMIENTO PRINCIPAL: El usuario primero debe escoger qué examen va a solicitar.
@@ -807,7 +827,7 @@ export default function ModalSolicitudExamen({
     microbiota: can(currentUser, 'solicitar_microbiota'),
     control: can(currentUser, 'solicitar_control'),
   };
-  const [requestCategory, setRequestCategory] = useState(() => {
+  const [requestCategory, setRequestCategory] = useDraftState(draftSession, 'requestCategory', () => {
     const wanted = initialRequestCategory || (initialExamType === 'control' ? 'qpcr' : null);
     return wanted && !canCategory[wanted] ? null : wanted;
   });
@@ -828,11 +848,11 @@ export default function ModalSolicitudExamen({
   // ESTADOS PARA AGENTES ADICIONALES EN PERFILES qPCR & CHECKLIST DE MUESTRAS
   // ============================================================================
   // Agentes extra añadidos manualmente por perfil: { [profileId]: Array<string> }
-  const [addedAgentsByProfile, setAddedAgentsByProfile] = useState({});
+  const [addedAgentsByProfile, setAddedAgentsByProfile] = useDraftState(draftSession, 'addedAgentsByProfile', {});
   const [isAddingAgentByProfile, setIsAddingAgentByProfile] = useState({});
   const [newAgentInputByProfile, setNewAgentInputByProfile] = useState({});
   // Checklist de confirmación obligatoria de muestras biológicas: { [sampleName]: boolean }
-  const [confirmedSamplesChecklist, setConfirmedSamplesChecklist] = useState({});
+  const [confirmedSamplesChecklist, setConfirmedSamplesChecklist] = useDraftState(draftSession, 'confirmedSamplesChecklist', {});
 
   // ============================================================================
   // ESTADOS PARA SOLICITUD DE MICROBIOTA (KIT O RECOLECCIÓN)
@@ -856,20 +876,20 @@ export default function ModalSolicitudExamen({
   // ============================================================================
   // REQUERIMIENTO DEL USUARIO: TODO COMIENZA EN BLANCO PARA EVITAR CONFUSIÓN
   // ============================================================================
-  const [examType, setExamType] = useState(() => {
+  const [examType, setExamType] = useDraftState(draftSession, 'examType', () => {
     if (initialExamType === 'control' && initialPatient) {
       const info = getPatientExamHistoryInfo(initialPatient);
       return info.canRequestControl ? 'control' : 'nuevo';
     }
     return 'nuevo';
   });
-  const [previousExamCode, setPreviousExamCode] = useState('');
+  const [previousExamCode, setPreviousExamCode] = useDraftState(draftSession, 'previousExamCode', '');
   const [searchTerm, setSearchTerm] = useState('');
   // Selección de paciente única (solo 1 a la vez, con posibilidad de deseleccionar)
-  const [selectedPatientId, setSelectedPatientId] = useState(initialPatient?.id || '');
+  const [selectedPatientId, setSelectedPatientId] = useDraftState(draftSession, 'selectedPatientId', initialPatient?.id || '');
 
   // Vista de revisión y confirmación de control directo (Exacto Figma imagen media_1791558838111.png)
-  const [isControlReviewOpen, setIsControlReviewOpen] = useState(() => {
+  const [isControlReviewOpen, setIsControlReviewOpen] = useDraftState(draftSession, 'isControlReviewOpen', () => {
     if (initialExamType === 'control' && initialPatient) {
       const info = getPatientExamHistoryInfo(initialPatient);
       return info.canRequestControl;
@@ -878,15 +898,15 @@ export default function ModalSolicitudExamen({
   });
 
   // Aseguramiento VetPlus (solicitado en la orden del examen, no en el registro)
-  const [hasVetPlusInsurance, setHasVetPlusInsurance] = useState(() => {
+  const [hasVetPlusInsurance, setHasVetPlusInsurance] = useDraftState(draftSession, 'hasVetPlusInsurance', () => {
     return Boolean(initialPatient?.owner?.hasVetPlus);
   });
-  const [vetPlusCode, setVetPlusCode] = useState(() => {
+  const [vetPlusCode, setVetPlusCode] = useDraftState(draftSession, 'vetPlusCode', () => {
     return initialPatient?.owner?.vetPlusCode || '';
   });
 
   // Estado Clínico del paciente: Asintomático vs Sintomático
-  const [isAsymptomatic, setIsAsymptomatic] = useState(() => {
+  const [isAsymptomatic, setIsAsymptomatic] = useDraftState(draftSession, 'isAsymptomatic', () => {
     const val = initialPatient?.isAsymptomatic ?? initialPatient?.medicalAdmission?.isAsymptomatic;
     if (typeof val === 'boolean') return val;
     return null;
@@ -902,10 +922,10 @@ export default function ModalSolicitudExamen({
     if (low.includes('consulta')) return 'Consulta';
     return '';
   };
-  const [consultationType, setConsultationType] = useState(() => {
+  const [consultationType, setConsultationType] = useDraftState(draftSession, 'consultationType', () => {
     return normalizeAllowedConsultationType(initialPatient?.medicalAdmission?.consultationType);
   });
-  const [generalCondition, setGeneralCondition] = useState(() => {
+  const [generalCondition, setGeneralCondition] = useDraftState(draftSession, 'generalCondition', () => {
     const cond = initialPatient?.medicalAdmission?.generalCondition || '';
     return cond === 'Bueno' ? 'Estable' : cond;
   });
@@ -915,19 +935,19 @@ export default function ModalSolicitudExamen({
   // Requerimiento: Preguntar esterilización si no está esterilizado previamente;
   // si ya lo está, NO volver a preguntar. Alergias con opción de agregar nuevas.
   // ============================================================================
-  const [examIsSterilized, setExamIsSterilized] = useState(() => {
+  const [examIsSterilized, setExamIsSterilized] = useDraftState(draftSession, 'examIsSterilized', () => {
     if (initialPatient?.isSterilized === true) return true;
     if (initialPatient?.isSterilized === false) return false;
     return null;
   });
-  const [patientAllergiesList, setPatientAllergiesList] = useState(() => {
+  const [patientAllergiesList, setPatientAllergiesList] = useDraftState(draftSession, 'patientAllergiesList', () => {
     if (Array.isArray(initialPatient?.allergies)) return initialPatient.allergies.filter(Boolean);
     if (typeof initialPatient?.allergies === 'string' && initialPatient.allergies.trim()) {
       return initialPatient.allergies.split(',').map((s) => s.trim()).filter(Boolean);
     }
     return [];
   });
-  const [hasAllergiesOption, setHasAllergiesOption] = useState(() => {
+  const [hasAllergiesOption, setHasAllergiesOption] = useDraftState(draftSession, 'hasAllergiesOption', () => {
     if (Array.isArray(initialPatient?.allergies) && initialPatient.allergies.length > 0) return true;
     if (initialPatient?.hasAllergies !== undefined) return Boolean(initialPatient.hasAllergies);
     return null;
@@ -939,7 +959,7 @@ export default function ModalSolicitudExamen({
   // Requerimiento: Desde riesgos en adelante es la solicitud de muestra porque
   // estos factores modulan el diagnóstico y recomendación del perfil qPCR.
   // ============================================================================
-  const [riskFactors, setRiskFactors] = useState(() => {
+  const [riskFactors, setRiskFactors] = useDraftState(draftSession, 'riskFactors', () => {
     const rf = initialPatient?.riskFactors || {};
     return {
       // Sin prellenar: los pacientes viejos guardaban "Interiores" por defecto sin que nadie lo eligiera
@@ -959,7 +979,7 @@ export default function ModalSolicitudExamen({
       coastalRescueLocation: rf.coastalRescueLocation || '',
     };
   });
-  const [otherRiskFactorsList, setOtherRiskFactorsList] = useState(() => {
+  const [otherRiskFactorsList, setOtherRiskFactorsList] = useDraftState(draftSession, 'otherRiskFactorsList', () => {
     if (initialPatient?.riskFactors?.otherRiskFactors && typeof initialPatient.riskFactors.otherRiskFactors === 'string') {
       return initialPatient.riskFactors.otherRiskFactors.split(',').map((s) => s.trim()).filter(Boolean);
     }
@@ -971,23 +991,23 @@ export default function ModalSolicitudExamen({
   // ============================================================================
   // CONSTANTES VITALES & TLLC EN SEGUNDOS (Paso 3)
   // ============================================================================
-  const [vitalSignsCapillaryRefillTime, setVitalSignsCapillaryRefillTime] = useState(() => {
+  const [vitalSignsCapillaryRefillTime, setVitalSignsCapillaryRefillTime] = useDraftState(draftSession, 'vitalSignsCapillaryRefillTime', () => {
     const vs = initialPatient?.vitalSigns || initialPatient?.healthMetrics?.vitalSigns;
     return vs?.capillaryRefillTime ? String(vs.capillaryRefillTime).replace(/[^0-9.]/g, '') : '';
   });
-  const [vitalSignsHeartRate, setVitalSignsHeartRate] = useState(() => {
+  const [vitalSignsHeartRate, setVitalSignsHeartRate] = useDraftState(draftSession, 'vitalSignsHeartRate', () => {
     const vs = initialPatient?.vitalSigns || initialPatient?.healthMetrics?.vitalSigns;
     return vs?.heartRate ? String(vs.heartRate).replace(/\D/g, '') : '';
   });
-  const [vitalSignsTemp, setVitalSignsTemp] = useState(() => {
+  const [vitalSignsTemp, setVitalSignsTemp] = useDraftState(draftSession, 'vitalSignsTemp', () => {
     const vs = initialPatient?.vitalSigns || initialPatient?.healthMetrics?.vitalSigns;
     return vs?.temperature ? String(vs.temperature).replace(/[^0-9.]/g, '') : '';
   });
-  const [vitalSignsResp, setVitalSignsResp] = useState(() => {
+  const [vitalSignsResp, setVitalSignsResp] = useDraftState(draftSession, 'vitalSignsResp', () => {
     const vs = initialPatient?.vitalSigns || initialPatient?.healthMetrics?.vitalSigns;
     return vs?.respiratoryRate ? String(vs.respiratoryRate).replace(/\D/g, '') : '';
   });
-  const [vitalSignsMucosa, setVitalSignsMucosa] = useState(() => {
+  const [vitalSignsMucosa, setVitalSignsMucosa] = useDraftState(draftSession, 'vitalSignsMucosa', () => {
     const vs = initialPatient?.vitalSigns || initialPatient?.healthMetrics?.vitalSigns;
     return vs?.mucosa || '';
   });
@@ -995,27 +1015,27 @@ export default function ModalSolicitudExamen({
   // ============================================================================
   // CUADRO HEMÁTICO (HEMOGRAMA) Y EXAMEN CLÍNICO PREVIO (Paso 3)
   // ============================================================================
-  const [currentClinicalExam, setCurrentClinicalExam] = useState(initialClinicalExam || null);
-  const [hasPreviousClinicalExam, setHasPreviousClinicalExam] = useState(() => {
+  const [currentClinicalExam, setCurrentClinicalExam] = useDraftState(draftSession, 'currentClinicalExam', initialClinicalExam || null);
+  const [hasPreviousClinicalExam, setHasPreviousClinicalExam] = useDraftState(draftSession, 'hasPreviousClinicalExam', () => {
     const ch = initialPatient?.cuadroHematico || initialPatient?.medicalAdmission?.cuadroHematico;
     if (ch?.hasPreviousClinicalExam === false) return 'no';
     if (ch?.hasCuadroHematico || ch?.fileName || ch?.hematocrito) return 'si';
     return null;
   });
-  const [clinicalRiskDisclaimerAccepted, setClinicalRiskDisclaimerAccepted] = useState(false);
-  const [isClinicalDeclinedConfirmed, setIsClinicalDeclinedConfirmed] = useState(false);
-  const [hasCuadroHematico, setHasCuadroHematico] = useState(false);
+  const [clinicalRiskDisclaimerAccepted, setClinicalRiskDisclaimerAccepted] = useDraftState(draftSession, 'clinicalRiskDisclaimerAccepted', false);
+  const [isClinicalDeclinedConfirmed, setIsClinicalDeclinedConfirmed] = useDraftState(draftSession, 'isClinicalDeclinedConfirmed', false);
+  const [hasCuadroHematico, setHasCuadroHematico] = useDraftState(draftSession, 'hasCuadroHematico', false);
   const [cuadroHematicoFile, setCuadroHematicoFile] = useState(null);
-  const [cuadroHematicoFileName, setCuadroHematicoFileName] = useState('');
-  const [cuadroHematicoFileSize, setCuadroHematicoFileSize] = useState('');
-  const [cuadroHematicoHematocrito, setCuadroHematicoHematocrito] = useState('');
-  const [cuadroHematicoHemoglobina, setCuadroHematicoHemoglobina] = useState('');
-  const [cuadroHematicoLeucocitos, setCuadroHematicoLeucocitos] = useState('');
-  const [cuadroHematicoPlaquetas, setCuadroHematicoPlaquetas] = useState('');
-  const [cuadroHematicoObservaciones, setCuadroHematicoObservaciones] = useState('');
-  const [cuadroHematicoFileRef, setCuadroHematicoFileRef] = useState(null);
+  const [cuadroHematicoFileName, setCuadroHematicoFileName] = useDraftState(draftSession, 'cuadroHematicoFileName', '');
+  const [cuadroHematicoFileSize, setCuadroHematicoFileSize] = useDraftState(draftSession, 'cuadroHematicoFileSize', '');
+  const [cuadroHematicoHematocrito, setCuadroHematicoHematocrito] = useDraftState(draftSession, 'cuadroHematicoHematocrito', '');
+  const [cuadroHematicoHemoglobina, setCuadroHematicoHemoglobina] = useDraftState(draftSession, 'cuadroHematicoHemoglobina', '');
+  const [cuadroHematicoLeucocitos, setCuadroHematicoLeucocitos] = useDraftState(draftSession, 'cuadroHematicoLeucocitos', '');
+  const [cuadroHematicoPlaquetas, setCuadroHematicoPlaquetas] = useDraftState(draftSession, 'cuadroHematicoPlaquetas', '');
+  const [cuadroHematicoObservaciones, setCuadroHematicoObservaciones] = useDraftState(draftSession, 'cuadroHematicoObservaciones', '');
+  const [cuadroHematicoFileRef, setCuadroHematicoFileRef] = useDraftState(draftSession, 'cuadroHematicoFileRef', null);
   const [cuadroHematicoUpload, setCuadroHematicoUpload] = useState({ state: 'idle', message: '' });
-  const [historiaClinicaFileRef, setHistoriaClinicaFileRef] = useState(null);
+  const [historiaClinicaFileRef, setHistoriaClinicaFileRef] = useDraftState(draftSession, 'historiaClinicaFileRef', null);
   const [historiaClinicaUpload, setHistoriaClinicaUpload] = useState({ state: 'idle', message: '' });
 
   // ============================================================================
@@ -1023,11 +1043,11 @@ export default function ModalSolicitudExamen({
   // Requerimiento: Donde ingresamos cuadro hemático, abajo abrir campo para
   // subir la historia clínica.
   // ============================================================================
-  const [hasHistoriaClinica, setHasHistoriaClinica] = useState(false);
+  const [hasHistoriaClinica, setHasHistoriaClinica] = useDraftState(draftSession, 'hasHistoriaClinica', false);
   const [historiaClinicaFile, setHistoriaClinicaFile] = useState(null);
-  const [historiaClinicaFileName, setHistoriaClinicaFileName] = useState('');
-  const [historiaClinicaFileSize, setHistoriaClinicaFileSize] = useState('');
-  const [historiaClinicaNotes, setHistoriaClinicaNotes] = useState('');
+  const [historiaClinicaFileName, setHistoriaClinicaFileName] = useDraftState(draftSession, 'historiaClinicaFileName', '');
+  const [historiaClinicaFileSize, setHistoriaClinicaFileSize] = useDraftState(draftSession, 'historiaClinicaFileSize', '');
+  const [historiaClinicaNotes, setHistoriaClinicaNotes] = useDraftState(draftSession, 'historiaClinicaNotes', '');
 
   // Sincronización reactiva si initialPatient o initialExamType cambian en modo módulo
   useEffect(() => {
@@ -1086,15 +1106,15 @@ export default function ModalSolicitudExamen({
   }, [initialPatient, initialExamType]);
 
   // Paso 2: Síndromes clínicos seleccionados (TOTALMENTE EN BLANCO: [])
-  const [selectedSyndromes, setSelectedSyndromes] = useState([]);
+  const [selectedSyndromes, setSelectedSyndromes] = useDraftState(draftSession, 'selectedSyndromes', []);
 
   // Paso 3: Sintomatología y hallazgos (TOTALMENTE EN BLANCO: [])
-  const [selectedFindings, setSelectedFindings] = useState([]);
+  const [selectedFindings, setSelectedFindings] = useDraftState(draftSession, 'selectedFindings', []);
   const [manualFindingInput, setManualFindingInput] = useState('');
-  const [customFindings, setCustomFindings] = useState([]);
+  const [customFindings, setCustomFindings] = useDraftState(draftSession, 'customFindings', []);
 
   // Paso 4: Perfiles qPCR seleccionados
-  const [selectedProfileIds, setSelectedProfileIds] = useState(() => {
+  const [selectedProfileIds, setSelectedProfileIds] = useDraftState(draftSession, 'selectedProfileIds', () => {
     if (initialClinicalExam && initialClinicalExam.id) {
       return [initialClinicalExam.id];
     }
@@ -1123,7 +1143,7 @@ export default function ModalSolicitudExamen({
   // Paso 5: Reemplazo y edición de agentes en los perfiles
   const [showAgentsEdit, setShowAgentsEdit] = useState(false);
   const [showAgentsEditByProfile, setShowAgentsEditByProfile] = useState({});
-  const [replacedAgents, setReplacedAgents] = useState({}); // { [profileId]: { [agentIdx]: newAgentName } }
+  const [replacedAgents, setReplacedAgents] = useDraftState(draftSession, 'replacedAgents', {}); // { [profileId]: { [agentIdx]: newAgentName } }
 
   // Estado para la edición manual individual de cada agente
   const [editingAgentProfileId, setEditingAgentProfileId] = useState(null); // id del perfil del agente en edición
@@ -1131,9 +1151,9 @@ export default function ModalSolicitudExamen({
   const [manualAgentInput, setManualAgentInput] = useState(''); // texto tipeado manualmente
 
   // Paso 5: Fecha y hora obligatorias de toma de la muestra + checkbox de confirmación
-  const [sampleCollectionDate, setSampleCollectionDate] = useState('');
-  const [sampleCollectionTime, setSampleCollectionTime] = useState('');
-  const [confirmedSamples, setConfirmedSamples] = useState(false);
+  const [sampleCollectionDate, setSampleCollectionDate] = useDraftState(draftSession, 'sampleCollectionDate', '');
+  const [sampleCollectionTime, setSampleCollectionTime] = useDraftState(draftSession, 'sampleCollectionTime', '');
+  const [confirmedSamples, setConfirmedSamples] = useDraftState(draftSession, 'confirmedSamples', false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Resaltado visual en rojo para campos obligatorios pendientes al dar "Continuar" (Sin mensajes largos)
@@ -1172,7 +1192,7 @@ export default function ModalSolicitudExamen({
   // El veterinario puede seleccionar/deseleccionar qué agentes positivos re-evaluar
   // Descuento del 15% aplicado a cada agente individual
   // ============================================================================
-  const [selectedControlAgentIds, setSelectedControlAgentIds] = useState([]);
+  const [selectedControlAgentIds, setSelectedControlAgentIds] = useDraftState(draftSession, 'selectedControlAgentIds', []);
 
   // Al cargar o cambiar los agentes positivos de control, por defecto todos se seleccionan
   useEffect(() => {
@@ -2054,7 +2074,7 @@ export default function ModalSolicitudExamen({
     }
   };
 
-  const [isImportedFromHistory, setIsImportedFromHistory] = useState(false);
+  const [isImportedFromHistory, setIsImportedFromHistory] = useDraftState(draftSession, 'isImportedFromHistory', false);
 
   const handleImportFromClinicalDocuments = () => {
     if (!activePatient) return;
@@ -2189,7 +2209,7 @@ export default function ModalSolicitudExamen({
   /* ---- Adjuntos antes de pasar a Perfiles ----
      Con lo obligatorio completo se pregunta si se van a adjuntar la historia clínica y el examen.
      "No" pasa a Perfiles; "Sí" espera a que se adjunten (sin avanzar solo). */
-  const [attachChoice, setAttachChoice] = useState(null); // null | 'si' | 'no'
+  const [attachChoice, setAttachChoice] = useDraftState(draftSession, 'attachChoice', null); // null | 'si' | 'no'
   const [attachPromptOpen, setAttachPromptOpen] = useState(false);
   useEffect(() => { setAttachChoice(null); setAttachPromptOpen(false); }, [activePatient?.id]);
 
@@ -2809,17 +2829,17 @@ export default function ModalSolicitudExamen({
         },
       };
 
-      const resultOrder = await onRequest(activePatient.id, payload);
+      const resultOrder = await sendRequest(activePatient.id, payload);
 
-      const generatedCode = resultOrder?.id
-        ? (resultOrder.id.startsWith('QPCR') ? resultOrder.id : `QPCR-${resultOrder.id.replace('ORD-', '')}`)
-        : `QPCR-2026-${Math.floor(100 + Math.random() * 900)}`;
+      // Código del examen = CODIGO de la solicitud en Kea (SOLICITUD_MUESTRA), tal cual lo devuelve el backend
+      const generatedCode = orderDisplayCode(resultOrder);
 
       // Guardar el resumen completo para la pantalla final
       setSubmittedOrderData({
         ...payload,
-        orderId: resultOrder?.id || `ORD-2026-${Math.floor(100 + Math.random() * 900)}`,
+        orderId: resultOrder?.id || generatedCode,
         examCode: generatedCode,
+        keaCodigoPendiente: Boolean(resultOrder?.keaCodigoPendiente),
         patient: { ...activePatient },
       });
 
@@ -2945,12 +2965,13 @@ export default function ModalSolicitudExamen({
         },
       };
 
-      const resultOrder = await onRequest(activePatient.id, payload);
+      const resultOrder = await sendRequest(activePatient.id, payload);
 
       setSubmittedOrderData({
         ...payload,
-        orderId: resultOrder?.id || `ORD-2026-${Math.floor(100 + Math.random() * 900)}`,
-        examCode: code,
+        orderId: resultOrder?.id || code,
+        examCode: orderDisplayCode(resultOrder) || code,
+        keaCodigoPendiente: Boolean(resultOrder?.keaCodigoPendiente),
         patient: { ...activePatient },
       });
 
@@ -3151,10 +3172,8 @@ export default function ModalSolicitudExamen({
         targetPatientId = activePatient.id;
       }
 
-      const resultOrder = await onRequest(targetPatientId, payload);
-      const generatedCode = resultOrder?.id
-        ? (resultOrder.id.startsWith('CLN') ? resultOrder.id : `CLN-${resultOrder.id.replace('ORD-', '')}`)
-        : `CLN-2026-${Math.floor(100 + Math.random() * 900)}`;
+      const resultOrder = await sendRequest(targetPatientId, payload);
+      const generatedCode = orderDisplayCode(resultOrder);
 
       setSubmittedOrderData({
         ...payload,
@@ -3241,9 +3260,8 @@ export default function ModalSolicitudExamen({
         targetPatientId = activePatient?.id || (payload.petData?.name ? `PAC-MCB-${Date.now().toString().slice(-4)}` : 'KIT-MICROBIOTA');
       }
 
-      const resultOrder = await onRequest(targetPatientId, payload);
-      const codePrefix = payload.microbiotaSubtype === 'kit' ? 'KIT-MCB' : 'REC-MCB';
-      const generatedCode = resultOrder?.id || `${codePrefix}-2026-${Math.floor(100 + Math.random() * 900)}`;
+      const resultOrder = await sendRequest(targetPatientId, payload);
+      const generatedCode = orderDisplayCode(resultOrder);
 
       setSubmittedOrderData({
         ...payload,
@@ -3272,6 +3290,376 @@ export default function ModalSolicitudExamen({
   // ============================================================================
   // RENDERIZADO DEL MODAL O MÓDULO INDEPENDIENTE
   // ============================================================================
+  // ============================================================================
+  // BORRADORES DE LA SOLICITUD
+  // Si el médico sale con la solicitud a medio llenar (menú lateral, Volver, Cancelar o ✕),
+  // se le pregunta si la deja en borradores. Los borradores son por paciente y tipo de examen
+  // y se retoman desde la ficha del paciente (o aquí mismo) sin volver a llenar todo.
+  // ============================================================================
+  const draftScope = examDraftScope(currentUser || authService.getCurrentUser(), activeClinic);
+  const subformDraftRegs = useRef(null);
+  if (!subformDraftRegs.current) {
+    subformDraftRegs.current = {
+      clinicas: createDraftRegistry(initialDraft?.snapshot?.subforms?.clinicas),
+      microbiota: createDraftRegistry(initialDraft?.snapshot?.subforms?.microbiota),
+    };
+  }
+  const [draftEpoch, setDraftEpoch] = useState(0); // al retomar un borrador aquí mismo, remonta los subformularios
+  const [draftResumedFrom, setDraftResumedFrom] = useState(initialDraft ? initialDraft.updatedAt || 'borrador' : null);
+  const [draftLeavePrompt, setDraftLeavePrompt] = useState(null); // { onLeave }
+  const draftBaselinesRef = useRef({}); // { [categoría]: foto del formulario al empezar a editar }
+
+  const subformDraftValues = (cat) => {
+    const reg = subformDraftRegs.current[cat];
+    return reg ? { ...(reg.initial || {}), ...reg.values } : null;
+  };
+  const buildDraftSnapshot = () => ({
+    main: { ...draftSession.reg.values },
+    subforms: { clinicas: subformDraftValues('clinicas'), microbiota: subformDraftValues('microbiota') },
+  });
+  const draftComparable = (cat) => {
+    const { requestCategory: _ignored, ...main } = draftSession.reg.values;
+    return JSON.stringify({ main, sub: cat === 'qpcr' ? null : subformDraftValues(cat) });
+  };
+  // Primera interacción en cada tipo de examen: se toma la foto "antes de editar" (ya con las precargas del paciente)
+  const handleDraftInteraction = () => {
+    if (!requestCategory || isOrderSuccess) return;
+    if (draftBaselinesRef.current[requestCategory] === undefined) {
+      draftBaselinesRef.current[requestCategory] = draftComparable(requestCategory);
+    }
+  };
+  const dirtyDraftCategories = () =>
+    Object.entries(draftBaselinesRef.current)
+      .filter(([cat, base]) => draftComparable(cat) !== base)
+      .map(([cat]) => cat);
+  const isDraftDirty = () => Boolean(selectedPatientId) && !isOrderSuccess && dirtyDraftCategories().length > 0;
+
+  // Resumen legible de lo escogido (para "Ver detalle")
+  const draftSection = (title, items) => {
+    const list = items.filter((it) =>
+      Array.isArray(it.value) ? it.value.length > 0 : it.value !== undefined && it.value !== null && String(it.value).trim() !== ''
+    );
+    return list.length ? { title, items: list.map((it) => ({ ...it, value: Array.isArray(it.value) ? it.value : String(it.value) })) } : null;
+  };
+  const draftYesNo = (v) => (v === true ? 'Sí' : v === false ? 'No' : '');
+  const withOther = (list, checked, text) => [...(Array.isArray(list) ? list : []), ...(checked && String(text || '').trim() ? [String(text).trim()] : [])];
+
+  const buildDraftDetail = (cat) => {
+    if (cat === 'clinicas') {
+      const s = subformDraftValues('clinicas') || {};
+      return {
+        progressLabel: s.activeStep === 2 ? 'Paso 2 de 2 · Pruebas y pago' : 'Paso 1 de 2 · Muestra y antecedentes',
+        summary: [
+          draftSection('Pruebas seleccionadas', [
+            { label: 'Pruebas', value: (s.selectedCatalogExams || []).map((e) => `${e.cups ? `[${e.cups}] ` : ''}${e.nombre || e.name || e.id}`) },
+            { label: 'Forma de pago', value: s.paymentMethod },
+            { label: 'Cobertura VetPlus', value: s.isVetPlusInsured ? `${s.isVetPlusInsured}${s.vetPlusAuthCode ? ` · código ${s.vetPlusAuthCode}` : ''}` : '' },
+            { label: 'Observaciones', value: s.observations },
+          ]),
+          draftSection('Muestra', [
+            { label: 'Fecha de toma', value: s.sampleCollectionDate },
+            { label: 'Tipos de muestra', value: withOther(s.selectedSampleTypes, s.isOtherSampleTypeChecked, s.otherSampleTypeText) },
+          ]),
+          draftSection('Evaluación clínica', [
+            { label: 'Estado', value: s.isSymptomatic },
+            { label: 'Síntomas', value: withOther(s.selectedSymptoms, s.isOtherSymptomChecked, s.otherSymptomText) },
+            { label: 'Antecedentes', value: withOther(s.selectedAntecedents, s.isOtherAntecedentChecked, s.otherAntecedentText) },
+            { label: 'En tratamiento', value: s.isInTreatment ? `${s.isInTreatment}${s.treatmentDetails ? ` · ${s.treatmentDetails}` : ''}` : '' },
+          ]),
+        ].filter(Boolean),
+      };
+    }
+
+    if (cat === 'microbiota') {
+      const s = subformDraftValues('microbiota') || {};
+      const isKit = (s.subtype || 'kit') === 'kit';
+      const tabs = { logistica: 'Logística', mascota: 'Mascota', dieta: 'Dieta', salud: 'Salud y estilo de vida' };
+      return {
+        progressLabel: isKit ? 'Solicitud de kit' : `Recolección · ${tabs[s.activeTab] || 'Logística'}`,
+        summary: (isKit
+          ? [
+              draftSection('Solicitud de kit', [
+                { label: 'Solicita', value: s.kitUserRole },
+                { label: 'Nombre / razón social', value: s.kitNameOrBusiness },
+                { label: 'Ciudad', value: s.kitCity },
+                { label: 'Dirección de envío', value: s.kitShippingAddress },
+                { label: 'Teléfono', value: s.kitPhone },
+                { label: 'Cantidad de kits', value: s.kitQuantity },
+                { label: 'Acuerdo de pago', value: s.hasPaymentAgreement },
+                { label: 'Notas', value: s.kitNotes },
+              ]),
+            ]
+          : [
+              draftSection('Logística de recolección', [
+                { label: 'Médico tratante', value: s.attendingVet },
+                { label: 'Tutor', value: s.ownerName },
+                { label: 'Ciudad', value: s.city },
+                { label: 'Dirección de recolección', value: s.collectionAddress },
+                { label: 'Teléfono', value: s.contactPhone },
+                { label: 'Fecha de la muestra', value: s.sampleDate },
+                { label: 'Fecha de recolección', value: s.collectionDate },
+                { label: 'Notas', value: s.collectionNotes },
+              ]),
+              draftSection('Mascota', [
+                { label: 'Nombre', value: s.petName },
+                { label: 'Especie / raza', value: [s.petSpecies, s.petBreed].filter(Boolean).join(' · ') },
+                { label: 'Edad (meses)', value: s.petAgeMonths },
+                { label: 'Peso (kg)', value: s.petWeight },
+                { label: 'Condición corporal', value: s.bodyScore ? `${s.bodyScore}/9` : '' },
+              ]),
+              draftSection('Dieta', [
+                { label: 'Tipo de dieta', value: s.mainDietCategory },
+                { label: 'Marca', value: s.commercialBrand },
+                { label: 'Ingredientes caseros', value: s.homemadeIngredients },
+                { label: 'Comentarios', value: s.dietComments },
+              ]),
+              draftSection('Salud', [
+                { label: 'Vómito o diarrea (3 semanas)', value: [s.vomitOrDiarrhea3Weeks, s.vomitDiarrheaDetails].filter(Boolean).join(' · ') },
+                { label: 'Medicamentos (3 semanas)', value: [s.medsLast3Weeks, s.medsName].filter(Boolean).join(' · ') },
+                { label: 'Enfermedades previas', value: [s.hasPastIllness, s.pastIllnessDetails].filter(Boolean).join(' · ') },
+                { label: 'Comentarios', value: s.lifestyleComments },
+              ]),
+            ]
+        ).filter(Boolean),
+      };
+    }
+
+    // qPCR (nuevo o control)
+    const m = draftSession.reg.values;
+    if (m.examType === 'control') {
+      const agents = (controlHistoryInfo?.positiveAgents || [])
+        .filter((a) => (m.selectedControlAgentIds || []).includes(a.id))
+        .map((a) => a.name || a.agentName || a.nombre || a.id);
+      return {
+        progressLabel: 'Control qPCR · revisión de agentes',
+        summary: [
+          draftSection('Control qPCR', [
+            { label: 'Examen de referencia', value: m.previousExamCode },
+            { label: 'Agentes a re-evaluar', value: agents },
+          ]),
+        ].filter(Boolean),
+      };
+    }
+    const QPCR_STEPS = {
+      1: 'Paso 1 de 5 · Paciente y esterilización',
+      2: 'Paso 2 de 5 · Factores de riesgo',
+      3: 'Paso 3 de 5 · Evaluación clínica e historia',
+      4: 'Paso 4 de 5 · Perfiles qPCR',
+      5: 'Paso 5 de 5 · Revisión y despacho',
+    };
+    const rf = m.riskFactors || {};
+    const extraRisks = [
+      rf.ruralAccess && 'Acceso rural',
+      rf.parasiteExposure && 'Exposición a parásitos',
+      rf.outdoorWater && 'Agua al aire libre',
+      rf.coastalRescue && `Rescate costero${rf.coastalRescueLocation ? ` (${rf.coastalRescueLocation})` : ''}`,
+      ...(m.otherRiskFactorsList || []),
+    ].filter(Boolean);
+    const profileNames = selectedProfiles.length
+      ? selectedProfiles.map((p) => `${p.title || p.name || p.id}${p.code ? ` (${p.code})` : ''}`)
+      : m.selectedProfileIds || [];
+    const addedAgents = Object.values(m.addedAgentsByProfile || {}).flat().filter(Boolean);
+    return {
+      progressLabel: QPCR_STEPS[m.currentStep] || QPCR_STEPS[1],
+      summary: [
+        draftSection('Paciente e ingreso', [
+          { label: 'Médico solicitante', value: m.selectedDoctorName },
+          { label: 'Tipo de consulta', value: m.consultationType },
+          { label: 'Estado general', value: m.generalCondition },
+          { label: 'Estado clínico', value: m.isAsymptomatic === true ? 'Asintomático' : m.isAsymptomatic === false ? 'Sintomático' : '' },
+          { label: 'Esterilizado', value: draftYesNo(m.examIsSterilized) },
+          { label: 'Alergias', value: m.hasAllergiesOption === false ? 'Sin alergias' : m.patientAllergiesList || [] },
+          { label: 'VetPlus', value: m.hasVetPlusInsurance ? `Sí${m.vetPlusCode ? ` · código ${m.vetPlusCode}` : ''}` : '' },
+        ]),
+        draftSection('Factores de riesgo', [
+          { label: 'Hábitat', value: rf.habitat },
+          { label: 'Zona', value: rf.housingArea },
+          { label: 'Vivienda', value: rf.housingType === 'Otro' && rf.otherHousingType ? rf.otherHousingType : rf.housingType },
+          { label: 'Convive con otros animales', value: rf.livesWithOtherAnimals === null || rf.livesWithOtherAnimals === undefined ? '' : `${draftYesNo(rf.livesWithOtherAnimals)}${rf.livesWithOtherAnimals && rf.cohabitingSpecies?.length ? ` · ${rf.cohabitingSpecies.join(', ')}` : ''}` },
+          { label: 'Viaje reciente', value: rf.recentTravel === null || rf.recentTravel === undefined ? '' : `${draftYesNo(rf.recentTravel)}${rf.recentTravel && rf.recentTravelDetails ? ` · ${rf.recentTravelDetails}` : ''}` },
+          { label: 'Otros factores', value: extraRisks },
+        ]),
+        draftSection('Signos vitales', [
+          { label: 'Temperatura', value: m.vitalSignsTemp ? `${m.vitalSignsTemp} °C` : '' },
+          { label: 'Frecuencia cardiaca', value: m.vitalSignsHeartRate ? `${m.vitalSignsHeartRate} lpm` : '' },
+          { label: 'Frecuencia respiratoria', value: m.vitalSignsResp ? `${m.vitalSignsResp} rpm` : '' },
+          { label: 'Mucosas', value: m.vitalSignsMucosa },
+          { label: 'TLLC', value: m.vitalSignsCapillaryRefillTime ? `${m.vitalSignsCapillaryRefillTime} s` : '' },
+        ]),
+        draftSection('Evaluación clínica', [
+          { label: 'Síndromes', value: m.selectedSyndromes || [] },
+          { label: 'Signos y hallazgos', value: m.selectedFindings || [] },
+          { label: 'Examen clínico previo', value: m.hasPreviousClinicalExam === 'si' ? 'Sí' : m.hasPreviousClinicalExam === 'no' ? 'No' : '' },
+          { label: 'Hemograma', value: [
+            m.cuadroHematicoHematocrito && `Hematocrito ${m.cuadroHematicoHematocrito}`,
+            m.cuadroHematicoHemoglobina && `Hemoglobina ${m.cuadroHematicoHemoglobina}`,
+            m.cuadroHematicoLeucocitos && `Leucocitos ${m.cuadroHematicoLeucocitos}`,
+            m.cuadroHematicoPlaquetas && `Plaquetas ${m.cuadroHematicoPlaquetas}`,
+          ].filter(Boolean) },
+          { label: 'Cuadro hemático adjunto', value: m.cuadroHematicoFileName },
+          { label: 'Historia clínica adjunta', value: m.historiaClinicaFileName },
+          { label: 'Notas de historia clínica', value: m.historiaClinicaNotes },
+        ]),
+        draftSection('Perfiles qPCR', [
+          { label: 'Perfiles', value: profileNames },
+          { label: 'Agentes añadidos', value: addedAgents },
+        ]),
+        draftSection('Toma de muestra', [
+          { label: 'Fecha', value: m.sampleCollectionDate },
+          { label: 'Hora', value: m.sampleCollectionTime },
+        ]),
+      ].filter(Boolean),
+    };
+  };
+
+  const buildCurrentDraft = () => {
+    const category = requestCategory || dirtyDraftCategories()[0];
+    if (!selectedPatientId || !category) return null;
+    const main = draftSession.reg.values;
+    const pendingFiles = [];
+    if (category === 'qpcr' && main.hasPreviousClinicalExam === 'si' && main.cuadroHematicoFileName && !main.cuadroHematicoFileRef?.url) pendingFiles.push('cuadro hemático');
+    if (category === 'qpcr' && main.historiaClinicaFileName && !main.historiaClinicaFileRef?.url) pendingFiles.push('historia clínica');
+    return {
+      patientId: selectedPatientId,
+      patientName: activePatient ? `${activePatient.name || ''} ${activePatient.lastName || ''}`.trim() : '',
+      category,
+      examType: main.examType || 'nuevo',
+      snapshot: buildDraftSnapshot(),
+      ...buildDraftDetail(category),
+      pendingFiles,
+      savedBy: main.selectedDoctorName || '',
+    };
+  };
+
+  /** Guarda en el servidor. Devuelve 'server', 'local' (sin conexión: se sube después) o false. */
+  const saveCurrentDraft = async () => {
+    const draft = buildCurrentDraft();
+    if (!draft) return false;
+    const result = await saveExamDraft(draftScope, draft);
+    if (result) draftBaselinesRef.current = {};
+    return result;
+  };
+
+  // La orden enviada guarda el resumen de todo lo escogido ("Ver detalle" de la orden)
+  const sendRequest = (patientId, payload) => {
+    let requestDetail = null;
+    try {
+      const cat = payload?.requestCategory || requestCategory || 'qpcr';
+      const { summary } = buildDraftDetail(cat);
+      requestDetail = summary?.length ? { summary } : null;
+    } catch (_) {
+      requestDetail = null; // el detalle nunca debe impedir enviar la orden
+    }
+    return onRequest(patientId, requestDetail ? { ...payload, requestDetail } : payload);
+  };
+
+  // Pregunta antes de salir si hay datos sin enviar
+  const requestDraftLeave = (onLeave) => {
+    if (!isDraftDirty()) {
+      onLeave?.();
+      return;
+    }
+    setDraftLeavePrompt({ onLeave });
+  };
+  const handleRequestClose = () => requestDraftLeave(() => onClose?.());
+
+  // El portal (menú lateral) consulta esto antes de cambiar de módulo
+  const draftControlTokenRef = useRef({});
+  if (draftControlRef) {
+    draftControlRef.current = { token: draftControlTokenRef.current, requestLeave: requestDraftLeave, isDirty: isDraftDirty };
+  }
+  useEffect(() => () => {
+    if (draftControlRef?.current?.token === draftControlTokenRef.current) draftControlRef.current = null;
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Archivos ya subidos al servidor: se reutilizan sin volver a adjuntarlos
+  const restoreDraftFiles = (main) => {
+    if (main?.cuadroHematicoFileRef?.url) {
+      setCuadroHematicoFile(main.cuadroHematicoFileRef.url);
+      setCuadroHematicoUpload({ state: 'done', message: 'Archivo guardado de forma segura' });
+    }
+    if (main?.historiaClinicaFileRef?.url) {
+      setHistoriaClinicaFile(main.historiaClinicaFileRef.url);
+      setHistoriaClinicaUpload({ state: 'done', message: 'Archivo guardado de forma segura' });
+    }
+  };
+
+  // Retomar un borrador desde el aviso dentro de la solicitud
+  const pendingDraftResumeRef = useRef(null);
+  const applyDraftNow = (draft) => {
+    const snap = draft?.snapshot || {};
+    ['clinicas', 'microbiota'].forEach((cat) => {
+      subformDraftRegs.current[cat] = createDraftRegistry(snap.subforms?.[cat]);
+    });
+    Object.entries(snap.main || {}).forEach(([key, value]) => draftSession.reg.setters[key]?.(value));
+    if (!snap.main?.requestCategory && draft?.category) setRequestCategory(draft.category);
+    restoreDraftFiles(snap.main);
+    setDraftEpoch((n) => n + 1);
+    setDraftResumedFrom(draft?.updatedAt || 'borrador');
+    draftBaselinesRef.current = {};
+  };
+  const resumeDraftInPlace = (draft) => {
+    if (!draft) return;
+    if (draft.patientId !== selectedPatientId) {
+      // Primero cambia de paciente (y deja correr sus precargas); luego aplica el borrador
+      pendingDraftResumeRef.current = draft;
+      setSelectedPatientId(draft.patientId);
+    } else {
+      applyDraftNow(draft);
+    }
+  };
+
+  const draftPatientRef = useRef(selectedPatientId);
+  useEffect(() => {
+    if (draftPatientRef.current !== selectedPatientId) {
+      draftPatientRef.current = selectedPatientId;
+      draftBaselinesRef.current = {};
+    }
+    const pending = pendingDraftResumeRef.current;
+    if (pending && pending.patientId === selectedPatientId) {
+      pendingDraftResumeRef.current = null;
+      applyDraftNow(pending);
+    }
+  }, [selectedPatientId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Orden enviada: el borrador de ese examen ya no hace falta
+  useEffect(() => {
+    if (!isOrderSuccess || !selectedPatientId) return;
+    const cat = requestCategory || initialDraft?.category;
+    if (cat) deleteExamDraft(draftScope, selectedPatientId, cat);
+    draftBaselinesRef.current = {};
+  }, [isOrderSuccess]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Cerrar o recargar la pestaña del navegador: se guarda solo y el navegador pide confirmación
+  const draftAutoSaveRef = useRef(null);
+  draftAutoSaveRef.current = () => {
+    if (!isDraftDirty()) return false;
+    const draft = buildCurrentDraft();
+    if (draft) saveExamDraftOnUnload(draftScope, draft, readSessionToken());
+    return true;
+  };
+  useEffect(() => {
+    const onBeforeUnload = (e) => {
+      if (draftAutoSaveRef.current?.()) {
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    };
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => window.removeEventListener('beforeunload', onBeforeUnload);
+  }, []);
+
+  const availableDrafts = useExamDrafts(draftScope, selectedPatientId || null);
+
+  // Debe ir después de todos los efectos de precarga del paciente
+  useDraftRestoreEffect(draftSession, restoreDraftFiles);
+
+  const draftCategoryName = {
+    clinicas: 'clínicas',
+    qpcr: examType === 'control' ? 'control qPCR' : 'qPCR',
+    microbiota: 'microbiota',
+  }[requestCategory] || 'examen';
+
   const containerClasses = isModal
     ? "fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-3 sm:p-4 overflow-y-auto"
     : "w-full max-w-4xl mx-auto py-4 px-2 sm:px-4 animate-in fade-in duration-200";
@@ -3287,7 +3675,7 @@ export default function ModalSolicitudExamen({
 
   return (
     <div className={containerClasses}>
-      <div className={cardClasses} data-voice-anchor>
+      <div className={cardClasses} data-voice-anchor onPointerDownCapture={handleDraftInteraction} onKeyDownCapture={handleDraftInteraction}>
         
         {/* ==================================================================== */}
         {/* CABECERA                                                            */}
@@ -3309,8 +3697,13 @@ export default function ModalSolicitudExamen({
                     </span>
                   </div>
                   <p className="text-xs text-slate-500 mt-0.5 font-medium">
-                    Código del examen: <strong className="font-mono text-[#6F2BCC] font-bold text-xs">{submittedOrderData?.examCode || submittedOrderData?.orderId}</strong>
+                    Código del examen: <strong className="font-mono text-[#6F2BCC] font-bold text-xs">{submittedOrderData?.examCode || submittedOrderData?.orderId || 'Pendiente'}</strong>
                   </p>
+                  {submittedOrderData?.keaCodigoPendiente && (
+                    <p className="text-[11px] text-amber-700 dark:text-amber-300 mt-0.5 font-semibold">
+                      Kea no confirmó la solicitud: este código es provisional del portal.
+                    </p>
+                  )}
                 </div>
               </div>
               <button
@@ -3338,7 +3731,7 @@ export default function ModalSolicitudExamen({
                 <div className="flex items-center justify-between mb-4 pb-3 border-b border-slate-100 dark:border-[#2f2257]">
                   <button
                     type="button"
-                    onClick={onClose}
+                    onClick={handleRequestClose}
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1f173d] hover:bg-slate-200 dark:hover:bg-[#2c2055] text-slate-700 dark:text-slate-200 text-xs font-bold transition-all cursor-pointer border border-transparent dark:border-[#3d2b6b]"
                   >
                     <span>←</span> Volver a Pacientes
@@ -3382,7 +3775,7 @@ export default function ModalSolicitudExamen({
                 </div>
                 {isModal && (
                   <button
-                    onClick={onClose}
+                    onClick={handleRequestClose}
                     aria-label="Cerrar"
                     className="shrink-0 max-sm:w-9 max-sm:h-9 max-sm:-mr-2 max-sm:-mt-1.5 max-sm:flex max-sm:items-center max-sm:justify-center text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 font-bold text-lg cursor-pointer transition-colors"
                   >
@@ -3528,6 +3921,22 @@ export default function ModalSolicitudExamen({
         {/* CONTENIDO PRINCIPAL POR PASOS                                        */}
         {/* ==================================================================== */}
         <div className={scrollBodyClasses}>
+
+          {/* Borradores guardados: retomar la solicitud donde se dejó */}
+          {!isOrderSuccess && !draftResumedFrom && availableDrafts.length > 0 && (
+            <PanelBorradoresExamen
+              drafts={availableDrafts}
+              showPatient={!selectedPatientId}
+              title={selectedPatientId ? 'Este paciente tiene solicitudes guardadas en borradores' : 'Solicitudes guardadas en borradores'}
+              onContinue={resumeDraftInPlace}
+              onDelete={(d) => deleteExamDraft(draftScope, d.patientId, d.category)}
+            />
+          )}
+          {!isOrderSuccess && draftResumedFrom && (
+            <div className="px-3.5 py-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 text-xs text-amber-900 dark:text-amber-200 font-semibold">
+              📝 Continuando una solicitud guardada en borradores. Revisa los datos y completa lo que falta.
+            </div>
+          )}
 
           {/* ================================================================== */}
           {/* PANTALLA FINAL: RESUMEN DE TODO + INICIO DEL DASHBOARD             */}
@@ -4983,6 +5392,7 @@ export default function ModalSolicitudExamen({
                 contextSection={currentStep === 2 ? 'riesgo' : 'examen'}
                 contextLabel={currentStep === 2 ? 'Factores de riesgo' : 'Evaluación clínica'}
                 scope="qpcr"
+                audioArchive={activePatient?.id ? { patientId: activePatient.id, context: 'Solicitud de examen qPCR' } : null}
                 guide={voiceGuide}
                 question={voiceQuestion}
                 mapChanges={(data) => splitDictatedSyndromes(splitDictatedFindings(mapVoiceToSolicitudQpcr(data)))}
@@ -7768,14 +8178,15 @@ export default function ModalSolicitudExamen({
           {/* ================================================================== */}
           {!isOrderSuccess && !isControlReviewOpen && requestCategory === 'clinicas' && (
             <FormularioOrdenClinica
-              key={currentClinicalExam?.id || 'clinical-form'}
+              key={`-`}
               activePatient={activePatient}
               patients={patients}
               initialClinicalExam={currentClinicalExam || initialClinicalExam}
               onSelectPatient={(id) => setSelectedPatientId(id)}
               onSubmitOrder={(payload) => handleSubmitClinicalOrder(payload)}
               isSubmitting={isSubmitting}
-              onClose={onClose}
+              onClose={handleRequestClose}
+              draftRegistry={subformDraftRegs.current.clinicas}
               isModal={isModal}
               activeClinic={activeClinic}
               currentUser={currentUser || authService.getCurrentUser()}
@@ -7787,12 +8198,14 @@ export default function ModalSolicitudExamen({
           {/* ================================================================== */}
           {!isOrderSuccess && !isControlReviewOpen && requestCategory === 'microbiota' && (
             <FormularioOrdenMicrobiota
+              key={`microbiota-form-`}
+              draftRegistry={subformDraftRegs.current.microbiota}
               activePatient={activePatient}
               patients={patients}
               onSelectPatient={(id) => setSelectedPatientId(id)}
               onSubmitOrder={(payload) => handleSubmitMicrobiotaOrder(payload)}
               isSubmitting={isSubmitting}
-              onClose={onClose}
+              onClose={handleRequestClose}
               isModal={isModal}
               activeClinic={activeClinic}
               currentUser={currentUser || authService.getCurrentUser()}
@@ -7848,7 +8261,7 @@ export default function ModalSolicitudExamen({
               {currentStep === 1 && (
                 <button
                   type="button"
-                  onClick={onClose}
+                  onClick={handleRequestClose}
                   className="px-3 sm:px-4 py-2.5 border border-slate-200 text-slate-600 rounded-xl text-xs font-bold hover:bg-slate-50 transition-colors cursor-pointer whitespace-nowrap"
                 >
                   {isModal ? 'Cancelar' : <>← Volver<span className="max-sm:hidden"> a Pacientes</span></>}
@@ -7992,6 +8405,74 @@ export default function ModalSolicitudExamen({
         )}
 
       </div>
+
+      {/* ¿Salir de la solicitud? → borradores */}
+      {draftLeavePrompt && (
+        <div className="fixed inset-0 z-[85] flex items-center justify-center bg-slate-900/55 backdrop-blur-xs p-3 sm:p-4">
+          <div className="modal-paciente bg-white dark:bg-[#150f28] rounded-3xl max-w-md w-full min-w-0 shadow-2xl border border-slate-100 dark:border-[#2f2257] overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+            <div className="p-5 sm:p-6 space-y-3 text-center">
+              <div className="w-12 h-12 mx-auto rounded-2xl bg-amber-100 dark:bg-amber-950/50 flex items-center justify-center text-2xl">📝</div>
+              <h3 className="text-base font-extrabold text-slate-900 dark:text-white">¿Seguro que quieres salir?</h3>
+              <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                Estás llenando la solicitud de <strong>{draftCategoryName}</strong>
+                {activePatient ? <> para <strong>{activePatient.name}</strong></> : null}. Si sales, lo que llevas quedará guardado en{' '}
+                <strong>borradores</strong> y podrás continuarlo desde la ficha del paciente sin volver a llenarlo.
+              </p>
+            </div>
+            <div className="px-5 pb-5 sm:px-6 sm:pb-6 flex flex-col gap-2">
+              <button
+                type="button"
+                disabled={draftLeavePrompt.saving}
+                onClick={async () => {
+                  const leave = draftLeavePrompt.onLeave;
+                  setDraftLeavePrompt((prev) => (prev ? { ...prev, saving: true } : prev));
+                  const saved = await saveCurrentDraft();
+                  setDraftLeavePrompt(null);
+                  if (!saved) {
+                    showAestheticAlert({
+                      title: 'No se pudo guardar el borrador',
+                      message: 'No se pudo guardar la información en el servidor ni en este navegador. Sigue en la solicitud para no perder los datos e inténtalo de nuevo.',
+                      type: 'danger',
+                    });
+                    return;
+                  }
+                  if (saved === 'local') {
+                    showAestheticAlert({
+                      title: 'Borrador guardado sin conexión',
+                      message: 'No hubo conexión con el servidor: el borrador quedó en este computador y se subirá solo cuando vuelva la conexión. Mientras tanto solo se ve aquí.',
+                      type: 'warning',
+                    });
+                  }
+                  leave?.();
+                }}
+                className="w-full px-4 py-2.5 rounded-xl bg-[#6F2BCC] hover:bg-[#581ea3] text-white font-bold text-xs shadow-xs cursor-pointer disabled:opacity-60 disabled:cursor-wait"
+              >
+                {draftLeavePrompt.saving ? 'Guardando borrador…' : 'Sí, salir y guardar en borradores'}
+              </button>
+              <button
+                type="button"
+                disabled={draftLeavePrompt.saving}
+                onClick={() => setDraftLeavePrompt(null)}
+                className="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-[#3d2b6b] text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/5 font-bold text-xs cursor-pointer"
+              >
+                No, seguir llenando
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const leave = draftLeavePrompt.onLeave;
+                  draftBaselinesRef.current = {};
+                  setDraftLeavePrompt(null);
+                  leave?.();
+                }}
+                className="w-full px-4 py-2 rounded-xl text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 font-semibold text-xs cursor-pointer"
+              >
+                Salir sin guardar los cambios
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

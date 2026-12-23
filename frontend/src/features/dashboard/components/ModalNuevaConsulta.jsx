@@ -101,10 +101,10 @@ export default function ModalNuevaConsulta({ patient, onClose, onConsultationSav
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4 overflow-y-auto">
-      <div data-voice-anchor className="bg-white rounded-3xl max-w-2xl w-full shadow-2xl border border-slate-100 overflow-hidden my-6 max-h-[92vh] flex flex-col animate-in fade-in zoom-in-95 duration-150">
+      <div data-voice-anchor className="modal-paciente bg-white rounded-3xl max-w-2xl w-full min-w-0 shadow-2xl border border-slate-100 overflow-hidden my-6 max-h-[92vh] max-sm:max-h-[calc(100dvh-1rem)] flex flex-col animate-in fade-in zoom-in-95 duration-150">
         {/* Cabecera */}
-        <div className="bg-[#6F2BCC] text-white px-6 py-4 flex items-center justify-between shrink-0">
-          <div>
+        <div className="bg-[#6F2BCC] text-white px-4 sm:px-6 py-3.5 sm:py-4 flex flex-nowrap items-center justify-between gap-3 shrink-0">
+          <div className="min-w-0">
             <div className="flex items-center gap-2">
               <span className="text-xl">🩺</span>
               <h3 className="text-base font-bold tracking-tight">
@@ -117,14 +117,15 @@ export default function ModalNuevaConsulta({ patient, onClose, onConsultationSav
           </div>
           <button
             onClick={onClose}
-            className="text-white/80 hover:text-white font-bold text-xl cursor-pointer"
+            aria-label="Cerrar"
+            className="shrink-0 text-white/80 hover:text-white font-bold text-xl cursor-pointer"
           >
             ✕
           </button>
         </div>
 
         {/* Formulario */}
-        <form onSubmit={handleSubmit} className="p-6 overflow-y-auto flex-1 space-y-5 text-xs">
+        <form onSubmit={handleSubmit} className="p-3.5 sm:p-6 max-sm:pb-24 overflow-y-auto overflow-x-hidden flex-1 space-y-4 sm:space-y-5 text-xs">
           {errorMsg && (
             <div className="p-3 bg-rose-50 border border-rose-200 text-rose-800 rounded-xl font-medium">
               ⚠️ {errorMsg}
@@ -135,6 +136,7 @@ export default function ModalNuevaConsulta({ patient, onClose, onConsultationSav
           <AsistenteVozVeterinario
             contextSection="examen"
             contextLabel="Consulta médica"
+            audioArchive={patient.id ? { patientId: patient.id, context: 'Consulta médica' } : null}
             mapChanges={mapVoiceToConsulta}
             currentValues={formData}
             onApply={(changes) => setFormData((prev) => ({ ...prev, ...changes }))}
@@ -365,7 +367,7 @@ export default function ModalNuevaConsulta({ patient, onClose, onConsultationSav
           </div>
 
           {/* Botones de acción */}
-          <div className="pt-3 border-t border-slate-100 flex items-center justify-end gap-2.5">
+          <div className="pt-3 border-t border-slate-100 flex items-center justify-end gap-2.5 max-sm:[&>button]:flex-1 max-sm:[&>button]:py-2.5">
             <button
               type="button"
               onClick={onClose}
@@ -378,7 +380,7 @@ export default function ModalNuevaConsulta({ patient, onClose, onConsultationSav
               disabled={saving}
               className="px-5 py-2 bg-[#6F2BCC] hover:bg-[#581ea3] text-white rounded-xl font-bold transition-all shadow-xs cursor-pointer disabled:opacity-50"
             >
-              {saving ? 'Guardando consulta...' : 'Guardar Consulta Médica'}
+              {saving ? 'Guardando consulta...' : <>Guardar <span className="max-sm:hidden">Consulta Médica</span><span className="sm:hidden">consulta</span></>}
             </button>
           </div>
         </form>

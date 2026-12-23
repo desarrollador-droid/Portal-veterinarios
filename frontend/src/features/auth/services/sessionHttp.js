@@ -21,7 +21,10 @@ const readToken = () => {
   }
 };
 
-const isBackendUrl = (url = '') => /\/api\//.test(url) && !/\/api\/admin(\/|$)/.test(url);
+/** Token de la sesión del portal (para peticiones fuera de axios, p. ej. al cerrar la pestaña) */
+export const readSessionToken = () => readToken();
+
+const isBackendUrl =(url = '') => /\/api\//.test(url) && !/\/api\/admin(\/|$)/.test(url);
 
 let installed = false;
 export function installSessionHttp() {

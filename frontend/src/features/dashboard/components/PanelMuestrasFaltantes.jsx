@@ -130,9 +130,9 @@ export default function PanelMuestrasFaltantes({ patient, order, currentUser, on
               <button
                 type="button"
                 onClick={openForm}
-                className="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold cursor-pointer whitespace-nowrap"
+                className="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold cursor-pointer sm:whitespace-nowrap max-sm:w-full max-sm:py-2.5"
               >
-                🚚 Solicitar recolección de muestras faltantes
+                🚚 Solicitar recolección<span className="max-sm:hidden"> de muestras faltantes</span>
               </button>
             )}
           </div>
@@ -158,7 +158,7 @@ export default function PanelMuestrasFaltantes({ patient, order, currentUser, on
       {open && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4" onClick={() => !busy && setOpen(false)}>
           <div
-            className="bg-white dark:bg-slate-900 rounded-3xl max-w-2xl w-full max-h-[92vh] overflow-y-auto shadow-2xl border border-slate-100 dark:border-slate-800 p-6 space-y-5"
+            className="modal-paciente bg-white dark:bg-slate-900 rounded-3xl max-w-2xl w-full min-w-0 max-h-[92vh] max-sm:max-h-[calc(100dvh-1rem)] overflow-y-auto overflow-x-hidden shadow-2xl border border-slate-100 dark:border-slate-800 p-6 space-y-4 sm:space-y-5"
             onClick={(e) => e.stopPropagation()}
           >
             <div>
@@ -258,7 +258,7 @@ export default function PanelMuestrasFaltantes({ patient, order, currentUser, on
 
             {error && <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-700">{error}</div>}
 
-            <div className="flex justify-end gap-2">
+            <div className="flex justify-end gap-2 max-sm:[&>button]:flex-1">
               <button type="button" onClick={() => setOpen(false)} disabled={busy} className="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-600 dark:text-slate-300 cursor-pointer">
                 Volver
               </button>

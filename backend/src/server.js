@@ -10,6 +10,7 @@ import authRoutes from './routes/authRoutes.js';
 import fileRoutes from './routes/fileRoutes.js';
 import intakeRoutes from './routes/intakeRoutes.js';
 import resultsRoutes from './routes/resultsRoutes.js';
+import examDraftRoutes from './routes/examDraftRoutes.js';
 import { clinicService } from './services/clinicService.js';
 import { patientService } from './services/patientService.js';
 import { resultNotifyService } from './services/resultNotifyService.js';
@@ -70,6 +71,9 @@ app.use('/api/auth', authRoutes);
 
 // Archivos clínicos (hemogramas, historias clínicas, documentos) almacenados en Cloudinary de forma privada
 app.use('/api/files', fileRoutes);
+
+// Borradores de solicitudes de examen (para retomarlas desde cualquier computador)
+app.use('/api/exam-drafts', examDraftRoutes);
 
 // Resultados qPCR emitidos (Kea RESULTADO_AGENTE) para el portal del veterinario
 app.use('/api/results', resultsRoutes);

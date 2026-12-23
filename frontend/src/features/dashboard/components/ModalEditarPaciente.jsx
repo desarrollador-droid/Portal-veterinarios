@@ -182,33 +182,34 @@ export default function ModalEditarPaciente({ patient, onClose, onSave, currentU
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4 overflow-y-auto">
-      <div className="bg-white rounded-3xl max-w-2xl w-full shadow-2xl border border-slate-100 overflow-hidden my-8 max-h-[92vh] flex flex-col">
-        <div className="bg-[#f0f6fc] px-6 py-4 border-b border-sky-100 flex items-center justify-between shrink-0">
-          <div className="flex items-center gap-2">
-            <span className="text-xl">✏️</span>
-            <div>
+      <div className="modal-paciente bg-white rounded-3xl max-w-2xl w-full min-w-0 shadow-2xl border border-slate-100 overflow-hidden my-8 max-h-[92vh] max-sm:max-h-[calc(100dvh-1rem)] flex flex-col">
+        <div className="bg-[#f0f6fc] px-4 sm:px-6 py-3.5 sm:py-4 border-b border-sky-100 flex flex-nowrap items-center justify-between gap-3 shrink-0">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="text-xl shrink-0">✏️</span>
+            <div className="min-w-0">
               <h3 className="text-base font-bold text-slate-900">
-                Editar Información Clínica: {patient.name} {patient.lastName || ''}
+                Editar<span className="max-sm:hidden"> Información Clínica</span>: {patient.name} {patient.lastName || ''}
               </h3>
               <p className="text-xs text-slate-500">Expediente: {patient.id}</p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="text-slate-400 hover:text-slate-600 font-bold text-xl cursor-pointer"
+            aria-label="Cerrar"
+            className="shrink-0 text-slate-400 hover:text-slate-600 font-bold text-xl cursor-pointer"
           >
             ✕
           </button>
         </div>
 
         {errorMsg && (
-          <div className="m-6 mb-0 p-3 bg-red-50 border border-red-200 text-red-700 text-xs rounded-xl font-medium">
+          <div className="m-3 sm:m-6 mb-0 sm:mb-0 p-3 bg-red-50 border border-red-200 text-red-700 text-xs rounded-xl font-medium">
             ⚠️ {errorMsg}
           </div>
         )}
 
         {isDeceased ? (
-          <div className="p-8 text-center space-y-3">
+          <div className="p-5 sm:p-8 text-center space-y-3">
             <div className="w-16 h-16 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center text-3xl mx-auto shadow-inner">
               🔒
             </div>
@@ -229,7 +230,7 @@ export default function ModalEditarPaciente({ patient, onClose, onSave, currentU
             </div>
           </div>
         ) : (
-          <form onSubmit={handleSubmit} className="p-6 space-y-5 overflow-y-auto">
+          <form onSubmit={handleSubmit} className="p-3.5 sm:p-6 space-y-4 sm:space-y-5 overflow-y-auto overflow-x-hidden">
             {formData.status === 'fallecido' && (
               <div className="relative overflow-hidden p-4 rounded-2xl bg-gradient-to-r from-rose-500/15 via-rose-500/10 to-amber-500/5 dark:from-rose-950/50 dark:via-rose-900/40 dark:to-transparent border-l-4 border-l-rose-500 border border-rose-300 dark:border-rose-500/60 shadow-md text-xs flex items-start gap-3 animate-in fade-in duration-150">
                 <div className="relative flex items-center justify-center shrink-0 mt-0.5">
@@ -724,7 +725,7 @@ export default function ModalEditarPaciente({ patient, onClose, onSave, currentU
               </div>
             </div>
 
-            <div className="border-t border-slate-100 pt-4 flex justify-end gap-2">
+            <div className="border-t border-slate-100 pt-4 flex justify-end gap-2 max-sm:[&>button]:flex-1 max-sm:[&>button]:py-2.5">
               <button
                 type="button"
                 onClick={onClose}

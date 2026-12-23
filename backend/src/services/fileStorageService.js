@@ -21,9 +21,17 @@ const ALLOWED = {
   'application/msword': { ext: 'doc', resourceType: 'raw' },
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document': { ext: 'docx', resourceType: 'raw' },
 };
+// Audios del dictado por voz: solo se aceptan cuando el que sube es el asistente de voz (allowAudio).
+// En Cloudinary el audio se guarda como recurso "video".
+const ALLOWED_AUDIO = {
+  'audio/webm': { ext: 'webm', resourceType: 'video' },
+  'audio/ogg': { ext: 'ogg', resourceType: 'video' },
+  'audio/mp4': { ext: 'm4a', resourceType: 'video' },
+};
 const EXT_TO_MIME = {
   pdf: 'application/pdf', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif',
   doc: 'application/msword', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  webm: 'audio/webm', ogg: 'audio/ogg', m4a: 'audio/mp4', mp4: 'audio/mp4',
 };
 
 const cfg = () => ({
@@ -98,6 +106,14 @@ function detectMime(buffer, declared, fileName) {
   return null;
 }
 
+function detectAudioMime(buffer) {
+  const head = buffer.subarray(0, 12);
+  if (head[0] === 0x1a && head[1] === 0x45 && head[2] === 0xdf && head[3] === 0xa3) return 'audio/webm'; // EBML (WebM)
+  if (head.subarray(0, 4).toString() === 'OggS') return 'audio/ogg';
+  if (head.subarray(4, 8).toString() === 'ftyp') return 'audio/mp4'; // MP4 / M4A (Safari)
+  return null;
+}
+
 export const fileStorageService = {
   isConfigured() {
     const { cloud, key, secret } = cfg();
@@ -109,15 +125,20 @@ export const fileStorageService = {
    * @param {{ dataUrl: string, fileName: string, category?: string, ownerId?: string }} input
    * @returns ref { publicId, resourceType, format, fileName, mimeType, bytes, pages, uploadedAt, token }
    */
-  async upload({ dataUrl, fileName, category = 'documento', ownerId = '' }) {
+  async upload({ dataUrl, fileName, category = 'documento', ownerId = '', allowAudio = false }) {
     if (!this.isConfigured()) throw httpError(503, 'El almacenamiento de archivos no está configurado.');
     const { mime: declared, buffer } = parseDataUrl(dataUrl);
     if (buffer.length === 0) throw httpError(400, 'El archivo está vacío.');
     if (buffer.length > MAX_BYTES) throw httpError(413, 'El archivo supera el máximo permitido de 10 MB.');
 
-    const mime = detectMime(buffer, declared, fileName);
-    const kind = mime && ALLOWED[mime];
-    if (!kind) throw httpError(415, 'Formato no permitido. Sube un PDF, una imagen (JPG, PNG, WEBP) o un documento de Word.');
+    // allowAudio (dictado por voz) acepta solo audio; el resto de subidas, solo documentos e imágenes
+    const mime = allowAudio ? detectAudioMime(buffer) : detectMime(buffer, declared, fileName);
+    const kind = mime && (allowAudio ? ALLOWED_AUDIO[mime] : ALLOWED[mime]);
+    if (!kind) {
+      throw httpError(415, allowAudio
+        ? 'Formato de audio no permitido (se acepta WebM, OGG o M4A).'
+        : 'Formato no permitido. Sube un PDF, una imagen (JPG, PNG, WEBP) o un documento de Word.');
+    }
 
     const { cloud, key, secret } = cfg();
     const baseName = sanitizeSegment(String(fileName || '').replace(/\.[^.]+$/, ''), 'archivo');

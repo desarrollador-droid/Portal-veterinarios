@@ -68,7 +68,7 @@ export default function PanelEdicionSolicitud({ patient, order, currentUser, onC
           <strong className="tabular-nums text-[#6F2BCC] dark:text-[#a78bfa]">{formatRemaining(state.remainingMs)}</strong> más.
           Después solo logística podrá cancelarla.
         </p>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 max-sm:w-full max-sm:[&>button]:flex-1">
           {state.canEdit && (
             <button type="button" onClick={() => setShowEdit(true)} className="px-3.5 py-2 rounded-xl bg-[#6F2BCC] hover:bg-[#5b20a8] text-white font-bold cursor-pointer">
               Editar solicitud
@@ -92,7 +92,7 @@ export default function PanelEdicionSolicitud({ patient, order, currentUser, onC
 
       {showCancel && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4" onClick={() => !busy && setShowCancel(false)}>
-          <div className="bg-white dark:bg-slate-900 rounded-3xl max-w-md w-full shadow-2xl border border-slate-100 dark:border-slate-800 p-6 space-y-4" onClick={(e) => e.stopPropagation()}>
+          <div className="modal-paciente bg-white dark:bg-slate-900 rounded-3xl max-w-md w-full min-w-0 shadow-2xl border border-slate-100 dark:border-slate-800 p-6 space-y-4" onClick={(e) => e.stopPropagation()}>
             <div>
               <h3 className="text-base font-extrabold text-slate-900 dark:text-white">Cancelar solicitud</h3>
               <p className="text-xs text-slate-500 mt-1">
@@ -112,10 +112,10 @@ export default function PanelEdicionSolicitud({ patient, order, currentUser, onC
             </label>
             <p className="text-[11px] text-slate-500 tabular-nums">Tiempo restante para cancelar: {formatRemaining(state.remainingMs)}</p>
             {error && <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-700">{error}</div>}
-            <div className="flex justify-end gap-2">
+            <div className="flex justify-end gap-2 max-sm:[&>button]:flex-1">
               <button type="button" onClick={() => setShowCancel(false)} disabled={busy} className="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-600 dark:text-slate-300 cursor-pointer">Volver</button>
               <button type="button" onClick={handleCancel} disabled={busy || !state.canCancel} className="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer disabled:opacity-50">
-                {busy ? 'Cancelando…' : 'Sí, cancelar solicitud'}
+                {busy ? 'Cancelando…' : <>Sí, cancelar<span className="max-sm:hidden"> solicitud</span></>}
               </button>
             </div>
           </div>
