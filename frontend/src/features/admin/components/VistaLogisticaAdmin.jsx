@@ -6,7 +6,7 @@ import {
 import TarjetaTarea from './logistica/TarjetaTarea.jsx';
 import { GaleriaFotos, VisorFoto, ValidacionBadge, limpiarCacheFotos } from './logistica/Fotos.jsx';
 import { antiguedad, duracion, esMensajeroPrueba, haceCuanto, labelTipoFoto, norm } from './logistica/utils.js';
-import { adminApi } from '../services/adminApi.js';
+import { useLogisticaApi } from './logistica/apiContext.js';
 
 const RutasLogistica = lazy(() => import('./logistica/RutasLogistica.jsx'));
 
@@ -24,6 +24,7 @@ const GRID = 'grid gap-3 sm:grid-cols-2 xl:grid-cols-3';
 const Vacio = ({ children }) => <p className="py-12 text-center text-sm text-slate-400">{children}</p>;
 
 export default function VistaLogisticaAdmin({ onNotify }) {
+  const adminApi = useLogisticaApi();
   const [tablero, setTablero] = useState(null);
   const [historial, setHistorial] = useState(null);
   const [error, setError] = useState('');

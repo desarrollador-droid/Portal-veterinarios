@@ -3,6 +3,7 @@ import { ThemeProvider } from './context/ContextoTema.jsx';
 import PortalVeterinarios from './features/dashboard/pages/PortalVeterinarios.jsx';
 import PaginaLogin from './features/auth/pages/PaginaLogin.jsx';
 import PortalAdmin from './features/admin/pages/PortalAdmin.jsx';
+import PortalLogistica from './features/logistica/pages/PortalLogistica.jsx';
 import BienvenidaAsociadoPendiente from './features/auth/components/BienvenidaAsociadoPendiente.jsx';
 import { authService } from './features/auth/services/authService.js';
 import AestheticModalContainer from './features/dashboard/components/ModalEstetico.jsx';
@@ -68,6 +69,8 @@ export default function App() {
     <ThemeProvider>
       {currentUser?.role === 'admin' ? (
         <PortalAdmin currentUser={currentUser} onLogout={handleLogout} />
+      ) : currentUser?.role === 'logistica' ? (
+        <PortalLogistica currentUser={currentUser} onLogout={handleLogout} />
       ) : currentUser?.isVeterinarioAsociado && currentUser.vetAccesoPendiente ? (
         // Asociado sin permisos todavía: solo la bienvenida, sin cargar pacientes ni módulos
         <BienvenidaAsociadoPendiente

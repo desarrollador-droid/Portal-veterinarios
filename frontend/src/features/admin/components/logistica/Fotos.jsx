@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Badge, Button, Modal } from '../AdminUI.jsx';
-import { adminApi } from '../../services/adminApi.js';
+import { useLogisticaApi } from './apiContext.js';
 import { labelTipoFoto } from './utils.js';
 
 // Las fotos exigen token, así que no sirven como <img src> directo: se bajan una vez como blob.
@@ -11,9 +11,9 @@ export function limpiarCacheFotos() {
   cache.clear();
 }
 
-const urlFoto = (id) => {
+const urlFoto = (api, id) => {
   if (!cache.has(id)) {
-    cache.set(id, adminApi.logisticaFoto(id)
+    cache.set(id, api.logisticaFoto(id)
       .then((blob) => URL.createObjectURL(blob))
       .catch(() => { cache.delete(id); return ''; }));
   }
@@ -21,13 +21,14 @@ const urlFoto = (id) => {
 };
 
 function useFotoUrl(id) {
+  const api = useLogisticaApi();
   const [url, setUrl] = useState('');
   useEffect(() => {
     let vigente = true;
     setUrl('');
-    if (id) urlFoto(id).then((u) => vigente && setUrl(u));
+    if (id) urlFoto(api, id).then((u) => vigente && setUrl(u));
     return () => { vigente = false; };
-  }, [id]);
+  }, [api, id]);
   return url;
 }
 

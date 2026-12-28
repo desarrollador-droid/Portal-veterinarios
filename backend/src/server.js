@@ -11,6 +11,7 @@ import fileRoutes from './routes/fileRoutes.js';
 import intakeRoutes from './routes/intakeRoutes.js';
 import resultsRoutes from './routes/resultsRoutes.js';
 import examDraftRoutes from './routes/examDraftRoutes.js';
+import logisticaRoutes from './routes/logisticaRoutes.js';
 import { clinicService } from './services/clinicService.js';
 import { patientService } from './services/patientService.js';
 import { resultNotifyService } from './services/resultNotifyService.js';
@@ -77,6 +78,9 @@ app.use('/api/exam-drafts', examDraftRoutes);
 
 // Resultados qPCR emitidos (Kea RESULTADO_AGENTE) para el portal del veterinario
 app.use('/api/results', resultsRoutes);
+
+// Portal de logística: supervisores y mensajeros con su usuario y PIN de la app de mensajeros
+app.use('/api/logistica', logisticaRoutes);
 
 // Pre-registro público de tutores desde el QR de cada veterinaria (sin sesión)
 app.use('/api/public/intake', intakeRoutes);

@@ -2,6 +2,7 @@ import axios from 'axios';
 import { clinicApi, clearClinicCache } from '../../dashboard/services/clinicApi.js';
 import { patientApi } from '../../dashboard/services/patientApi.js';
 import { adminApi } from '../../admin/services/adminApi.js';
+import { logisticaApi } from '../../logistica/services/logisticaApi.js';
 
 const AUTH_STORAGE_KEY = 'osd_auth_session';
 
@@ -112,6 +113,33 @@ export const authService = {
     } catch (err) {
       // 401: la cuenta fue bloqueada o la sesión venció
       return { session, pending: true, blocked: err.response?.status === 401 };
+    }
+  },
+
+  /**
+   * Ingreso de logística (supervisores y mensajeros) con el usuario y PIN de la app de mensajeros
+   */
+  async loginLogistica({ usuario, pin }) {
+    const u = String(usuario || '').trim().toLowerCase();
+    const p = String(pin || '').trim();
+    if (!u || !/^\d{4,6}$/.test(p)) {
+      return { success: false, message: 'Escribe tu usuario y tu PIN de 4 a 6 dígitos.' };
+    }
+    try {
+      const data = await logisticaApi.login(u, p);
+      const session = {
+        role: 'logistica',
+        token: data.token,
+        tokenExpiresAt: data.expiresAt,
+        usuario: data.usuario,
+        nombre: data.nombre,
+        roles: data.roles || [],
+        loginAt: new Date().toISOString(),
+      };
+      this.saveSession(session);
+      return { success: true, session };
+    } catch (err) {
+      return { success: false, message: err.message || 'No fue posible ingresar. Intenta de nuevo.' };
     }
   },
 

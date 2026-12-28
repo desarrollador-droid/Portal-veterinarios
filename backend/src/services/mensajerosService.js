@@ -138,21 +138,82 @@ const errorSupervision = (json) => ({
   ),
 });
 
-export function supervisar(accion, datos = {}) {
-  return conSesion(async (token) => {
-    const json = await leerJson(await llamar(`/api/sup/${accion}`, { body: { ...datos, token } }));
-    return json.ok ? { data: json.data } : errorSupervision(json);
+async function pedirSupervision(token, accion, datos) {
+  const json = await leerJson(await llamar(`/api/sup/${accion}`, { body: { ...datos, token } }));
+  return json.ok ? { data: json.data } : errorSupervision(json);
+}
+
+async function pedirFoto(token, id) {
+  const res = await llamar(`/api/sup/foto?id=${encodeURIComponent(id)}`, {
+    method: 'GET',
+    headers: { Authorization: `Bearer ${token}` },
   });
+  const tipo = res.headers.get('content-type') || '';
+  if (!res.ok || tipo.includes('application/json')) return errorSupervision(await leerJson(res));
+  return { data: { tipo, contenido: Buffer.from(await res.arrayBuffer()) } };
+}
+
+/** Panel de admin: usa el usuario de supervisión del .env */
+export function supervisar(accion, datos = {}) {
+  return conSesion((token) => pedirSupervision(token, accion, datos));
 }
 
 export function obtenerFoto(id) {
-  return conSesion(async (token) => {
-    const res = await llamar(`/api/sup/foto?id=${encodeURIComponent(id)}`, {
-      method: 'GET',
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    const tipo = res.headers.get('content-type') || '';
-    if (!res.ok || tipo.includes('application/json')) return errorSupervision(await leerJson(res));
-    return { data: { tipo, contenido: Buffer.from(await res.arrayBuffer()) } };
-  });
+  return conSesion((token) => pedirFoto(token, id));
 }
+
+/* ---------- Portal de logística: cada persona entra con su propio usuario y PIN ---------- */
+
+/** Resultado de una petición con la sesión de una persona: si venció, el portal le pide entrar de nuevo */
+const conSesionPropia = async (peticion) => {
+  const r = await peticion;
+  if (r.error) throw r.error;
+  return r.data;
+};
+
+export async function iniciarSesionUsuario(usuario, pin) {
+  const json = await leerJson(await llamar('/api/login', {
+    body: { usuario: String(usuario || '').trim().toLowerCase(), pin: String(pin || '').trim() },
+    timeout: 30000,
+  }));
+  if (!json.ok) {
+    const bloqueado = json.code === 'BLOQUEADO';
+    throw new MensajerosError(
+      json.error || 'Usuario o PIN incorrectos.',
+      bloqueado ? 423 : json.code === 'CREDENCIALES' ? 401 : 400,
+      json.code || 'CREDENCIALES',
+    );
+  }
+  return json.data; // { token, exp, usuario, nombre, rol, roles }
+}
+
+export const supervisarComo = (token, accion, datos = {}) => conSesionPropia(pedirSupervision(token, accion, datos));
+
+/** Clave pública (VAPID) de los avisos de la app: con ella el celular se suscribe */
+export async function clavePublicaAvisos() {
+  const json = await leerJson(await llamar('/api/push/vapid', { method: 'GET', timeout: 20000 }));
+  const clave = json.ok && json.data?.publicKey;
+  if (!clave) throw new MensajerosError('La app de mensajeros no entregó la clave de avisos.', 502, 'RESPUESTA');
+  return clave;
+}
+
+/**
+ * Mensajero: su lista del día y sus envíos (recolectar, entregar, comprobante).
+ * La app solo deja ver y completar lo asignado al mensajero de la sesión.
+ */
+export async function mensajeroComo(token, accion, datos = {}) {
+  const json = await leerJson(await llamar(`/api/${accion}`, {
+    body: { ...datos, token },
+    timeout: accion === 'enviar' ? 100000 : 60000,
+  }));
+  if (json.ok) return json.data;
+  const err = new MensajerosError(
+    json.error || 'No se pudo completar la acción.',
+    json.code === 'PROHIBIDO' ? 403 : json.code === 'INTERNO' ? 502 : 400,
+    json.code || 'DATOS',
+  );
+  // La cola del celular usa esto para saber si debe reintentar o mostrar el error
+  err.retry = Boolean(json.retry);
+  throw err;
+}
+export const obtenerFotoComo = (token, id) => conSesionPropia(pedirFoto(token, id));

@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { Badge, Button, Card, DataTable, Modal, Select } from '../AdminUI.jsx';
-import { adminApi } from '../../services/adminApi.js';
+import { useLogisticaApi } from './apiContext.js';
 import { COLORES_RUTA, norm } from './utils.js';
 import { exportarRutasXlsx } from './xlsx.js';
 
@@ -52,6 +52,7 @@ function Mapa({ datos, onClick }) {
 }
 
 export default function RutasLogistica({ tablero, onNotify, onRefrescar }) {
+  const adminApi = useLogisticaApi();
   const ciudades = tablero.ciudades || [];
   const [ciudad, setCiudad] = useState(() => ciudades.find((c) => c !== 'Pruebas') || ciudades[0] || '');
   const [corte, setCorte] = useState('');
