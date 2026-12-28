@@ -38,7 +38,9 @@ client.interceptors.response.use(
     const message = err.response?.data?.message || (err.code === 'ERR_NETWORK'
       ? 'No hay conexión con el servidor de VetLab. Verifica que el backend esté en ejecución.'
       : err.message);
-    return Promise.reject(new Error(message));
+    const e = new Error(message);
+    e.code = err.response?.data?.code || '';
+    return Promise.reject(e);
   }
 );
 

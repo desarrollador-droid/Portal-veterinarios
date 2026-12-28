@@ -8,7 +8,7 @@ import VistaPacientesAdmin from '../components/VistaPacientesAdmin.jsx';
 import VistaSolicitudesAdmin from '../components/VistaSolicitudesAdmin.jsx';
 import VistaPerfilesQpcrAdmin from '../components/VistaPerfilesQpcrAdmin.jsx';
 import VistaResultadosAdmin from '../components/VistaResultadosAdmin.jsx';
-import VistaLogisticaAdmin from '../components/VistaLogisticaAdmin.jsx';
+import LogisticaAdmin from '../components/LogisticaAdmin.jsx';
 import VistaMensajerosAdmin from '../components/VistaMensajerosAdmin.jsx';
 
 const MODULES = [
@@ -213,7 +213,7 @@ export default function PortalAdmin({ currentUser, onLogout }) {
         {activeModule === 'solicitudes' && <VistaSolicitudesAdmin onNotify={notify} />}
         {activeModule === 'resultados' && <VistaResultadosAdmin />}
         {activeModule === 'perfiles' && <VistaPerfilesQpcrAdmin />}
-        {activeModule === 'logistica' && <VistaLogisticaAdmin onNotify={notify} />}
+        {activeModule === 'logistica' && <LogisticaAdmin onNotify={notify} onOpenMensajeros={() => setActiveModule('mensajeros')} />}
         {activeModule === 'mensajeros' && <VistaMensajerosAdmin onNotify={notify} />}
       </main>
 
