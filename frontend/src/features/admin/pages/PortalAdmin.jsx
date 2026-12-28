@@ -8,6 +8,8 @@ import VistaPacientesAdmin from '../components/VistaPacientesAdmin.jsx';
 import VistaSolicitudesAdmin from '../components/VistaSolicitudesAdmin.jsx';
 import VistaPerfilesQpcrAdmin from '../components/VistaPerfilesQpcrAdmin.jsx';
 import VistaResultadosAdmin from '../components/VistaResultadosAdmin.jsx';
+import VistaLogisticaAdmin from '../components/VistaLogisticaAdmin.jsx';
+import VistaMensajerosAdmin from '../components/VistaMensajerosAdmin.jsx';
 
 const MODULES = [
   { id: 'resumen', label: 'Resumen', icon: '📊' },
@@ -17,6 +19,8 @@ const MODULES = [
   { id: 'solicitudes', label: 'Solicitudes', icon: '🧪' },
   { id: 'resultados', label: 'Resultados', icon: '📋' },
   { id: 'perfiles', label: 'Perfiles qPCR', icon: '🧬' },
+  { id: 'logistica', label: 'Logística', icon: '🚚' },
+  { id: 'mensajeros', label: 'Mensajeros', icon: '🛵' },
 ];
 
 const TOAST_STYLES = {
@@ -209,6 +213,8 @@ export default function PortalAdmin({ currentUser, onLogout }) {
         {activeModule === 'solicitudes' && <VistaSolicitudesAdmin onNotify={notify} />}
         {activeModule === 'resultados' && <VistaResultadosAdmin />}
         {activeModule === 'perfiles' && <VistaPerfilesQpcrAdmin />}
+        {activeModule === 'logistica' && <VistaLogisticaAdmin onNotify={notify} />}
+        {activeModule === 'mensajeros' && <VistaMensajerosAdmin onNotify={notify} />}
       </main>
 
       {toast && (

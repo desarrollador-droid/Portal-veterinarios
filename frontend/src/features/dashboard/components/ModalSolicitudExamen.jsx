@@ -10,6 +10,7 @@ import {
 } from '../services/qpcrApi.js';
 import { fileApi, readFileAsDataUrl, toStoredFileRef, MAX_FILE_BYTES } from '../services/fileApi.js';
 import AsistenteVozVeterinario from './AsistenteVozVeterinario.jsx';
+import { orderChangeCharges, canMakeAnotherChange, CHANGE_RULE_TEXT, MAX_EXTRAS_PER_PROFILE, AGENT_FIRST_EXTRA_PRICE } from '../utils/agentChangePricing.js';
 import { toPercentage, matchLevel } from '../utils/profileRanking.js';
 import { mapVoiceToSolicitudQpcr } from '../utils/voiceMappers.js';
 import {
@@ -1806,8 +1807,8 @@ export default function ModalSolicitudExamen({
       });
   }, [recommendedProfiles, selectedProfileIds]);
 
-  // Cálculo de reemplazos de agentes y costos
-  // Regla: 1er cambio gratis ($0). Cambios adicionales: +$25.000 c/u
+  // Cálculo de reemplazos de agentes y costos (regla por perfil en utils/agentChangePricing.js):
+  // un cambio gratis; 1er adicional $30.000; 2º adicional al valor neto del agente; máximo dos adicionales
   const replacementMetrics = useMemo(() => {
     let totalReplacementsCount = 0;
     const modificationsList = [];
@@ -1828,37 +1829,57 @@ export default function ModalSolicitudExamen({
       });
     });
 
-    const freeReplacements = totalReplacementsCount > 0 ? 1 : 0;
-    const paidReplacements = Math.max(0, totalReplacementsCount - 1);
-    const additionalCost = paidReplacements * 25000;
+    // Cobro por perfil: reemplazos + agentes agregados de cada perfil
+    const charges = orderChangeCharges(selectedProfiles.map((profile) => ({
+      replacements: Object.keys(replacedAgents[profile.id] || {}).length,
+      added: (addedAgentsByProfile[profile.id] || []).length,
+    })));
+    const chargesByProfile = Object.fromEntries(selectedProfiles.map((profile, i) => [profile.id, charges.items[i]]));
 
     return {
       totalReplacementsCount,
-      freeReplacements,
-      paidReplacements,
-      additionalCost,
+      freeReplacements: charges.items.reduce((s, it) => s + it.free, 0),
+      paidReplacements: charges.items.reduce((s, it) => s + it.extras, 0),
+      additionalCost: charges.knownCost,
+      netPendingProfiles: selectedProfiles.filter((p) => chargesByProfile[p.id]?.netPending).map((p) => p.title),
+      chargesByProfile,
       modificationsList,
     };
-  }, [selectedProfiles, replacedAgents]);
+  }, [selectedProfiles, replacedAgents, addedAgentsByProfile]);
 
   // Conteo total de agentes adicionales agregados a los perfiles qPCR
   const addedAgentsCount = useMemo(() => {
     return Object.values(addedAgentsByProfile).reduce((sum, list) => sum + (Array.isArray(list) ? list.length : 0), 0);
   }, [addedAgentsByProfile]);
 
-  // Total de la orden con reemplazos y agentes adicionales
+  // Total de la orden: perfiles + cobro de cambios (el valor neto del 2º adicional lo confirma el laboratorio)
   const orderFinancials = useMemo(() => {
     const baseTotal = selectedProfiles.reduce((acc, p) => acc + p.basePrice, 0);
-    const addedAgentsCost = addedAgentsCount * 25000;
-    const finalTotal = baseTotal + replacementMetrics.additionalCost + addedAgentsCost;
+    const finalTotal = baseTotal + replacementMetrics.additionalCost;
     return {
       baseTotal,
       additionalCost: replacementMetrics.additionalCost,
-      addedAgentsCost,
+      addedAgentsCost: 0, // los agentes agregados ya cuentan como adicionales del perfil
       addedAgentsCount,
+      netPendingCount: replacementMetrics.netPendingProfiles.length,
       finalTotal,
     };
   }, [selectedProfiles, replacementMetrics, addedAgentsCount]);
+
+  // Regla por perfil: un cambio gratis y máximo dos adicionales
+  const allowAgentChange = (profileId, kind) => {
+    const replacements = Object.keys(replacedAgents[profileId] || {}).length;
+    const added = (addedAgentsByProfile[profileId] || []).length;
+    if (canMakeAnotherChange(replacements, added, kind)) return true;
+    const title = selectedProfiles.find((p) => p.id === profileId)?.title || 'este perfil';
+    showAestheticAlert({
+      title: 'Límite de cambios del perfil',
+      message: `En ${title} ya usaste el cambio gratis y los ${MAX_EXTRAS_PER_PROFILE} adicionales permitidos.\n\n${CHANGE_RULE_TEXT}`,
+      type: 'warning',
+      confirmText: 'Entendido',
+    });
+    return false;
+  };
 
   // Muestras requeridas consolidadas
   const consolidatedSamples = useMemo(() => {
@@ -1960,6 +1981,7 @@ export default function ModalSolicitudExamen({
       });
       return;
     }
+    if (!allowAgentChange(profileId, 'add')) return;
 
     setAddedAgentsByProfile((prev) => {
       const existing = prev[profileId] || [];
@@ -2639,6 +2661,9 @@ export default function ModalSolicitudExamen({
       });
       return;
     }
+    // Cambiar de nuevo una casilla ya reemplazada no suma otro cambio
+    const slotAlreadyReplaced = Boolean(replacedAgents[profileId]?.[idx]);
+    if (!slotAlreadyReplaced && !allowAgentChange(profileId, 'replace')) return;
 
     setReplacedAgents((prev) => ({
       ...prev,
@@ -2754,6 +2779,7 @@ export default function ModalSolicitudExamen({
         totalPrice: `$${orderFinancials.finalTotal.toLocaleString('es-CO')}`,
         replacementCount: replacementMetrics.totalReplacementsCount,
         additionalCost: replacementMetrics.additionalCost,
+        netValuePendingProfiles: replacementMetrics.netPendingProfiles,
         addedAgentsCount,
         addedAgentsCost: orderFinancials.addedAgentsCost,
         hasVetPlusInsurance: Boolean(hasVetPlusInsurance),
@@ -4426,13 +4452,15 @@ export default function ModalSolicitudExamen({
                           ))}
                           {submittedOrderData.additionalCost > 0 && (
                             <div className="px-3.5 py-2 flex items-center justify-between text-xs text-amber-800 bg-amber-50/50">
-                              <span>Ajuste por reemplazo de agentes adicionales ({submittedOrderData.replacementCount} modificaciones)</span>
+                              <span>Adicionales por modificación de agentes</span>
                               <span className="font-bold">+${submittedOrderData.additionalCost.toLocaleString('es-CO')}</span>
                             </div>
                           )}
                           <div className="px-3.5 py-2.5 bg-[#e0f2fe]/50 border-t border-sky-200 flex items-center justify-between text-xs">
                             <strong className="text-slate-900 font-extrabold text-sm">Total estimado</strong>
-                            <strong className="text-[#6F2BCC] font-black text-base">{submittedOrderData.totalPrice}</strong>
+                            <strong className="text-[#6F2BCC] font-black text-base">
+                              {submittedOrderData.totalPrice}{submittedOrderData.netValuePendingProfiles?.length ? ' + valor neto' : ''}
+                            </strong>
                           </div>
                         </div>
                       </div>
@@ -7541,7 +7569,7 @@ export default function ModalSolicitudExamen({
                             </p>
                           </div>
                           <span className="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-emerald-100 text-emerald-800 self-start sm:self-auto">
-                            1er cambio gratis
+                            1 cambio gratis por perfil
                           </span>
                         </div>
 
@@ -7549,17 +7577,20 @@ export default function ModalSolicitudExamen({
                         <div className="p-3 bg-amber-50/80 border border-amber-200 rounded-xl text-[11px] text-amber-900 flex items-start gap-2">
                           <span className="text-base shrink-0">💡</span>
                           <div className="space-y-0.5">
-                            <strong className="block font-bold">Condiciones de costo al modificar agentes:</strong>
-                            <p>
-                              El cambio de un solo agente no tiene costo (<strong>1er cambio gratis: $0 COP</strong>). Si cambias 2 o más agentes, se genera un valor adicional de <strong>+$25.000 COP por cada agente adicional</strong>.
-                            </p>
-                            {modCount > 0 && (
-                              <span className="inline-block font-extrabold text-[#6F2BCC] mt-1">
-                                {modCount === 1
-                                  ? '✓ 1 agente modificado (1er cambio gratis: $0 COP)'
-                                  : `⚠️ ${modCount} agentes modificados (1er cambio gratis + ${modCount - 1} adicional: +$${((modCount - 1) * 25000).toLocaleString('es-CO')} COP)`}
-                              </span>
-                            )}
+                            <strong className="block font-bold">Condiciones de costo al modificar agentes (por perfil):</strong>
+                            <p>{CHANGE_RULE_TEXT}</p>
+                            {(() => {
+                              const ch = replacementMetrics.chargesByProfile?.[profile.id];
+                              if (!ch || ch.replacements + ch.added === 0) return null;
+                              return (
+                                <span className="inline-block font-extrabold text-[#6F2BCC] mt-1">
+                                  {ch.extras === 0
+                                    ? '✓ 1 cambio gratis usado ($0 COP)'
+                                    : `⚠️ ${ch.free ? '1 cambio gratis + ' : ''}${ch.extras} adicional${ch.extras > 1 ? 'es' : ''}: +$${ch.knownCost.toLocaleString('es-CO')} COP${ch.netPending ? ' + valor neto del agente' : ''}`}
+                                  {ch.extras >= MAX_EXTRAS_PER_PROFILE ? ' · límite del perfil alcanzado' : ''}
+                                </span>
+                              );
+                            })()}
                           </div>
                         </div>
 
@@ -7727,7 +7758,7 @@ export default function ModalSolicitudExamen({
                               <span>➕</span> Agentes adicionales agregados al perfil ({profile.title}):
                             </span>
                             <span className="text-[11px] font-extrabold text-[#6F2BCC]">
-                              +$25.000 COP por cada agente adicional
+                              Cuenta como adicional: 1º ${AGENT_FIRST_EXTRA_PRICE.toLocaleString('es-CO')} · 2º valor neto
                             </span>
                           </div>
 
@@ -7742,7 +7773,7 @@ export default function ModalSolicitudExamen({
                                     <span className="text-base">🧬</span>
                                     <span className="font-extrabold text-[#2B017C]">{extraAgent}</span>
                                     <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-purple-200 text-[#2B017C]">
-                                      + $25.000 COP
+                                      Adicional
                                     </span>
                                   </div>
                                   <button
@@ -7769,7 +7800,7 @@ export default function ModalSolicitudExamen({
                                   <span className="font-bold text-slate-800">
                                     Ingresa el nombre del agente adicional a incorporar:
                                   </span>
-                                  <span className="text-[10px] font-bold text-purple-700">+$25.000 COP</span>
+                                  <span className="text-[10px] font-bold text-purple-700">Cuenta como adicional</span>
                                 </div>
 
                                 <div className="flex gap-2">
@@ -7881,7 +7912,7 @@ export default function ModalSolicitudExamen({
                               className="w-full py-2.5 px-4 bg-purple-50 hover:bg-purple-100 border border-dashed border-[#6F2BCC] text-[#6F2BCC] rounded-xl text-xs font-extrabold flex items-center justify-center gap-2 cursor-pointer transition-all shadow-2xs"
                             >
                               <span>➕</span>
-                              <span>Agregar un agente adicional a este perfil qPCR (+ $25.000 COP)</span>
+                              <span>Agregar un agente adicional a este perfil qPCR (cuenta como adicional)</span>
                             </button>
                           )}
                         </div>
@@ -8129,32 +8160,31 @@ export default function ModalSolicitudExamen({
                   <span className="text-slate-600 font-medium">Subtotal perfiles:</span>
                   <span className="font-bold text-slate-900">${orderFinancials.baseTotal.toLocaleString('es-CO')} COP</span>
                 </div>
-                {replacementMetrics.totalReplacementsCount > 0 && (
-                  <div className="flex items-center justify-between pb-2 border-b border-slate-100 text-[#6F2BCC]">
+                {(replacementMetrics.totalReplacementsCount > 0 || orderFinancials.addedAgentsCount > 0) && (
+                  <div className="flex items-center justify-between gap-3 pb-2 border-b border-slate-100 text-[#6F2BCC]">
                     <span className="font-medium">
-                      Modificación de agentes ({replacementMetrics.totalReplacementsCount} cambios):
+                      Modificación de agentes ({replacementMetrics.totalReplacementsCount} cambio{replacementMetrics.totalReplacementsCount === 1 ? '' : 's'}
+                      {orderFinancials.addedAgentsCount > 0 ? `, ${orderFinancials.addedAgentsCount} agregado${orderFinancials.addedAgentsCount > 1 ? 's' : ''}` : ''}):
                     </span>
-                    <span className="font-bold">
-                      {replacementMetrics.paidReplacements > 0
+                    <span className="font-bold text-right">
+                      {replacementMetrics.additionalCost > 0
                         ? `+$${replacementMetrics.additionalCost.toLocaleString('es-CO')} COP`
-                        : '$0 COP (1er cambio gratis)'}
-                    </span>
-                  </div>
-                )}
-                {orderFinancials.addedAgentsCount > 0 && (
-                  <div className="flex items-center justify-between pb-2 border-b border-slate-100 text-purple-700">
-                    <span className="font-medium">
-                      Agentes adicionales agregados ({orderFinancials.addedAgentsCount} agente{orderFinancials.addedAgentsCount > 1 ? 's' : ''}):
-                    </span>
-                    <span className="font-bold">
-                      +${orderFinancials.addedAgentsCost.toLocaleString('es-CO')} COP
+                        : '$0 COP (cambio gratis)'}
+                      {orderFinancials.netPendingCount > 0 ? ' + valor neto' : ''}
                     </span>
                   </div>
                 )}
                 <div className="flex items-center justify-between pt-1 text-sm font-extrabold text-[#6F2BCC]">
                   <span>Total estimado de la solicitud:</span>
-                  <span className="text-base">${orderFinancials.finalTotal.toLocaleString('es-CO')} COP</span>
+                  <span className="text-base text-right">
+                    ${orderFinancials.finalTotal.toLocaleString('es-CO')} COP{orderFinancials.netPendingCount > 0 ? ' + valor neto' : ''}
+                  </span>
                 </div>
+                {orderFinancials.netPendingCount > 0 && (
+                  <p className="text-[11px] text-amber-700">
+                    El segundo adicional de {replacementMetrics.netPendingProfiles.join(', ')} se cobra al valor neto del agente; el laboratorio confirma ese valor.
+                  </p>
+                )}
               </div>
 
               {/* 5.5 Checkbox obligatorio de confirmación */}

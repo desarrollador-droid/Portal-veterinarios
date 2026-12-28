@@ -116,6 +116,20 @@ export const adminApi = {
   },
 
   async getQpcrProfiles(params = {}) { ensureBackend(); return unwrap(await client.get('/qpcr-profiles', { params })); },
+
+  // App de mensajeros. Optimizar y aplicar rutas puede tardar más de 30 s.
+  async mensajerosUsuarios(accion, data = {}) {
+    ensureBackend();
+    return unwrap(await client.post(`/mensajeros/usuarios/${accion}`, data));
+  },
+  async logistica(accion, data = {}) {
+    ensureBackend();
+    return unwrap(await client.post(`/mensajeros/logistica/${accion}`, data, { timeout: 120000 }));
+  },
+  async logisticaFoto(id) {
+    ensureBackend();
+    return (await client.get(`/mensajeros/foto/${encodeURIComponent(id)}`, { responseType: 'blob' })).data;
+  },
 };
 
 export default adminApi;

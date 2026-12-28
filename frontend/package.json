@@ -17,6 +17,7 @@
     "axios": "^1.18.1",
     "formik": "^2.4.9",
     "html-react-parser": "^6.1.5",
+    "leaflet": "^1.9.4",
     "pdfjs-dist": "^6.5.438",
     "qrcode": "^1.5.4",
     "react": "^19.2.7",

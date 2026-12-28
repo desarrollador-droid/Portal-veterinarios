@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { adminController } from '../controllers/adminController.js';
 import { requireAdmin } from '../middlewares/adminAuth.js';
+import mensajerosRoutes from './mensajerosRoutes.js';
 
 const router = Router();
 
@@ -43,5 +44,8 @@ router.patch('/solicitudes/:keaId/estado', adminController.updateSolicitudEstado
 router.get('/qpcr-profiles', adminController.getQpcrProfiles);
 
 router.get('/resultados', adminController.getResultados);
+
+// App de mensajeros: usuarios y Logística
+router.use('/mensajeros', mensajerosRoutes);
 
 export default router;

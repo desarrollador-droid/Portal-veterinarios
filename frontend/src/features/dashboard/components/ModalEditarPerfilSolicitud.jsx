@@ -2,8 +2,12 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { qpcrApi } from '../services/qpcrApi.js';
 import { patientApi } from '../services/patientApi.js';
 import { getOrderEditState, formatRemaining, LOGISTICS_PHONE_DISPLAY } from '../utils/orderEditWindow.js';
+import { orderChangeCharges, canMakeAnotherChange, CHANGE_RULE_TEXT, MAX_EXTRAS_PER_PROFILE } from '../utils/agentChangePricing.js';
 
-const AGENT_CHANGE_PRICE = 25000;
+const profileCounts = (p) => ({
+  replacements: p.agents.filter((a, i) => norm(a) !== norm(p.originalAgents[i])).length,
+  added: p.extraAgents.length,
+});
 const norm = (v) => String(v || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[.,;:()]/g, '').trim();
 const money = (n) => `$${Number(n || 0).toLocaleString('es-CO')}`;
 
@@ -84,18 +88,20 @@ export default function ModalEditarPerfilSolicitud({ patient, order, currentUser
   }, [selected]);
 
   const financials = useMemo(() => {
-    let replacements = 0;
-    let added = 0;
-    let base = 0;
-    selected.forEach((p) => {
-      base += p.price;
-      p.agents.forEach((a, i) => { if (norm(a) !== norm(p.originalAgents[i])) replacements += 1; });
-      added += p.extraAgents.length;
-    });
-    const replacementCost = Math.max(0, replacements - 1) * AGENT_CHANGE_PRICE;
-    const addedCost = added * AGENT_CHANGE_PRICE;
-    return { replacements, added, base, replacementCost, addedCost, total: base + replacementCost + addedCost };
+    const base = selected.reduce((s, p) => s + p.price, 0);
+    const charges = orderChangeCharges(selected.map(profileCounts));
+    return { ...charges, base, total: base + charges.knownCost };
   }, [selected]);
+
+  // Regla por perfil: un cambio gratis y máximo dos adicionales
+  const allowChange = (profileId, kind) => {
+    const p = selected.find((x) => x.id === profileId);
+    if (!p) return false;
+    const { replacements, added } = profileCounts(p);
+    if (canMakeAnotherChange(replacements, added, kind)) return true;
+    setError(`${p.title}: ya usaste el cambio gratis y los ${MAX_EXTRAS_PER_PROFILE} adicionales permitidos para este perfil.`);
+    return false;
+  };
 
   const requiredSamples = useMemo(() => {
     const map = new Map();
@@ -122,6 +128,11 @@ export default function ModalEditarPerfilSolicitud({ patient, order, currentUser
       setError(`${value} ya está en la solicitud.`);
       return;
     }
+    // Reemplazar una casilla ya reemplazada no suma otro cambio
+    const p = selected.find((x) => x.id === editing.profileId);
+    const slotAlreadyChanged = p && norm(p.agents[editing.idx]) !== norm(p.originalAgents[editing.idx]);
+    const backToOriginal = p && norm(value) === norm(p.originalAgents[editing.idx]);
+    if (!slotAlreadyChanged && !backToOriginal && !allowChange(editing.profileId, 'replace')) return;
     setError('');
     updateProfile(editing.profileId, (p) => ({ ...p, agents: p.agents.map((a, i) => (i === editing.idx ? value : a)) }));
     setEditing(null);
@@ -133,6 +144,7 @@ export default function ModalEditarPerfilSolicitud({ patient, order, currentUser
     const value = String(newExtra[profileId] || '').replace(/\s+/g, ' ').trim();
     if (!value) return;
     if (isDuplicate(value)) { setError(`${value} ya está en la solicitud.`); return; }
+    if (!allowChange(profileId, 'add')) return;
     setError('');
     updateProfile(profileId, (p) => ({ ...p, extraAgents: [...p.extraAgents, value] }));
     setNewExtra((prev) => ({ ...prev, [profileId]: '' }));
@@ -198,8 +210,7 @@ export default function ModalEditarPerfilSolicitud({ patient, order, currentUser
           ) : (
             <>
               <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                Solo se modifican el perfil y los agentes; el resto de la solicitud queda igual. El primer cambio de agente es gratis;
-                cada cambio adicional y cada agente agregado cuestan {money(AGENT_CHANGE_PRICE)}.
+                Solo se modifican el perfil y los agentes; el resto de la solicitud queda igual. {CHANGE_RULE_TEXT}
               </p>
 
               {selected.length === 0 && (
@@ -313,12 +324,32 @@ export default function ModalEditarPerfilSolicitud({ patient, order, currentUser
               {selected.length > 0 && (
                 <div className="rounded-2xl bg-slate-50 dark:bg-slate-800/60 p-4 text-xs space-y-1.5">
                   <div className="flex justify-between"><span className="text-slate-500">Perfiles</span><span className="font-semibold tabular-nums">{money(financials.base)}</span></div>
-                  <div className="flex justify-between">
-                    <span className="text-slate-500">Cambios de agente ({financials.replacements}{financials.replacements > 0 ? ', el primero gratis' : ''})</span>
-                    <span className="font-semibold tabular-nums">{money(financials.replacementCost)}</span>
+                  <div className="flex justify-between gap-3">
+                    <span className="text-slate-500">
+                      Cambios de agente ({financials.replacements}) y agentes agregados ({financials.added})
+                    </span>
+                    <span className="font-semibold tabular-nums">{money(financials.knownCost)}</span>
                   </div>
-                  <div className="flex justify-between"><span className="text-slate-500">Agentes agregados ({financials.added})</span><span className="font-semibold tabular-nums">{money(financials.addedCost)}</span></div>
-                  <div className="flex justify-between pt-1.5 border-t border-slate-200 dark:border-slate-700 text-sm"><span className="font-bold">Total</span><span className="font-extrabold tabular-nums">{money(financials.total)}</span></div>
+                  {financials.items.map((it, i) => (it.replacements + it.added > 0 ? (
+                    <div key={selected[i]?.id || i} className="flex justify-between gap-3 text-[11px] text-slate-500 pl-3">
+                      <span>
+                        {selected[i]?.title}: {it.free ? '1 cambio gratis' : 'sin cambio gratis usado'}
+                        {it.extras > 0 ? ` · ${it.extras} adicional${it.extras > 1 ? 'es' : ''}` : ''}
+                      </span>
+                      <span className="tabular-nums">{it.netPending ? `${money(it.knownCost)} + valor neto` : money(it.knownCost)}</span>
+                    </div>
+                  ) : null))}
+                  <div className="flex justify-between pt-1.5 border-t border-slate-200 dark:border-slate-700 text-sm">
+                    <span className="font-bold">Total</span>
+                    <span className="font-extrabold tabular-nums">
+                      {money(financials.total)}{financials.netPendingCount > 0 ? ' + valor neto' : ''}
+                    </span>
+                  </div>
+                  {financials.netPendingCount > 0 && (
+                    <p className="text-[11px] text-amber-700 dark:text-amber-300">
+                      El segundo adicional se cobra al valor neto del agente; el laboratorio confirma ese valor.
+                    </p>
+                  )}
                 </div>
               )}
 

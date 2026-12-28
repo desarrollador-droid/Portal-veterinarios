@@ -4,6 +4,7 @@ import { clinicService } from './clinicService.js';
 import { qpcrService } from './qpcrService.js';
 import { realVetName } from '../utils/vetNames.js';
 import { sanitizeRequestDetail } from '../utils/requestDetail.js';
+import { profileChangeCharges } from '../utils/agentChangePricing.js';
 
 export const PAUSE_DATABASE_CONNECTION = false;
 
@@ -85,7 +86,6 @@ function formatKeaIsoDate(isoStr) {
 // ============================================================================
 export const ORDER_EDIT_WINDOW_MS = 20 * 60 * 1000;
 export const LOGISTICS_PHONE = String(process.env.LOGISTICA_TELEFONO || '3005143877').trim();
-const AGENT_CHANGE_PRICE = 25000;
 
 /** Sí / No / sin responder: true, false o null (acepta booleanos y "si"/"no") */
 const triState = (v) => {
@@ -1112,6 +1112,9 @@ export const patientService = {
       previousExamCode: examData.previousExamCode || null,
       replacementCount: examData.replacementCount || 0,
       additionalCost: examData.additionalCost || 0,
+      netValuePendingProfiles: Array.isArray(examData.netValuePendingProfiles)
+        ? examData.netValuePendingProfiles.map((t) => String(t).slice(0, 200)).slice(0, 20)
+        : [],
       cuadroHematico: examData.cuadroHematico || null,
       historiaClinica: examData.historiaClinica || null,
       sampleCollectionDate: examData.sampleCollectionDate || null,
@@ -1525,8 +1528,8 @@ export const patientService = {
 
   /**
    * Cambia el perfil y/o los agentes de la solicitud qPCR activa dentro de los primeros 20 minutos.
-   * El precio se recalcula aquí con las reglas del formulario: primer cambio de agente gratis,
-   * cada cambio adicional y cada agente agregado suman $25.000.
+   * El precio se recalcula aquí con la regla del laboratorio (utils/agentChangePricing.js), por perfil:
+   * un cambio gratis; 1er adicional $30.000; 2º adicional al valor neto del agente; máximo dos adicionales.
    * body.profiles: [{ id, agents: [agentes base con los reemplazos aplicados], extraAgents: [] }]
    */
   async editExamOrderProfiles(patientId, orderId, { profiles, samplesConfirmed, requestedBy = '' } = {}) {
@@ -1542,6 +1545,8 @@ export const patientService = {
     let replacements = 0;
     let addedCount = 0;
     let baseTotal = 0;
+    let changesCost = 0;
+    const netPendingProfiles = [];
 
     const resolved = profiles.map((input) => {
       const cat = catalog.find((c) => c.id === input?.id);
@@ -1551,9 +1556,10 @@ export const patientService = {
 
       const originalAgents = Array.isArray(cat.agents) ? cat.agents : [];
       const requested = Array.isArray(input.agents) ? input.agents : [];
+      let profileReplacements = 0;
       const customAgents = originalAgents.map((orig, idx) => {
         const next = cleanAgent(requested[idx]) || orig;
-        if (normText(next) !== normText(orig)) replacements += 1;
+        if (normText(next) !== normText(orig)) profileReplacements += 1;
         return next;
       });
       const extraAgents = [];
@@ -1561,7 +1567,14 @@ export const patientService = {
         const name = cleanAgent(a);
         if (name && !extraAgents.some((x) => normText(x) === normText(name))) extraAgents.push(name);
       });
+      const charges = profileChangeCharges(profileReplacements, extraAgents.length);
+      if (charges.overLimit) {
+        throw httpError(`${cat.title}: se permite un cambio de agente gratis y máximo dos adicionales por perfil.`, 400);
+      }
+      replacements += profileReplacements;
       addedCount += extraAgents.length;
+      changesCost += charges.knownCost;
+      if (charges.netPending) netPendingProfiles.push(cat.title);
 
       // Sin agentes duplicados en la orden final (igual que el formulario)
       const agents = [...customAgents, ...extraAgents].filter((ag) => {
@@ -1586,9 +1599,9 @@ export const patientService = {
       };
     });
 
-    const additionalCost = Math.max(0, replacements - 1) * AGENT_CHANGE_PRICE;
-    const addedAgentsCost = addedCount * AGENT_CHANGE_PRICE;
-    const finalTotal = baseTotal + additionalCost + addedAgentsCost;
+    // Costo conocido de los cambios; el 2º adicional de un perfil (valor neto del agente) lo confirma el laboratorio
+    const additionalCost = changesCost;
+    const finalTotal = baseTotal + additionalCost;
     const sampleNames = [...new Set(resolved.flatMap((p) => p.samples.map((s) => s.name)).filter(Boolean))];
     const allOriginal = resolved.flatMap((p) => p.originalAgents);
     const allFinal = resolved.flatMap((p) => p.agents);
@@ -1598,7 +1611,10 @@ export const patientService = {
 
     if (keaRecord) {
       const who = String(requestedBy || '').trim().slice(0, 120) || 'el médico veterinario';
-      const note = `Editada desde el portal por ${who} (${bogotaStamp()}): ${order.testName || 'perfil anterior'} → ${titles}`;
+      const netNote = netPendingProfiles.length
+        ? ` · Pendiente cobrar al valor neto del agente el 2º adicional en: ${netPendingProfiles.join(', ')}`
+        : '';
+      const note = `Editada desde el portal por ${who} (${bogotaStamp()}): ${order.testName || 'perfil anterior'} → ${titles}${netNote}`;
       const fields = {
         PERFIL: resolved.map((p) => p.id).join(' + '),
         AGENTES_PERFIL_ORIGINAL: allOriginal.join('; '),
@@ -1628,7 +1644,9 @@ export const patientService = {
     order.targets = allFinal.join(', ');
     order.totalPrice = `$${finalTotal.toLocaleString('es-CO')}`;
     order.replacementCount = replacements;
+    order.addedAgentsCount = addedCount;
     order.additionalCost = additionalCost;
+    order.netValuePendingProfiles = netPendingProfiles;
     order.sampleType = sampleNames.join(', ') || order.sampleType;
     order.editCount = (order.editCount || 0) + 1;
     order.editedAt = new Date().toISOString();

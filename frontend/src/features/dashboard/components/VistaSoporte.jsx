@@ -1,9 +1,55 @@
 import React, { useState } from 'react';
-import { authService } from '../../auth/services/authService.js';
-import { sessionVetName } from '../utils/vetNames.js';
+import { LOGISTICS_PHONE, LOGISTICS_PHONE_DISPLAY } from '../utils/orderEditWindow.js';
+
+// Contacto de logística: el chat abre WhatsApp con el mismo número de "Llámanos"
+const SUPPORT_HOURS = 'Lun–Sáb 9:15 a.m.–5:15 p.m.';
+const SUPPORT_EMAIL = 'soporte_logistica@osdiagnostic.com';
+const LOGISTICS_WHATSAPP_URL = `https://wa.me/57${LOGISTICS_PHONE}?text=${encodeURIComponent('Hola, tengo una consulta sobre la ruta o las muestras de una solicitud.')}`;
+
+// Soporte de la plataforma (uso del portal, accesos, errores): canal aparte del de logística
+const PLATFORM_EMAIL = 'desarrollador@osdiagnostic.com';
+const PLATFORM_PHONE = '3010587363';
+const PLATFORM_PHONE_DISPLAY = '301 058 7363';
+const PLATFORM_WHATSAPP_URL = `https://wa.me/57${PLATFORM_PHONE}?text=${encodeURIComponent('Hola, tengo una consulta sobre el portal de veterinarios.')}`;
 
 // Preguntas frecuentes estructuradas según Figma
 const FAQ_CATEGORIES = [
+  {
+    id: 'plataforma',
+    title: 'SOBRE LA PLATAFORMA',
+    items: [
+      {
+        id: 'p1',
+        question: 'Olvidé mi contraseña, ¿cómo entro?',
+        answer:
+          'En la pantalla de inicio de sesión pulsa "¿Olvidaste tu contraseña?" y sigue los pasos: te llegará un correo para crear una nueva. Si no te llega o no puedes entrar, escribe a soporte de la plataforma.',
+      },
+      {
+        id: 'p2',
+        question: 'Dejé una solicitud de examen a medias, ¿la perdí?',
+        answer:
+          'No. Al salir de una solicitud sin terminar, el portal te pregunta si quieres guardarla en borradores. Los borradores quedan en la ficha del paciente y se ven desde cualquier computador de tu veterinaria: pulsa "Continuar" para seguir donde ibas.',
+      },
+      {
+        id: 'p3',
+        question: '¿Dónde veo lo que escogí en una solicitud ya enviada?',
+        answer:
+          'En la ficha del paciente o en Seguimiento, con el botón "Ver detalle de la solicitud". Ahí aparece todo lo que se escogió al pedir el examen.',
+      },
+      {
+        id: 'p4',
+        question: '¿Cómo funciona el dictado por voz?',
+        answer:
+          'En la solicitud de examen qPCR y en el registro de consulta, pulsa "Grabar" y dicta la información: el portal la escribe en el formulario mientras hablas. Revisa los datos antes de enviar. El audio de cada dictado y su transcripción quedan guardados en la ficha del paciente, en la pestaña de documentos.',
+      },
+      {
+        id: 'p5',
+        question: 'Algo no funciona en el portal, ¿a quién le escribo?',
+        answer:
+          'A soporte de la plataforma, por WhatsApp o correo (abajo, en "Contacto directo"). Cuéntanos qué estabas haciendo y, si puedes, adjunta una captura de pantalla. Las dudas sobre la ruta o las muestras van a logística.',
+      },
+    ],
+  },
   {
     id: 'muestras',
     title: 'SOBRE LAS MUESTRAS',
@@ -12,13 +58,13 @@ const FAQ_CATEGORIES = [
         id: 'm1',
         question: '¿Cuánto tiempo tarda en llegar el repartidor?',
         answer:
-          'El tiempo promedio de recolección es de 45 a 90 minutos hábiles tras la confirmación de la orden en el área metropolitana. Puedes monitorear la ubicación y estado del mensajero en tiempo real desde el módulo de Seguimiento.',
+          'El repartidor puede tardar de 45 a 90 minutos hábiles en llegar después de confirmada la orden, según su ubicación. No hay seguimiento del mensajero en tiempo real: en el módulo de Seguimiento ves el estado de la orden paso a paso, como en un domicilio (orden creada, recolección, recepción en el laboratorio, resultados).',
       },
       {
         id: 'm2',
         question: '¿Qué hago si la muestra no fue tomada correctamente?',
         answer:
-          'Comunícate de inmediato con el laboratorio a través de nuestro chat en vivo o vía telefónica antes de que el repartidor recoja el paquete. Si la muestra ya llegó a recepción y no cumple los criterios de calidad molecular (hisopo seco, volumen insuficiente o medio inadecuado), te notificaremos vía portal para autorizar una nueva toma sin costo adicional de procesamiento.',
+          'Comunícate de inmediato con logística por WhatsApp o por teléfono antes de que el repartidor recoja el paquete. Si la muestra ya llegó a recepción y no cumple los criterios de calidad molecular (hisopo seco, volumen insuficiente o medio inadecuado), te notificaremos vía portal para autorizar una nueva toma sin costo adicional de procesamiento.',
       },
       {
         id: 'm3',
@@ -43,7 +89,7 @@ const FAQ_CATEGORIES = [
         id: 'r2',
         question: '¿Puedo cambiar el perfil solicitado después de crear la orden?',
         answer:
-          "Sí, dispones de 1 cambio gratuito de agentes o cambio de panel siempre y cuando la muestra se encuentre en los estados 'Orden creada' o 'Asignando repartidor'. Una vez la muestra ingresa a 'Procesando qPCR' en el laboratorio, no se podrán realizar modificaciones.",
+          'Sí, durante los primeros 20 minutos después de crear la orden y mientras siga en "Orden creada", desde la ficha del paciente. Por cada perfil se permite un solo cambio de agente sin costo. Si necesitas más, el primer adicional (otro cambio o un agente agregado) cuesta $30.000 y el segundo se cobra al valor neto del agente; no se permiten más cambios en ese perfil. Pasado ese tiempo, comunícate con logística.',
       },
       {
         id: 'r3',
@@ -61,13 +107,13 @@ const FAQ_CATEGORIES = [
         id: 'f1',
         question: '¿Cómo se genera la factura del examen?',
         answer:
-          'La factura electrónica se emite automáticamente al completar la validación patológica del examen y se envía al correo registrado del médico veterinario o clínica. Si el paciente cuenta con cobertura VetPlus, se aplica directamente la tarifa de convenio y descuento autorizado.',
+          'La factura se emite después de que salen los resultados del examen. Por ahora no hay tarifas especiales para pacientes con VetPlus.',
       },
       {
         id: 'f2',
         question: '¿Hay costos adicionales si el repartidor no puede recoger la muestra?',
         answer:
-          'El primer intento de recolección está 100% incluido en la tarifa del examen. Si la clínica se encuentra cerrada o la muestra no está lista tras 15 minutos de espera del repartidor, se podrá reprogramar una segunda recogida con una tarifa estándar de logística local.',
+          'No. Si el repartidor no puede recoger la muestra (por ejemplo, la clínica está cerrada o la muestra no está lista), se reprograma una segunda recogida sin costo. Para coordinarla, comunícate con logística.',
       },
     ],
   },
@@ -77,17 +123,6 @@ export default function VistaSoporte() {
   const [searchTerm, setSearchTerm] = useState('');
   // r1 abierto por defecto tal como en la captura 2 de Figma
   const [openItems, setOpenItems] = useState({ r1: true });
-  const [showLiveChatModal, setShowLiveChatModal] = useState(false);
-  const [chatMessages, setChatMessages] = useState([
-    {
-      sender: 'agent',
-      name: 'Dra. Camila Ospina',
-      role: 'Soporte Molecular VetLab',
-      time: 'Justo ahora',
-      text: '¡Hola! Bienvenido al soporte técnico de VetLab (On Site Diagnostic). ¿En qué podemos asesorarte hoy sobre tus órdenes qPCR o recolección de muestras?',
-    },
-  ]);
-  const [chatInput, setChatInput] = useState('');
   const [activeLegalModal, setActiveLegalModal] = useState(null); // 'terms' | 'privacy' | null
 
   const toggleAccordion = (id) => {
@@ -97,47 +132,12 @@ export default function VistaSoporte() {
     }));
   };
 
-  const handleSendChatMessage = (e) => {
-    e.preventDefault();
-    if (!chatInput.trim()) return;
-
-    const userText = chatInput.trim();
-    const newMsg = {
-      sender: 'user',
-      name: sessionVetName(authService.getCurrentUser()) || 'Tú',
-      time: 'Justo ahora',
-      text: userText,
-    };
-    setChatMessages((prev) => [...prev, newMsg]);
-    setChatInput('');
-
-    // Respuesta simulada inteligente del patólogo de soporte
-    setTimeout(() => {
-      let replyText =
-        'Hemos recibido tu mensaje en el centro de diagnóstico. Un patólogo molecular de guardia está revisando tu consulta y te responderá en breve.';
-      const lower = userText.toLowerCase();
-      if (lower.includes('muestra') || lower.includes('hisopo')) {
-        replyText =
-          'Para toma y conservación de muestras, recuerda utilizar hisopo estéril de dacrón sin carbón activado y refrigerar de 2°C a 8°C.';
-      } else if (lower.includes('repartidor') || lower.includes('tiempo')) {
-        replyText =
-          'El repartidor asignado a tu zona está en ruta. Puedes verificar el estado exacto en la pestaña "Seguimiento".';
-      } else if (lower.includes('resultado') || lower.includes('pdf')) {
-        replyText =
-          'Puedes descargar los informes validados directamente desde la ficha del paciente o en el módulo "Resultados qPCR".';
-      }
-
-      setChatMessages((prev) => [
-        ...prev,
-        {
-          sender: 'agent',
-          name: 'Dra. Camila Ospina',
-          role: 'Soporte Molecular VetLab',
-          time: 'En este momento',
-          text: replyText,
-        },
-      ]);
-    }, 1000);
+  // El chat es el WhatsApp de logística (pestaña nueva, sin salir del portal)
+  const openLogisticsChat = () => {
+    window.open(LOGISTICS_WHATSAPP_URL, '_blank', 'noopener,noreferrer');
+  };
+  const openPlatformChat = () => {
+    window.open(PLATFORM_WHATSAPP_URL, '_blank', 'noopener,noreferrer');
   };
 
   // Filtrado de preguntas frecuentes
@@ -205,14 +205,22 @@ export default function VistaSoporte() {
               No encontramos resultados para "{searchTerm}"
             </h3>
             <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 max-w-md mx-auto mb-4">
-              Intenta con otra palabra clave o contáctanos de inmediato a través de nuestros canales de atención directa.
+              Intenta con otra palabra clave o escríbenos por el canal que corresponde a tu duda.
             </p>
-            <button
-              onClick={() => setShowLiveChatModal(true)}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#6F2BCC] text-white text-xs font-bold hover:bg-[#5b20a8] transition-colors"
-            >
-              <span>💬</span> Iniciar chat en vivo
-            </button>
+            <div className="flex flex-wrap justify-center gap-2">
+              <button
+                onClick={openPlatformChat}
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#6F2BCC] text-white text-xs font-bold hover:bg-[#5b20a8] transition-colors cursor-pointer"
+              >
+                <span>💻</span> Soporte de la plataforma
+              </button>
+              <button
+                onClick={openLogisticsChat}
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-[#6F2BCC]/40 text-[#6F2BCC] dark:text-[#01FADA] text-xs font-bold hover:bg-[#6F2BCC]/[0.06] transition-colors cursor-pointer"
+              >
+                <span>🚚</span> Logística (ruta y muestras)
+              </button>
+            </div>
           </div>
         ) : (
           filteredCategories.map((category) => (
@@ -279,6 +287,9 @@ export default function VistaSoporte() {
           Contacto directo
         </h2>
 
+        <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 px-1 mb-2">
+          Logística · ruta, recolección y muestras
+        </div>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           {/* Tarjeta 1: Llámanos */}
           <div className="bg-white dark:bg-[#15102a] border border-sky-100 dark:border-[#2a2048] rounded-2xl p-6 flex flex-col items-center text-center shadow-xs hover:border-[#6F2BCC]/30 transition-all group">
@@ -293,14 +304,14 @@ export default function VistaSoporte() {
             </h3>
 
             <a
-              href="tel:+576012345678"
+              href={`tel:+57${LOGISTICS_PHONE}`}
               className="text-sm font-bold text-[#0066cc] dark:text-[#01FADA] hover:underline mb-1"
             >
-              601 234 5678
+              {LOGISTICS_PHONE_DISPLAY}
             </a>
 
             <span className="text-xs text-slate-400 dark:text-slate-400">
-              Lun–Vie 8am–6pm
+              Logística · {SUPPORT_HOURS}
             </span>
           </div>
 
@@ -317,14 +328,14 @@ export default function VistaSoporte() {
             </h3>
 
             <a
-              href="mailto:soporte@vetportal.co"
-              className="text-sm font-bold text-[#0066cc] dark:text-[#01FADA] hover:underline mb-1"
+              href={`mailto:${SUPPORT_EMAIL}`}
+              className="text-sm font-bold text-[#0066cc] dark:text-[#01FADA] hover:underline mb-1 break-all"
             >
-              soporte@vetportal.co
+              {SUPPORT_EMAIL}
             </a>
 
             <span className="text-xs text-slate-400 dark:text-slate-400">
-              Respuesta en &lt; 24h
+              Soporte de logística
             </span>
           </div>
 
@@ -337,24 +348,56 @@ export default function VistaSoporte() {
             </div>
 
             <h3 className="font-bold text-slate-800 dark:text-white text-sm mb-1">
-              Chat en vivo
+              Chat con logística
             </h3>
 
             <div className="text-sm font-bold text-[#0066cc] dark:text-[#01FADA] mb-1">
-              Disponible 9am–5pm
+              WhatsApp
             </div>
 
+            <span className="text-xs text-slate-500 dark:text-slate-300 mb-1">
+              Ruta, recolección y muestras
+            </span>
             <span className="text-xs text-slate-400 dark:text-slate-400 mb-4">
-              Tiempo prom. 3 min
+              {SUPPORT_HOURS}
             </span>
 
             <button
-              onClick={() => setShowLiveChatModal(true)}
+              onClick={openLogisticsChat}
               className="w-full py-2.5 px-4 rounded-xl bg-[#c5e1fc] hover:bg-[#b0d5fb] text-[#0b5394] font-bold text-xs sm:text-sm transition-all cursor-pointer shadow-2xs dark:bg-[#6F2BCC]/30 dark:hover:bg-[#6F2BCC]/50 dark:text-[#01FADA] border border-transparent dark:border-[#01FADA]/30"
             >
               Iniciar chat
             </button>
           </div>
+        </div>
+
+        {/* Soporte de la plataforma: uso del portal, accesos y errores (canal aparte de logística) */}
+        <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 px-1 mt-6 mb-2">
+          Soporte de la plataforma · uso del portal, accesos y errores
+        </div>
+        <div className="bg-white dark:bg-[#15102a] border border-sky-100 dark:border-[#2a2048] rounded-2xl p-5 sm:p-6 shadow-xs flex flex-col sm:flex-row sm:items-center gap-4">
+          <div className="w-12 h-12 rounded-full bg-indigo-50 dark:bg-indigo-950/30 text-[#2B017C] dark:text-[#01FADA] flex items-center justify-center shrink-0 text-xl mx-auto sm:mx-0" aria-hidden="true">
+            💻
+          </div>
+          <div className="flex-1 min-w-0 text-center sm:text-left">
+            <h3 className="font-bold text-slate-800 dark:text-white text-sm">¿Problemas con el portal?</h3>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              Si no puedes entrar, algo no funciona o tienes dudas sobre cómo usar la plataforma.
+            </p>
+            <div className="mt-2 flex flex-col sm:flex-row sm:flex-wrap gap-x-4 gap-y-1 text-sm font-bold">
+              <a href={`mailto:${PLATFORM_EMAIL}`} className="text-[#0066cc] dark:text-[#01FADA] hover:underline break-all">
+                {PLATFORM_EMAIL}
+              </a>
+              <span className="text-[#0066cc] dark:text-[#01FADA]">WhatsApp {PLATFORM_PHONE_DISPLAY}</span>
+            </div>
+            <p className="text-xs text-slate-400 dark:text-slate-400 mt-1">{SUPPORT_HOURS}</p>
+          </div>
+          <button
+            onClick={openPlatformChat}
+            className="w-full sm:w-auto shrink-0 py-2.5 px-5 rounded-xl bg-[#6F2BCC] hover:bg-[#5b20a8] text-white font-bold text-xs sm:text-sm transition-colors cursor-pointer"
+          >
+            Escribir por WhatsApp
+          </button>
         </div>
       </div>
 
@@ -373,95 +416,6 @@ export default function VistaSoporte() {
           Política de privacidad
         </button>
       </div>
-
-      {/* MODAL 1: CHAT EN VIVO INTERACTIVO */}
-      {showLiveChatModal && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#15102a] border border-sky-100 dark:border-[#2a2048] rounded-2xl w-full max-w-lg shadow-2xl flex flex-col h-[min(560px,calc(100dvh-1rem))] overflow-hidden animate-in zoom-in-95 duration-200">
-            {/* Cabecera del Chat */}
-            <div className="p-4 bg-gradient-to-r from-[#6F2BCC] to-[#2B017C] text-white flex items-center justify-between shrink-0">
-              <div className="flex items-center gap-3">
-                <div className="relative">
-                  <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center text-lg font-bold border border-white/30">
-                    👩‍⚕️
-                  </div>
-                  <span className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-[#01FADA] ring-2 ring-[#2B017C]" />
-                </div>
-                <div>
-                  <h4 className="font-bold text-sm leading-tight">Dra. Camila Ospina</h4>
-                  <p className="text-[11px] text-[#01FADA] font-semibold flex items-center gap-1">
-                    <span className="inline-block w-1.5 h-1.5 rounded-full bg-[#01FADA] animate-pulse" />
-                    En línea · Asesoría Molecular qPCR
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <a
-                  href="https://wa.me/573001234567?text=Hola,%20requiero%20soporte%20con%20VetLab%20Portal"
-                  target="_blank"
-                  rel="noreferrer"
-                  title="Continuar por WhatsApp"
-                  className="px-2.5 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white text-[11px] font-bold flex items-center gap-1 transition-colors"
-                >
-                  <span>💬</span> WhatsApp
-                </a>
-                <button
-                  onClick={() => setShowLiveChatModal(false)}
-                  className="p-1.5 rounded-lg hover:bg-white/10 text-white/80 hover:text-white transition-colors cursor-pointer"
-                >
-                  ✕
-                </button>
-              </div>
-            </div>
-
-            {/* Mensajes del Chat */}
-            <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-slate-50 dark:bg-[#0c0a18]/60">
-              {chatMessages.map((msg, idx) => (
-                <div
-                  key={idx}
-                  className={`flex flex-col ${msg.sender === 'user' ? 'items-end' : 'items-start'}`}
-                >
-                  <div className="flex items-center gap-1.5 mb-1 text-[10px] text-slate-400">
-                    <span className="font-bold">{msg.name}</span>
-                    <span>·</span>
-                    <span>{msg.time}</span>
-                  </div>
-                  <div
-                    className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-xs sm:text-sm leading-relaxed ${
-                      msg.sender === 'user'
-                        ? 'bg-[#6F2BCC] text-white rounded-br-none shadow-xs'
-                        : 'bg-white dark:bg-[#1a1435] text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-[#2a2048] rounded-bl-none shadow-xs'
-                    }`}
-                  >
-                    {msg.text}
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            {/* Formulario de Entrada */}
-            <form
-              onSubmit={handleSendChatMessage}
-              className="p-3 bg-white dark:bg-[#15102a] border-t border-slate-200 dark:border-[#2a2048] flex items-center gap-2 shrink-0"
-            >
-              <input
-                type="text"
-                value={chatInput}
-                onChange={(e) => setChatInput(e.target.value)}
-                placeholder="Escribe tu consulta aquí..."
-                className="flex-1 px-4 py-2.5 rounded-xl border border-slate-200 dark:border-[#2a2048] bg-slate-50 dark:bg-[#0c0a18] text-slate-800 dark:text-white placeholder-slate-400 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#01FADA]"
-              />
-              <button
-                type="submit"
-                className="px-4 py-2.5 rounded-xl bg-[#6F2BCC] hover:bg-[#5b20a8] text-white font-bold text-xs sm:text-sm transition-colors cursor-pointer shrink-0"
-              >
-                Enviar
-              </button>
-            </form>
-          </div>
-        </div>
-      )}
 
       {/* MODAL 2: TÉRMINOS Y CONDICIONES / POLÍTICA DE PRIVACIDAD */}
       {activeLegalModal && (
