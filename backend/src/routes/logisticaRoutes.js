@@ -4,12 +4,10 @@
  */
 import { Router } from 'express';
 import {
-  iniciarSesionUsuario, supervisarComo, obtenerFotoComo, mensajeroComo, clavePublicaAvisos, MensajerosError,
+  supervisarComo, obtenerFotoComo, mensajeroComo, clavePublicaAvisos, MensajerosError,
 } from '../services/mensajerosService.js';
-import {
-  requireLogistica, issueLogisticaToken, rolesPortal, isLogisticaConfigured,
-  ipBloqueada, registrarIntentoFallido, limpiarIntentos,
-} from '../middlewares/logisticaAuth.js';
+import { requireLogistica } from '../middlewares/logisticaAuth.js';
+import { loginLogistica } from '../services/logisticaLoginService.js';
 
 const ACCIONES_SUPERVISOR = [
   'tablero', 'reasignar', 'quitar', 'historial', 'validar-foto',
@@ -38,29 +36,13 @@ const MAX_FOTO_BASE64 = 9 * 1024 * 1024;
 const router = Router();
 
 router.post('/login', async (req, res) => {
-  const ip = req.ip;
-  if (!isLogisticaConfigured()) {
-    return res.status(503).json({ success: false, message: 'El ingreso de logística no está configurado en el servidor.' });
-  }
-  if (ipBloqueada(ip)) {
-    return res.status(429).json({ success: false, message: 'Demasiados intentos. Espera 15 minutos e intenta de nuevo.' });
-  }
-  const usuario = String(req.body?.usuario || '').trim().toLowerCase();
-  const pin = String(req.body?.pin || '').trim();
-  if (!usuario || !/^\d{4,6}$/.test(pin)) {
-    return res.status(400).json({ success: false, message: 'Escribe tu usuario y tu PIN de 4 a 6 dígitos.' });
-  }
   try {
-    const datos = await iniciarSesionUsuario(usuario, pin);
-    const roles = rolesPortal(datos.roles || []);
-    if (!roles.length) {
-      return res.status(403).json({ success: false, message: 'Tu usuario no tiene acceso a logística en el portal (se necesita el rol supervisor o mensajero).' });
-    }
-    limpiarIntentos(ip);
-    const { token, expiresAt } = issueLogisticaToken({ ...datos, roles });
-    return res.json({ success: true, data: { token, expiresAt, usuario: datos.usuario, nombre: datos.nombre || datos.usuario, roles } });
+    const data = await loginLogistica(req.body?.usuario, req.body?.pin, req.ip);
+    return res.json({ success: true, data });
   } catch (err) {
-    if (err instanceof MensajerosError && ['CREDENCIALES', 'BLOQUEADO'].includes(err.code)) registrarIntentoFallido(ip);
+    if (!(err instanceof MensajerosError) && err.status) {
+      return res.status(err.status).json({ success: false, code: err.code, message: err.message });
+    }
     return responderError(res, err);
   }
 });

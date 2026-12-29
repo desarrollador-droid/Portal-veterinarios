@@ -10,6 +10,9 @@ import VistaPerfilesQpcrAdmin from '../components/VistaPerfilesQpcrAdmin.jsx';
 import VistaResultadosAdmin from '../components/VistaResultadosAdmin.jsx';
 import LogisticaAdmin from '../components/LogisticaAdmin.jsx';
 import VistaMensajerosAdmin from '../components/VistaMensajerosAdmin.jsx';
+import VistaUsuariosAdmin from '../components/VistaUsuariosAdmin.jsx';
+import { Modal, Field, TextInput, Button } from '../components/AdminUI.jsx';
+import { authService } from '../../auth/services/authService.js';
 
 const MODULES = [
   { id: 'resumen', label: 'Resumen', icon: '📊' },
@@ -19,9 +22,63 @@ const MODULES = [
   { id: 'solicitudes', label: 'Solicitudes', icon: '🧪' },
   { id: 'resultados', label: 'Resultados', icon: '📋' },
   { id: 'perfiles', label: 'Perfiles qPCR', icon: '🧬' },
-  { id: 'logistica', label: 'Logística', icon: '🚚' },
-  { id: 'mensajeros', label: 'Mensajeros', icon: '🛵' },
+  { id: 'logistica', label: 'Logística', icon: '🚚', soloAdmin: true },
+  { id: 'mensajeros', label: 'Mensajeros', icon: '🛵', soloAdmin: true },
+  { id: 'usuarios', label: 'Usuarios', icon: '👥', soloAdmin: true },
 ];
+
+const CARGOS = {
+  gerencia: 'Gerencia', comercial: 'Comercial', laboratorio: 'Laboratorio', validacion: 'Validación',
+  facturacion: 'Facturación', cartera: 'Cartera', contabilidad: 'Contabilidad', otro: 'Personal OSD',
+};
+
+/** El personal interno cambia su propia contraseña */
+function ModalMiContrasena({ onClose, onNotify }) {
+  const [actual, setActual] = useState('');
+  const [nueva, setNueva] = useState('');
+  const [confirmar, setConfirmar] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const valida = nueva.length >= 8 && /[A-Za-zÁÉÍÓÚáéíóúÑñ]/.test(nueva) && /\d/.test(nueva);
+  const save = async () => {
+    if (nueva !== confirmar) { setError('La confirmación no coincide con la contraseña nueva.'); return; }
+    setSaving(true);
+    setError('');
+    try {
+      const { token, expiresAt } = await adminApi.changeOwnPassword(actual, nueva);
+      // La sesión actual sigue con un token nuevo; las demás sesiones se cierran
+      const session = authService.getCurrentUser();
+      if (session) authService.saveSession({ ...session, adminToken: token, adminTokenExpiresAt: expiresAt });
+      onNotify('Tu contraseña se actualizó.');
+      onClose();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSaving(false);
+    }
+  };
+  return (
+    <Modal
+      open
+      size="sm"
+      title="Cambiar mi contraseña"
+      onClose={onClose}
+      footer={(
+        <>
+          <Button variant="secondary" onClick={onClose}>Cancelar</Button>
+          <Button onClick={save} disabled={saving || !actual || !valida || !confirmar}>{saving ? 'Guardando…' : 'Guardar'}</Button>
+        </>
+      )}
+    >
+      <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); if (!saving && actual && valida && confirmar) save(); }}>
+        {error && <p role="alert" className="text-sm font-semibold text-red-600">{error}</p>}
+        <Field label="Contraseña actual"><TextInput type="password" autoComplete="current-password" value={actual} onChange={(e) => setActual(e.target.value)} /></Field>
+        <Field label="Contraseña nueva" hint="Mínimo 8 caracteres, con letras y números."><TextInput type="password" autoComplete="new-password" value={nueva} onChange={(e) => setNueva(e.target.value)} /></Field>
+        <Field label="Confirmar contraseña nueva"><TextInput type="password" autoComplete="new-password" value={confirmar} onChange={(e) => setConfirmar(e.target.value)} /></Field>
+      </form>
+    </Modal>
+  );
+}
 
 const TOAST_STYLES = {
   success: 'bg-emerald-600',
@@ -45,7 +102,14 @@ function useIsDesktop() {
 }
 
 export default function PortalAdmin({ currentUser, onLogout }) {
-  const [activeModule, setActiveModuleState] = useState('resumen');
+  const esPersonal = Boolean(currentUser?.staff);
+  // Personal interno: módulos de su rol ({ modulo: 'ver'|'editar' }); se refrescan al entrar
+  const [modulosPersonal, setModulosPersonal] = useState(() => currentUser?.modulos || {});
+  const modulos = esPersonal ? MODULES.filter((m) => !m.soloAdmin && modulosPersonal[m.id]) : MODULES;
+  const puedeEditar = (id) => !esPersonal || modulosPersonal[id] === 'editar';
+
+  const [activeModuleRaw, setActiveModuleState] = useState(() => (esPersonal ? (MODULES.find((m) => !m.soloAdmin && currentUser?.modulos?.[m.id])?.id || 'resumen') : 'resumen'));
+  const activeModule = modulos.some((m) => m.id === activeModuleRaw) ? activeModuleRaw : modulos[0]?.id;
   const [collapsedPref, setCollapsed] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const isDesktop = useIsDesktop();
@@ -57,6 +121,17 @@ export default function PortalAdmin({ currentUser, onLogout }) {
     setMenuOpen(false);
     window.scrollTo({ top: 0 });
   }, []);
+
+  // Permisos vigentes del personal (el administrador puede haberlos cambiado después del login)
+  const [cargo, setCargo] = useState(currentUser?.cargo || '');
+  const [miContrasena, setMiContrasena] = useState(false);
+  useEffect(() => {
+    if (!esPersonal) return;
+    adminApi.getMe().then((me) => {
+      if (me?.modulos) setModulosPersonal(me.modulos);
+      if (me?.cargo) setCargo(me.cargo);
+    }).catch(() => {});
+  }, [esPersonal]);
 
   useEffect(() => {
     if (isDesktop) setMenuOpen(false);
@@ -140,7 +215,7 @@ export default function PortalAdmin({ currentUser, onLogout }) {
               {!collapsed && (
                 <div>
                   <div className="font-extrabold text-lg leading-none">VetLab</div>
-                  <div className="text-[10px] font-black tracking-widest text-[#01FADA] mt-1">ADMIN PLATAFORMA</div>
+                  <div className="text-[10px] font-black tracking-widest text-[#01FADA] mt-1">{esPersonal ? 'PERSONAL OSD' : 'ADMIN PLATAFORMA'}</div>
                 </div>
               )}
             </div>
@@ -163,7 +238,7 @@ export default function PortalAdmin({ currentUser, onLogout }) {
           </div>
 
           <nav className="p-3 space-y-1">
-            {MODULES.map((m) => {
+            {modulos.map((m) => {
               const active = activeModule === m.id;
               return (
                 <button
@@ -188,7 +263,12 @@ export default function PortalAdmin({ currentUser, onLogout }) {
           {!collapsed && (
             <div className="px-1">
               <div className="text-xs font-bold truncate">{currentUser?.nombre || 'Administrador'}</div>
-              <div className="text-[11px] text-white/60 truncate">{currentUser?.email}</div>
+              <div className="text-[11px] text-white/60 truncate">{esPersonal ? `${currentUser?.usuario} · ${CARGOS[cargo] || 'Personal OSD'}` : currentUser?.email}</div>
+              {esPersonal && (
+                <button type="button" onClick={() => setMiContrasena(true)} className="mt-1 text-[11px] font-bold text-[#01FADA] hover:underline cursor-pointer">
+                  Cambiar mi contraseña
+                </button>
+              )}
             </div>
           )}
           <button
@@ -204,18 +284,38 @@ export default function PortalAdmin({ currentUser, onLogout }) {
 
       {/* Contenido */}
       <main className="flex-1 min-w-0 px-3 py-4 sm:p-6 lg:p-8">
-        {activeModule === 'resumen' && <VistaResumenAdmin onNavigate={setActiveModule} />}
-        {activeModule === 'veterinarias' && <VistaVeterinariasAdmin catalog={catalog} onNotify={notify} />}
+        {!activeModule && (
+          <div className="max-w-md mx-auto mt-16 text-center space-y-2">
+            <div className="text-4xl" aria-hidden>🔒</div>
+            <h2 className="text-lg font-black">Tu rol no tiene módulos asignados</h2>
+            <p className="text-sm text-slate-500">Pide al administrador que revise los permisos de tu rol en el panel.</p>
+          </div>
+        )}
+        {activeModule === 'resumen' && (
+          <VistaResumenAdmin onNavigate={(id) => modulos.some((m) => m.id === id) && setActiveModule(id)} />
+        )}
+        {activeModule === 'veterinarias' && (
+          <VistaVeterinariasAdmin catalog={catalog} onNotify={notify} puedeEditar={puedeEditar('veterinarias')} esAdminPrincipal={!esPersonal} />
+        )}
         {activeModule === 'veterinarios' && (
-          <VistaVeterinariosAdmin catalog={catalog} onNotify={notify} onOpenClinics={() => setActiveModule('veterinarias')} />
+          <VistaVeterinariosAdmin
+            catalog={catalog}
+            onNotify={notify}
+            puedeEditar={puedeEditar('veterinarios')}
+            esAdminPrincipal={!esPersonal}
+            onOpenClinics={modulos.some((m) => m.id === 'veterinarias') ? () => setActiveModule('veterinarias') : undefined}
+          />
         )}
         {activeModule === 'pacientes' && <VistaPacientesAdmin />}
-        {activeModule === 'solicitudes' && <VistaSolicitudesAdmin onNotify={notify} />}
+        {activeModule === 'solicitudes' && <VistaSolicitudesAdmin onNotify={notify} puedeEditar={puedeEditar('solicitudes')} />}
         {activeModule === 'resultados' && <VistaResultadosAdmin />}
         {activeModule === 'perfiles' && <VistaPerfilesQpcrAdmin />}
-        {activeModule === 'logistica' && <LogisticaAdmin onNotify={notify} onOpenMensajeros={() => setActiveModule('mensajeros')} />}
-        {activeModule === 'mensajeros' && <VistaMensajerosAdmin onNotify={notify} />}
+        {activeModule === 'logistica' && !esPersonal && <LogisticaAdmin onNotify={notify} onOpenMensajeros={() => setActiveModule('mensajeros')} />}
+        {activeModule === 'mensajeros' && !esPersonal && <VistaMensajerosAdmin onNotify={notify} />}
+        {activeModule === 'usuarios' && !esPersonal && <VistaUsuariosAdmin onNotify={notify} />}
       </main>
+
+      {miContrasena && <ModalMiContrasena onClose={() => setMiContrasena(false)} onNotify={notify} />}
 
       {toast && (
         <div role="status" className={`fixed bottom-4 left-4 right-4 sm:left-auto sm:bottom-6 sm:right-6 z-[80] sm:max-w-md px-4 py-3 rounded-2xl text-sm font-semibold text-white shadow-xl ${TOAST_STYLES[toast.type] || TOAST_STYLES.info}`}>

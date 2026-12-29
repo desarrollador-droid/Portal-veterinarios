@@ -14,7 +14,7 @@ function Info({ label, value }) {
   );
 }
 
-function ModalSolicitud({ solicitud, estados, onClose, onSaved, onNotify }) {
+function ModalSolicitud({ solicitud, estados, onClose, onSaved, onNotify, puedeEditar = true }) {
   const [estado, setEstado] = useState(solicitud.estadoKea);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -43,7 +43,7 @@ function ModalSolicitud({ solicitud, estados, onClose, onSaved, onNotify }) {
       footer={(
         <>
           <Button variant="secondary" onClick={onClose}>Cerrar</Button>
-          {solicitud.keaRecordId && (
+          {solicitud.keaRecordId && puedeEditar && (
             <Button onClick={save} disabled={saving || estado === solicitud.estadoKea}>
               {saving ? 'Guardando...' : 'Actualizar estado'}
             </Button>
@@ -76,7 +76,7 @@ function ModalSolicitud({ solicitud, estados, onClose, onSaved, onNotify }) {
         <div className="sm:col-span-3"><Info label="Observaciones" value={solicitud.observaciones} /></div>
       </div>
 
-      {solicitud.keaRecordId && estados.length > 0 && (
+      {solicitud.keaRecordId && puedeEditar && estados.length > 0 && (
         <div className="mt-6 pt-5 border-t border-slate-100 dark:border-slate-800">
           <Field label="Cambiar estado (catálogo ESTADO_MUESTRA)">
             <Select
@@ -95,7 +95,7 @@ function ModalSolicitud({ solicitud, estados, onClose, onSaved, onNotify }) {
   );
 }
 
-export default function VistaSolicitudesAdmin({ onNotify }) {
+export default function VistaSolicitudesAdmin({ onNotify, puedeEditar = true }) {
   const [search, setSearch] = useState('');
   const [clinicId, setClinicId] = useState('all');
   const [estado, setEstado] = useState('all');
@@ -187,6 +187,7 @@ export default function VistaSolicitudesAdmin({ onNotify }) {
         <ModalSolicitud
           solicitud={selected}
           estados={estados}
+          puedeEditar={puedeEditar}
           onClose={() => setSelected(null)}
           onSaved={() => { setSelected(null); reload(true); }}
           onNotify={onNotify}

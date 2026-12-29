@@ -573,7 +573,7 @@ export default function PaginaLogin({ onLoginSuccess, initialNotice = '' }) {
     setLoginNotice('');
 
     if (!identifier.trim()) {
-      setLoginError('Por favor ingresa tu NIT, Cédula o correo electrónico para continuar.');
+      setLoginError('Por favor ingresa tu NIT, cédula, correo o usuario para continuar.');
       return;
     }
 
@@ -598,27 +598,6 @@ export default function PaginaLogin({ onLoginSuccess, initialNotice = '' }) {
       setIsLoading(false);
     }
   };
-  // Ingreso de logística: usuario + PIN de la app de mensajeros
-  const [logUsuario, setLogUsuario] = useState('');
-  const [logPin, setLogPin] = useState('');
-
-  const handleLogisticaLogin = async (e) => {
-    if (e) e.preventDefault();
-    setLoginError('');
-    setLoginNotice('');
-    setIsLoading(true);
-    try {
-      const res = await authService.loginLogistica({ usuario: logUsuario, pin: logPin });
-      if (res.success) onLoginSuccess(res.session);
-      else {
-        setLoginError(res.message);
-        setLogPin('');
-      }
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
   const resetAdminChallenge = () => {
     setAdminChallenge(null);
     setAdminCode('');
@@ -739,13 +718,13 @@ export default function PaginaLogin({ onLoginSuccess, initialNotice = '' }) {
               <button
                 key={tab.id}
                 type="button"
-                aria-pressed={activeTab === tab.id || (tab.id === 'login' && ['admin', 'admin-recover', 'recover', 'logistica'].includes(activeTab))}
+                aria-pressed={activeTab === tab.id || (tab.id === 'login' && ['admin', 'admin-recover', 'recover'].includes(activeTab))}
                 onClick={() => {
                   setActiveTab(tab.id);
                   setLoginError('');
                 }}
                 className={`min-w-0 px-2 sm:px-5 py-2 sm:py-2.5 rounded-xl text-[11px] sm:text-sm font-bold transition-all cursor-pointer flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 ${
-                  activeTab === tab.id || (tab.id === 'login' && ['admin', 'admin-recover', 'recover', 'logistica'].includes(activeTab))
+                  activeTab === tab.id || (tab.id === 'login' && ['admin', 'admin-recover', 'recover'].includes(activeTab))
                     ? 'bg-[#6F2BCC] text-white shadow-md shadow-[#6F2BCC]/30'
                     : 'text-slate-600 dark:text-slate-300 hover:text-[#2B017C] hover:bg-slate-100 dark:hover:text-white dark:hover:bg-white/5'
                 }`}
@@ -770,7 +749,7 @@ export default function PaginaLogin({ onLoginSuccess, initialNotice = '' }) {
                   Ingreso al Portal OSD
                 </h2>
                 <p className="text-sm text-slate-500 dark:text-slate-400 leading-relaxed">
-                  Accede con el NIT de tu empresa o la cédula de tu consultorio para gestionar pacientes y exámenes.
+                  Veterinarias y médicos entran con su NIT, cédula, tarjeta profesional o correo. El personal de OSD, con su usuario; mensajeros y supervisores, con su usuario y PIN.
                 </p>
               </div>
 
@@ -786,7 +765,7 @@ export default function PaginaLogin({ onLoginSuccess, initialNotice = '' }) {
               <form onSubmit={handleLogin} className="space-y-5">
                 <div className="space-y-2">
                   <label htmlFor="login-identifier" className="block text-xs font-bold text-slate-700 dark:text-slate-200">
-                    NIT, cédula o correo electrónico
+                    NIT, cédula, correo o usuario
                   </label>
                   <div className="relative">
                     <IconId className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
@@ -795,14 +774,17 @@ export default function PaginaLogin({ onLoginSuccess, initialNotice = '' }) {
                       type="text"
                       value={identifier}
                       onChange={(e) => setIdentifier(e.target.value)}
-                      placeholder="Ej. 900845129 o correo@clinica.com"
+                      placeholder="Ej. 900845129 o tu usuario"
                       autoComplete="username"
+                      autoCapitalize="none"
+                      autoCorrect="off"
+                      spellCheck={false}
                       autoFocus
                       className={LOGIN_INPUT_CLASS}
                     />
                   </div>
                   <p className="text-[11px] text-slate-400 dark:text-slate-500">
-                    Sin puntos ni dígito de verificación.
+                    NIT o cédula sin puntos ni dígito de verificación.
                   </p>
                 </div>
 
@@ -872,16 +854,6 @@ export default function PaginaLogin({ onLoginSuccess, initialNotice = '' }) {
                   <IconShield className="w-3.5 h-3.5" />
                   Acceso administrador OSD
                 </button>
-                <div>
-                  <button
-                    type="button"
-                    onClick={() => { setActiveTab('logistica'); setLoginError(''); setLoginNotice(''); setLogPin(''); }}
-                    className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-400 hover:text-[#6F2BCC] dark:hover:text-[#01FADA] cursor-pointer"
-                  >
-                    <span aria-hidden>🚚</span>
-                    Acceso mensajeros y logística
-                  </button>
-                </div>
               </div>
             </div>
           </div>
@@ -1025,82 +997,6 @@ export default function PaginaLogin({ onLoginSuccess, initialNotice = '' }) {
                 <button
                   type="button"
                   onClick={() => { resetAdminChallenge(); setActiveTab('login'); setLoginError(''); setPassword(''); setShowPassword(false); }}
-                  className="text-xs font-bold text-[#6F2BCC] dark:text-[#01FADA] hover:underline cursor-pointer"
-                >
-                  ← Volver al ingreso de veterinarias
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* INGRESO DE LOGÍSTICA: SUPERVISORES Y MENSAJEROS (usuario + PIN de la app de mensajeros) */}
-        {activeTab === 'logistica' && (
-          <div className="max-w-md mx-auto animate-in fade-in zoom-in-95 duration-200">
-            <div className="bg-white dark:bg-slate-900/80 rounded-3xl p-5 sm:p-9 border border-slate-200 dark:border-white/10 shadow-xl shadow-slate-300/40 dark:shadow-black/40 space-y-7">
-              <div className="text-center space-y-3">
-                <div className="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-tr from-[#2B017C] to-[#01FADA] flex items-center justify-center text-2xl shadow-lg" aria-hidden>🚚</div>
-                <h2 className="text-2xl font-black tracking-tight text-slate-900 dark:text-white">Mensajeros y logística</h2>
-                <p className="text-sm text-slate-500 dark:text-slate-400">
-                  Ingresa con tu usuario y tu PIN de mensajeros.
-                </p>
-              </div>
-
-              <ErrorBox message={loginError} />
-
-              <form onSubmit={handleLogisticaLogin} className="space-y-5">
-                <div className="space-y-2">
-                  <label htmlFor="log-usuario" className="block text-xs font-bold text-slate-700 dark:text-slate-200">Usuario</label>
-                  <div className="relative">
-                    <IconId className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
-                    <input
-                      id="log-usuario"
-                      type="text"
-                      value={logUsuario}
-                      onChange={(e) => setLogUsuario(e.target.value)}
-                      autoComplete="username"
-                      autoCapitalize="none"
-                      autoCorrect="off"
-                      spellCheck={false}
-                      autoFocus
-                      placeholder="Ej. estefania.1"
-                      className={LOGIN_INPUT_CLASS}
-                    />
-                  </div>
-                </div>
-                <div className="space-y-2">
-                  <label htmlFor="log-pin" className="block text-xs font-bold text-slate-700 dark:text-slate-200">PIN</label>
-                  <div className="relative">
-                    <IconLock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
-                    <input
-                      id="log-pin"
-                      type="password"
-                      inputMode="numeric"
-                      autoComplete="current-password"
-                      maxLength={6}
-                      value={logPin}
-                      onChange={(e) => setLogPin(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                      placeholder="4 a 6 dígitos"
-                      className={`${LOGIN_INPUT_CLASS} tracking-widest`}
-                    />
-                  </div>
-                  <p className="text-[11px] text-slate-400 dark:text-slate-500">
-                    Tras 5 intentos fallidos el usuario se bloquea; si te pasa, avisa a Logística.
-                  </p>
-                </div>
-                <button
-                  type="submit"
-                  disabled={isLoading || !logUsuario.trim() || logPin.length < 4}
-                  className={PRIMARY_BUTTON(isLoading || !logUsuario.trim() || logPin.length < 4)}
-                >
-                  {isLoading ? 'Verificando...' : 'Ingresar'}
-                </button>
-              </form>
-
-              <div className="text-center pt-1">
-                <button
-                  type="button"
-                  onClick={() => { setActiveTab('login'); setLoginError(''); setLogPin(''); }}
                   className="text-xs font-bold text-[#6F2BCC] dark:text-[#01FADA] hover:underline cursor-pointer"
                 >
                   ← Volver al ingreso de veterinarias

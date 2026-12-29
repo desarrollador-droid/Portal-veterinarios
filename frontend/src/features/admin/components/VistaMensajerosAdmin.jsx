@@ -41,8 +41,17 @@ export default function VistaMensajerosAdmin({ onNotify }) {
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState('');
 
+  const [filtroRol, setFiltroRol] = useState('');
+  const [filtroEstado, setFiltroEstado] = useState('');
   const usuarios = estado.data?.usuarios || [];
-  const filtrados = usuarios.filter((u) => `${u.usuario} ${u.nombre_kea} ${u.rol}`.toLowerCase().includes(q.trim().toLowerCase()));
+  const filtrados = usuarios.filter((u) => (
+    `${u.usuario} ${u.nombre_kea} ${u.rol}`.toLowerCase().includes(q.trim().toLowerCase())
+    && (!filtroRol || listaRoles(u.rol).includes(filtroRol))
+    && (!filtroEstado
+      || (filtroEstado === 'activo' && u.activo && !u.bloqueado)
+      || (filtroEstado === 'inactivo' && !u.activo)
+      || (filtroEstado === 'bloqueado' && u.bloqueado))
+  ));
   const log = usePaged(registro.data?.registro || [], 15);
 
   const abrir = (datos) => { setError(''); setModal(datos); };
@@ -128,7 +137,7 @@ export default function VistaMensajerosAdmin({ onNotify }) {
     <div>
       <PageHeader
         title="Mensajeros"
-        subtitle="Usuarios de la app de mensajeros: acceso, PIN, roles y actividad."
+        subtitle="Usuarios de la app de mensajeros: acceso, PIN, roles y actividad. Supervisores y mensajeros entran al portal de logística con su usuario y PIN."
         actions={(
           <>
             <Button variant="secondary" onClick={() => { estado.reload(); registro.reload(); }}>Actualizar</Button>
@@ -142,8 +151,25 @@ export default function VistaMensajerosAdmin({ onNotify }) {
 
       {estado.data && (
         <Card>
-          <div className={FILTER_BAR}><SearchInput value={q} onChange={setQ} placeholder="Buscar usuario, nombre o rol..." /></div>
-          <DataTable columns={columnas} rows={filtrados} rowKey={(u) => u.usuario} emptyText="No hay usuarios." />
+          <div className={FILTER_BAR}>
+            <SearchInput value={q} onChange={setQ} placeholder="Buscar usuario, nombre o rol..." />
+            <Select
+              value={filtroRol}
+              onChange={setFiltroRol}
+              options={[{ value: '', label: 'Todos los roles' }, ...ROLES.map((r) => ({ value: r, label: r }))]}
+            />
+            <Select
+              value={filtroEstado}
+              onChange={setFiltroEstado}
+              options={[
+                { value: '', label: 'Todos los estados' },
+                { value: 'activo', label: 'Activos' },
+                { value: 'bloqueado', label: 'Bloqueados' },
+                { value: 'inactivo', label: 'Inactivos' },
+              ]}
+            />
+          </div>
+          <DataTable columns={columnas} rows={filtrados} rowKey={(u) => u.usuario} emptyText="No hay usuarios con esos filtros." />
         </Card>
       )}
 

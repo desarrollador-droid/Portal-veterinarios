@@ -30,3 +30,7 @@ Thumbs.db
 # Cachés locales de clínicas y pacientes (contienen datos y contraseñas)
 backend/src/data/clinics_cache.json
 backend/src/data/patients_cache.json
+
+# Usuarios internos de OSD (hash de contraseñas y permisos)
+backend/src/data/internal_users.json
+backend/src/data/internal_users.json.tmp

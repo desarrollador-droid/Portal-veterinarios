@@ -90,6 +90,16 @@ export const adminApi = {
   },
 
   async getCatalog() { ensureBackend(); return unwrap(await client.get('/catalog')); },
+  async getMe() { ensureBackend(); return unwrap(await client.get('/me')); },
+  async changeOwnPassword(actual, nueva) { ensureBackend(); return unwrap(await client.put('/me/password', { actual, nueva })); },
+
+  // Usuarios internos de OSD (solo administrador principal)
+  async getInternalUsersCatalog() { ensureBackend(); return unwrap(await client.get('/internal-users/catalog')); },
+  async getInternalUsers() { ensureBackend(); return unwrap(await client.get('/internal-users')); },
+  async createInternalUser(data) { ensureBackend(); return unwrap(await client.post('/internal-users', data)); },
+  async updateInternalUser(id, data) { ensureBackend(); return unwrap(await client.put(`/internal-users/${encodeURIComponent(id)}`, data)); },
+  async setInternalUserStatus(id, estado, motivo) { ensureBackend(); return unwrap(await client.patch(`/internal-users/${encodeURIComponent(id)}/status`, { estado, motivo })); },
+  async setInternalUserPassword(id, password) { ensureBackend(); return unwrap(await client.put(`/internal-users/${encodeURIComponent(id)}/password`, { password })); },
   async getOverview() { ensureBackend(); return unwrap(await client.get('/overview')); },
   async getResultados(params = {}) { ensureBackend(); return unwrap(await client.get('/resultados', { params })); },
   async getAnalytics(dias) { ensureBackend(); return unwrap(await client.get('/analytics', { params: dias ? { dias } : {} })); },

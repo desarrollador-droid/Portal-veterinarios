@@ -2,7 +2,6 @@ import axios from 'axios';
 import { clinicApi, clearClinicCache } from '../../dashboard/services/clinicApi.js';
 import { patientApi } from '../../dashboard/services/patientApi.js';
 import { adminApi } from '../../admin/services/adminApi.js';
-import { logisticaApi } from '../../logistica/services/logisticaApi.js';
 
 const AUTH_STORAGE_KEY = 'osd_auth_session';
 
@@ -117,30 +116,38 @@ export const authService = {
   },
 
   /**
-   * Ingreso de logística (supervisores y mensajeros) con el usuario y PIN de la app de mensajeros
+   * Sesión de logística (supervisores y mensajeros). Entran por el login único con usuario + PIN
+   * de la app de mensajeros; el servidor responde { logistica: { token, ... } }.
    */
-  async loginLogistica({ usuario, pin }) {
-    const u = String(usuario || '').trim().toLowerCase();
-    const p = String(pin || '').trim();
-    if (!u || !/^\d{4,6}$/.test(p)) {
-      return { success: false, message: 'Escribe tu usuario y tu PIN de 4 a 6 dígitos.' };
-    }
-    try {
-      const data = await logisticaApi.login(u, p);
-      const session = {
-        role: 'logistica',
-        token: data.token,
-        tokenExpiresAt: data.expiresAt,
-        usuario: data.usuario,
-        nombre: data.nombre,
-        roles: data.roles || [],
-        loginAt: new Date().toISOString(),
-      };
-      this.saveSession(session);
-      return { success: true, session };
-    } catch (err) {
-      return { success: false, message: err.message || 'No fue posible ingresar. Intenta de nuevo.' };
-    }
+  _startLogisticaSession(data) {
+    const session = {
+      role: 'logistica',
+      token: data.token,
+      tokenExpiresAt: data.expiresAt,
+      usuario: data.usuario,
+      nombre: data.nombre,
+      roles: data.roles || [],
+      loginAt: new Date().toISOString(),
+    };
+    this.saveSession(session);
+    return session;
+  },
+
+  /** Personal interno: usa el panel de administración (mismo token de admin) limitado a sus módulos */
+  _startStaffSession(data) {
+    const session = {
+      role: 'admin',
+      staff: true,
+      adminToken: data.token,
+      adminTokenExpiresAt: data.expiresAt,
+      usuario: data.usuario,
+      nombre: data.nombre || data.usuario,
+      cargo: data.cargo || '',
+      modulos: data.modulos || {},
+      loginAt: new Date().toISOString(),
+    };
+    this.saveSession(session);
+    return session;
   },
 
   startAdminSession(data) {
@@ -184,7 +191,7 @@ export const authService = {
     if (!identifier || !identifier.trim()) {
       return {
         success: false,
-        message: 'Por favor ingresa tu NIT, Cédula o correo electrónico para continuar.',
+        message: 'Por favor ingresa tu NIT, cédula, correo o usuario para continuar.',
       };
     }
     if (!AUTH_API) {
@@ -194,6 +201,14 @@ export const authService = {
     try {
       const res = await axios.post(`${AUTH_API}/login`, { identifier: identifier.trim(), password }, { timeout: 30000 });
       const data = res.data?.data || {};
+      // Supervisor o mensajero: entró con usuario + PIN por el mismo login
+      if (data.logistica?.token) {
+        return { success: true, session: this._startLogisticaSession(data.logistica) };
+      }
+      // Personal interno de OSD: panel de administración con los módulos de su rol
+      if (data.staff?.token) {
+        return { success: true, session: this._startStaffSession(data.staff) };
+      }
       if (data.needsPassword) {
         return { success: true, needsPassword: true, hasEmail: Boolean(data.hasEmail), maskedEmail: data.maskedEmail || '' };
       }

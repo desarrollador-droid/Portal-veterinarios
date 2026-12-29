@@ -5,7 +5,7 @@ import {
   Modal, Field, TextInput, Toggle, LoadingState, ErrorState, StatCard, useAdminData, useDebounced,
 } from './AdminUI.jsx';
 
-function ModalGestionVeterinario({ vet, catalog, onClose, onSaved, onNotify }) {
+function ModalGestionVeterinario({ vet, catalog, onClose, onSaved, onNotify, esAdminPrincipal = true }) {
   const canEditLocal = Boolean(vet.localVetId && vet.localClinicId);
   const canEditKea = Boolean(vet.keaId);
   const [estado, setEstado] = useState(vet.estado || 'activo');
@@ -156,7 +156,7 @@ function ModalGestionVeterinario({ vet, catalog, onClose, onSaved, onNotify }) {
           </p>
         )}
 
-        {(canEditKea || canEditLocal) && (
+        {esAdminPrincipal && (canEditKea || canEditLocal) && (
           <section>
             <h4 className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-500">Restablecer contraseña</h4>
             <Field label="Nueva contraseña / PIN" hint="Déjalo vacío para conservar la actual.">
@@ -169,7 +169,7 @@ function ModalGestionVeterinario({ vet, catalog, onClose, onSaved, onNotify }) {
   );
 }
 
-export default function VistaVeterinariosAdmin({ catalog, onNotify, onOpenClinics }) {
+export default function VistaVeterinariosAdmin({ catalog, onNotify, onOpenClinics, puedeEditar = true, esAdminPrincipal = true }) {
   const [search, setSearch] = useState('');
   const [tipo, setTipo] = useState('all');
   const [estado, setEstado] = useState('all');
@@ -245,7 +245,10 @@ export default function VistaVeterinariosAdmin({ catalog, onNotify, onOpenClinic
             <DataTable
               rowKey={(v) => v.uid}
               rows={pageRows}
-              onRowClick={(v) => (v.esCuentaCliente ? onOpenClinics() : setSelected(v))}
+              onRowClick={(v) => {
+                if (v.esCuentaCliente) onOpenClinics?.();
+                else if (puedeEditar) setSelected(v);
+              }}
               emptyText="No se encontraron veterinarios con esos filtros."
               columns={[
                 {
@@ -279,6 +282,7 @@ export default function VistaVeterinariosAdmin({ catalog, onNotify, onOpenClinic
           onClose={() => setSelected(null)}
           onSaved={() => { setSelected(null); reload(); }}
           onNotify={onNotify}
+          esAdminPrincipal={esAdminPrincipal}
         />
       )}
     </div>

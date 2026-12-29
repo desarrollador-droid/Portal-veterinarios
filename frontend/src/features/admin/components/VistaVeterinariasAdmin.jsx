@@ -278,7 +278,7 @@ function InfoRow({ label, value }) {
   );
 }
 
-function ModalDetalleVeterinaria({ clinicId, modulos, onClose, onChanged, onNotify }) {
+function ModalDetalleVeterinaria({ clinicId, modulos, onClose, onChanged, onNotify, puedeEditar = true, esAdminPrincipal = true }) {
   const { data, loading, error, reload } = useAdminData(() => adminApi.getClinicDetail(clinicId), [clinicId]);
   const [tab, setTab] = useState('info');
   const [subModal, setSubModal] = useState(null);
@@ -315,11 +315,13 @@ function ModalDetalleVeterinaria({ clinicId, modulos, onClose, onChanged, onNoti
               {clinic.accesoPortal ? <Badge color="mint">Acceso al portal</Badge> : <Badge color="red">Sin acceso al portal</Badge>}
               <Badge color={clinic.estadoCartera === 'Habilitado' ? 'green' : 'amber'}>Cartera: {clinic.estadoCartera || '—'}</Badge>
               <div className="flex-1" />
-              <Button size="sm" variant="secondary" onClick={() => setSubModal('editar')}>✏️ Editar</Button>
-              <Button size="sm" variant="secondary" onClick={() => setSubModal('permisos')}>🔑 Permisos de acceso</Button>
-              <Button size="sm" variant={(clinic.estado || 'activo') === 'activo' ? 'danger' : 'success'} onClick={() => setSubModal('estado')}>
-                {(clinic.estado || 'activo') === 'activo' ? 'Inactivar' : 'Reactivar'}
-              </Button>
+              {puedeEditar && <Button size="sm" variant="secondary" onClick={() => setSubModal('editar')}>✏️ Editar</Button>}
+              {esAdminPrincipal && <Button size="sm" variant="secondary" onClick={() => setSubModal('permisos')}>🔑 Permisos de acceso</Button>}
+              {puedeEditar && (
+                <Button size="sm" variant={(clinic.estado || 'activo') === 'activo' ? 'danger' : 'success'} onClick={() => setSubModal('estado')}>
+                  {(clinic.estado || 'activo') === 'activo' ? 'Inactivar' : 'Reactivar'}
+                </Button>
+              )}
             </div>
 
             {clinic.adminControl?.estado === 'inactivo' && clinic.adminControl?.motivo && (
@@ -444,7 +446,7 @@ function ModalDetalleVeterinaria({ clinicId, modulos, onClose, onChanged, onNoti
 // ---------------------------------------------------------------------------
 // Vista principal
 // ---------------------------------------------------------------------------
-export default function VistaVeterinariasAdmin({ catalog, onNotify }) {
+export default function VistaVeterinariasAdmin({ catalog, onNotify, puedeEditar = true, esAdminPrincipal = true }) {
   const [search, setSearch] = useState('');
   const [type, setType] = useState('all');
   const [status, setStatus] = useState('all');
@@ -517,9 +519,11 @@ export default function VistaVeterinariasAdmin({ catalog, onNotify }) {
         subtitle="Todas las veterinarias y médicos independientes registrados en la plataforma."
         actions={(
           <div className="flex flex-wrap gap-2">
-            <Button variant="secondary" onClick={sincronizar} disabled={syncRunning}>
-              {syncRunning ? '⟳ Sincronizando…' : '⟳ Sincronizar con Kea'}
-            </Button>
+            {puedeEditar && (
+              <Button variant="secondary" onClick={sincronizar} disabled={syncRunning}>
+                {syncRunning ? '⟳ Sincronizando…' : '⟳ Sincronizar con Kea'}
+              </Button>
+            )}
             <Button variant="secondary" onClick={() => reload()} disabled={loading}>↻ Actualizar</Button>
           </div>
         )}
@@ -603,6 +607,8 @@ export default function VistaVeterinariasAdmin({ catalog, onNotify }) {
           onClose={() => setSelectedId(null)}
           onChanged={() => reload()}
           onNotify={onNotify}
+          puedeEditar={puedeEditar}
+          esAdminPrincipal={esAdminPrincipal}
         />
       )}
     </div>

@@ -7,11 +7,14 @@ import {
   clearFailedAttempts,
   verifyAdminCredentials,
   issueAdminToken,
+  issueStaffToken,
   createOtpChallenge,
   refreshOtpChallenge,
   verifyOtpChallenge,
 } from '../middlewares/adminAuth.js';
 import { adminOtpService } from '../services/adminOtpService.js';
+import { staffCatalog } from '../services/staffPermissionsService.js';
+import { internalUserService } from '../services/internalUserService.js';
 import { adminPasswordResetService } from '../services/adminPasswordResetService.js';
 
 const handle = (fn, status = 500) => async (req, res) => {
@@ -126,7 +129,32 @@ export const adminController = {
     return result;
   }),
 
-  me: handle(async (req) => ({ email: req.admin.sub, role: 'admin', exp: req.admin.exp })),
+  me: handle(async (req) => (req.staff
+    ? {
+      role: 'staff',
+      usuario: req.staff.usuario,
+      nombre: req.staff.nombre,
+      cargo: req.staff.cargo,
+      modulos: req.staff.permisos,
+      exp: req.staff.exp,
+    }
+    : { email: req.admin.sub, role: 'admin', exp: req.admin.exp })),
+
+  // El personal cambia su propia contraseña (con la actual); cierra sus otras sesiones
+  changeOwnPassword: handle(async (req) => {
+    if (!req.staff) throw Object.assign(new Error('Usa la recuperación de contraseña de administrador.'), { status: 400 });
+    const user = internalUserService.changeOwnPassword(req.staff.id, req.body?.actual, req.body?.nueva);
+    const { token, expiresAt } = issueStaffToken(user.id);
+    return { token, expiresAt };
+  }, 400),
+
+  // Usuarios internos (solo administrador principal)
+  staffCatalog: handle(async () => staffCatalog()),
+  listInternalUsers: handle(async () => internalUserService.list()),
+  createInternalUser: handle(async (req) => internalUserService.create(req.body, req.admin.sub), 400),
+  updateInternalUser: handle(async (req) => internalUserService.update(req.params.id, req.body, req.admin.sub), 400),
+  setInternalUserStatus: handle(async (req) => internalUserService.setEstado(req.params.id, req.body, req.admin.sub), 400),
+  setInternalUserPassword: handle(async (req) => internalUserService.setPassword(req.params.id, req.body?.password, req.admin.sub), 400),
 
   catalog: handle(async () => adminService.getPermissionsCatalog()),
 

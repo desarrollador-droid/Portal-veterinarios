@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { adminController } from '../controllers/adminController.js';
-import { requireAdmin } from '../middlewares/adminAuth.js';
+import { requireAdmin, requireMainAdmin } from '../middlewares/adminAuth.js';
+import { requireStaffAccess } from '../middlewares/staffAccess.js';
 import mensajerosRoutes from './mensajerosRoutes.js';
 
 const router = Router();
@@ -15,10 +16,21 @@ router.get('/password-reset/status', adminController.passwordResetStatus);
 router.post('/password-reset/request', adminController.requestPasswordReset);
 router.post('/password-reset/confirm', adminController.confirmPasswordReset);
 
-// Todo lo demás exige token de administrador
+// Todo lo demás exige token de administrador o de personal interno (este, solo en los módulos de su rol)
 router.use(requireAdmin);
+router.use(requireStaffAccess);
 
 router.get('/me', adminController.me);
+
+router.put('/me/password', adminController.changeOwnPassword);
+
+// Usuarios internos de OSD: cuentas, permisos, bloqueo y contraseñas (solo administrador principal)
+router.get('/internal-users/catalog', requireMainAdmin, adminController.staffCatalog);
+router.get('/internal-users', requireMainAdmin, adminController.listInternalUsers);
+router.post('/internal-users', requireMainAdmin, adminController.createInternalUser);
+router.put('/internal-users/:id', requireMainAdmin, adminController.updateInternalUser);
+router.patch('/internal-users/:id/status', requireMainAdmin, adminController.setInternalUserStatus);
+router.put('/internal-users/:id/password', requireMainAdmin, adminController.setInternalUserPassword);
 router.get('/catalog', adminController.catalog);
 router.get('/overview', adminController.overview);
 router.get('/analytics', adminController.analytics);

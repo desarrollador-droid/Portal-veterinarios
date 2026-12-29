@@ -1,6 +1,7 @@
 import crypto from 'crypto';
 import dotenv from 'dotenv';
 import { adminCredentialService, getAdminPasswordChangedAt } from '../services/adminCredentialService.js';
+import { internalUserService } from '../services/internalUserService.js';
 
 dotenv.config();
 
@@ -162,19 +163,66 @@ export const verifyAdminToken = (token) => {
   }
 };
 
+/* ---------------- Personal interno (cuentas propias del portal) ---------------- */
+
+export const isStaffConfigured = () => Boolean(getSecret());
+
+/** Token del personal interno: mismo formato que el de admin, con role 'staff' y el id del usuario */
+export const issueStaffToken = (userId) => {
+  const payload = {
+    sub: String(userId),
+    role: 'staff',
+    iat: Date.now(),
+    exp: Date.now() + TOKEN_TTL_MS,
+  };
+  const payloadB64 = b64url(JSON.stringify(payload));
+  return { token: `${payloadB64}.${sign(payloadB64)}`, expiresAt: payload.exp };
+};
+
+export const verifyStaffToken = (token) => {
+  if (!token || !getSecret()) return null;
+  const [payloadB64, signature] = String(token).split('.');
+  if (!payloadB64 || !signature || !safeEqual(signature, sign(payloadB64))) return null;
+  try {
+    const payload = JSON.parse(Buffer.from(payloadB64, 'base64url').toString('utf-8'));
+    if (payload.role !== 'staff' || !payload.sub || !payload.exp || payload.exp < Date.now()) return null;
+    return payload;
+  } catch (_) {
+    return null;
+  }
+};
+
 /**
- * Middleware Express: exige un token de administrador válido en el header Authorization
+ * Middleware Express: exige un token de administrador o de personal interno.
+ * Con personal interno deja req.staff; qué rutas puede usar lo decide requireStaffAccess.
  */
 export const requireAdmin = (req, res, next) => {
   const header = req.headers.authorization || '';
   const token = header.startsWith('Bearer ') ? header.slice(7) : '';
   const payload = verifyAdminToken(token);
-  if (!payload) {
-    return res.status(401).json({
-      success: false,
-      message: 'Sesión de administrador inválida o expirada. Inicia sesión nuevamente.',
-    });
+  if (payload) {
+    req.admin = payload;
+    return next();
   }
-  req.admin = payload;
+  const staff = verifyStaffToken(token);
+  // La sesión del personal vale mientras el usuario siga activo y no le hayan cambiado la contraseña
+  const user = staff ? internalUserService.sessionUser(staff.sub, staff.iat) : null;
+  if (user) {
+    req.staff = { id: user.id, usuario: user.usuario, nombre: user.nombre, cargo: user.cargo, permisos: user.permisos || {}, exp: staff.exp };
+    // Lo que se registre a nombre de quien hizo el cambio queda con su usuario
+    req.admin = { sub: `${user.usuario} (personal OSD)`, role: 'staff', exp: staff.exp };
+    return next();
+  }
+  return res.status(401).json({
+    success: false,
+    message: 'Sesión de administrador inválida o expirada. Inicia sesión nuevamente.',
+  });
+};
+
+/** Solo el administrador principal (no el personal interno) */
+export const requireMainAdmin = (req, res, next) => {
+  if (req.staff) {
+    return res.status(403).json({ success: false, code: 'PROHIBIDO', message: 'Esta sección es solo para el administrador principal.' });
+  }
   return next();
 };
