@@ -3166,6 +3166,8 @@ export const keaService = {
         },
       };
 
+      // Motivo por el que no arrancó el proceso de Kea (queda guardado en la orden para revisarlo)
+      let workflowError = null;
       if (DEFAULT_KEA_SOLICITUD_FORM_URL && DEFAULT_KEA_SOLICITUD_FORM_TOKEN) {
         try {
           const formRes = await fetch(DEFAULT_KEA_SOLICITUD_FORM_URL, {
@@ -3199,11 +3201,17 @@ export const keaService = {
               workflowStarted: true,
             };
           }
+          workflowError = `HTTP ${formRes.status}: ${String(formJson?.message || JSON.stringify(formJson)).slice(0, 300)}`;
           console.warn(`[Kea Workflow] external-submissions rechazado (HTTP ${formRes.status}):`, formJson);
         } catch (workflowErr) {
+          workflowError = String(workflowErr.message || workflowErr).slice(0, 300);
           console.warn('[Kea Workflow] Error al invocar external-submissions, usando fallback BD:', workflowErr.message);
         }
+      } else {
+        workflowError = 'Falta configurar KEA_SOLICITUD_FORM_URL / KEA_SOLICITUD_FORM_TOKEN.';
       }
+      console.error(`[Kea Workflow] ⚠️ El proceso "Solicitud y diagnóstico molecular" NO se inició para ${codigo}; `
+        + `se registra solo en la tabla (el laboratorio no la verá en su bandeja). Motivo: ${workflowError}`);
 
       // 2. Fallback directo a la tabla SOLICITUD_MUESTRA si falló la API del flujo
       const payload = {
@@ -3251,7 +3259,7 @@ export const keaService = {
           if (response.ok && (resJson.status === 'success' || !resJson.status)) {
             console.log(`[Kea DB SOLICITUD_MUESTRA] Solicitud creada por fallback en Kea Tools: ${codigo}`);
             const created = resJson.data || resJson;
-            return { ...created, CODIGO: created?.CODIGO || codigo, codigoConfirmado: Boolean(created?.CODIGO), workflowStarted: false };
+            return { ...created, CODIGO: created?.CODIGO || codigo, codigoConfirmado: Boolean(created?.CODIGO), workflowStarted: false, workflowError };
           } else {
             const msg = (resJson.message || JSON.stringify(resJson)).toLowerCase();
             console.warn(`[Kea DB SOLICITUD_MUESTRA] Intento ${attempt} rechazado:`, resJson.message || resJson);
@@ -3267,12 +3275,12 @@ export const keaService = {
               delete payload.VETERINARIO;
               continue;
             }
-            return { ...payload, id: null, workflowStarted: false, notRegistered: true };
+            return { ...payload, id: null, workflowStarted: false, notRegistered: true, workflowError };
           }
         } catch (postErr) {
           console.warn(`[Kea DB SOLICITUD_MUESTRA] Error en intento ${attempt}:`, postErr.message);
           if (attempt === 4) {
-            return { ...payload, id: null, workflowStarted: false, notRegistered: true };
+            return { ...payload, id: null, workflowStarted: false, notRegistered: true, workflowError };
           }
         }
       }

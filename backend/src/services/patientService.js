@@ -1096,6 +1096,8 @@ export const patientService = {
       keaRecordId: keaSolicitud?.id || null,
       keaInstanceId: keaSolicitud?.instanceId || keaSolicitud?.instance_id || null,
       workflowStarted: Boolean(keaSolicitud?.workflowStarted),
+      // Si Kea no inició el proceso, por qué (para revisarlo y relanzarlo)
+      keaWorkflowError: keaSolicitud && !keaSolicitud.workflowStarted ? (keaSolicitud.workflowError || null) : null,
       testName: examData.testName || (isClinicas ? 'Pruebas Diagnósticas Clínicas' : isMicrobiota ? 'Microbiota Gastrointestinal' : 'qPCR Panel Diagnóstico Molecular'),
       category: orderCategory,
       requestCategory: reqCat,

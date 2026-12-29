@@ -12,24 +12,38 @@ const RutasLogistica = lazy(() => import('./logistica/RutasLogistica.jsx'));
 
 const REFRESCO_MS = 60000;
 const FILTROS = { ciudad: '', mensajero: '', corte: '', estado: 'activos', q: '', mas2h: false };
-const PESTANAS = [
-  { id: 'mensajero', label: 'Por mensajero' },
-  { id: 'ciudad', label: 'Por ciudad / zona' },
-  { id: 'urgente', label: 'Sin asignar y atrasadas' },
-  { id: 'fotos', label: 'Fotos por validar' },
-  { id: 'rutas', label: 'Rutas' },
-  { id: 'historial', label: 'Historial' },
+export const PESTANAS = [
+  { id: 'mensajero', label: 'Por mensajero', icon: '🛵', desc: 'Recogidas y entregas de cada mensajero' },
+  { id: 'ciudad', label: 'Por ciudad / zona', icon: '📍', desc: 'Solicitudes agrupadas por ciudad y zona' },
+  { id: 'urgente', label: 'Sin asignar y atrasadas', icon: '⚠️', desc: 'Lo que necesita atención ya' },
+  { id: 'fotos', label: 'Fotos por validar', icon: '📷', desc: 'Aprobar o rechazar evidencias' },
+  { id: 'rutas', label: 'Rutas', icon: '🗺️', desc: 'Mapa y orden de paradas' },
+  { id: 'historial', label: 'Historial', icon: '🕒', desc: 'Reasignaciones y validaciones' },
 ];
 const GRID = 'grid gap-3 sm:grid-cols-2 xl:grid-cols-3';
 const Vacio = ({ children }) => <p className="py-12 text-center text-sm text-slate-400">{children}</p>;
 
-export default function VistaLogisticaAdmin({ onNotify }) {
+/**
+ * Tablero de supervisión de logística.
+ * Sin `onSeccion` (panel de admin): pestañas arriba.
+ * Con `seccion` / `onSeccion` (portal de logística): la barra lateral del padre decide qué se ve.
+ * `seccion` null = Resumen (indicadores + accesos); con valor = esa sección a página completa.
+ */
+export default function VistaLogisticaAdmin({ onNotify, seccion, onSeccion }) {
   const adminApi = useLogisticaApi();
   const [tablero, setTablero] = useState(null);
   const [historial, setHistorial] = useState(null);
   const [error, setError] = useState('');
   const [cargando, setCargando] = useState(true);
-  const [pestana, setPestana] = useState('mensajero');
+  const enPortal = typeof onSeccion === 'function';
+  const [pestanaBase, setPestanaBase] = useState('mensajero');
+  const pestana = enPortal ? (seccion || 'mensajero') : pestanaBase;
+  const setPestana = useCallback((id) => {
+    if (enPortal) onSeccion(id);
+    else setPestanaBase(id);
+  }, [enPortal, onSeccion]);
+  const enResumen = enPortal && !seccion;
+  const seccionVisible = !enResumen;
   const [filtros, setFiltros] = useState(FILTROS);
   const [accion, setAccion] = useState(null); // { tipo: 'reasignar'|'quitar', tarea, nuevo, motivo }
   const [visor, setVisor] = useState(null); // { foto, tarea }
@@ -75,7 +89,9 @@ export default function VistaLogisticaAdmin({ onNotify }) {
     };
   }, [cargar]);
 
-  useEffect(() => { if (pestana === 'historial') cargarHistorial(); }, [pestana, cargarHistorial]);
+  useEffect(() => {
+    if (pestana === 'historial' && seccionVisible) cargarHistorial();
+  }, [pestana, seccionVisible, cargarHistorial]);
 
   const filtrar = (cambio) => setFiltros((f) => ({ ...f, ...cambio }));
   const fijas = tablero?.rutas_auto?.fijas || [];
@@ -156,11 +172,12 @@ export default function VistaLogisticaAdmin({ onNotify }) {
     />
   );
 
+  const seccionActual = PESTANAS.find((p) => p.id === pestana);
   const encabezado = (
     <PageHeader
-      title="Logística"
+      title={enPortal && seccion ? <><span aria-hidden>{seccionActual?.icon}</span> {seccionActual?.label}</> : 'Logística'}
       subtitle={tablero ? `Recogidas en vivo · actualizado ${String(tablero.actualizado || '').slice(11, 16)}` : 'Supervisión de mensajeros y recogidas.'}
-      actions={<Button variant="secondary" disabled={cargando} onClick={() => { cargar(); if (pestana === 'historial') cargarHistorial(); }}>{cargando ? 'Actualizando…' : 'Actualizar'}</Button>}
+      actions={<Button variant="secondary" disabled={cargando} onClick={() => { cargar(); if (pestana === 'historial' && seccionVisible) cargarHistorial(); }}>{cargando ? 'Actualizando…' : 'Actualizar'}</Button>}
     />
   );
 
@@ -271,50 +288,16 @@ export default function VistaLogisticaAdmin({ onNotify }) {
   };
 
   const enTablero = pestana === 'mensajero' || pestana === 'ciudad' || pestana === 'urgente';
+  // Número que muestra cada tarjeta de acceso del Resumen (portal)
+  const conteos = {
+    mensajero: tablero.mensajeros.length,
+    ciudad: (r.por_ciudad || []).length,
+    urgente: tablero.tareas.filter((t) => (t.sin_asignar && t.estado !== 'Cerrada') || t.atrasada).length,
+    fotos: r.fotos_pendientes || 0,
+  };
 
-  return (
-    <div>
-      {encabezado}
-      {error && <div className="mb-4"><ErrorState message={error} onRetry={cargar} /></div>}
-
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
-        <StatCard label="Por recoger" value={r.por_recoger} onClick={() => { filtrar({ estado: 'Programada' }); setPestana('mensajero'); }} />
-        <StatCard label="Por entregar" value={r.por_entregar} accent="mint" onClick={() => { filtrar({ estado: 'Recolectada' }); setPestana('mensajero'); }} />
-        <StatCard label="Sin asignar" value={r.sin_asignar} accent="amber" onClick={() => { filtrar({ mensajero: '__SIN__', estado: 'activos' }); setPestana('urgente'); }} />
-        <StatCard label="Atrasadas" value={r.atrasadas} accent="red" onClick={() => { filtrar({ estado: 'activos' }); setPestana('urgente'); }} />
-        <StatCard label="Fotos por validar" value={r.fotos_pendientes || 0} accent="amber" onClick={() => setPestana('fotos')} />
-        <StatCard label="Cerradas hoy" value={r.cerradas_hoy} accent="slate" onClick={() => { filtrar({ estado: 'Cerrada' }); setPestana('mensajero'); }} />
-        <StatCard label="Espera promedio" value={promedio} accent="slate" />
-        <StatCard label="La más antigua" value={masAntigua?.texto || '—'} accent={masAntigua?.min >= 240 ? 'red' : masAntigua?.min >= 120 ? 'amber' : 'slate'} />
-      </div>
-
-      <div className="flex gap-2 overflow-x-auto pb-2 mb-3">
-        {(r.por_ciudad || []).map((c) => (
-          <button
-            key={c.ciudad}
-            type="button"
-            onClick={() => filtrar({ ciudad: filtros.ciudad === c.ciudad ? '' : c.ciudad })}
-            className={`shrink-0 px-3 py-2 rounded-xl border text-left text-xs cursor-pointer ${filtros.ciudad === c.ciudad ? 'border-[#6F2BCC] bg-[#6F2BCC]/10' : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900'}`}
-          >
-            <b className="block">{c.ciudad}</b>
-            <span className="text-slate-500">{c.por_recoger} rec. · {c.por_entregar} ent. · {c.sin_asignar} sin asig. · {c.atrasadas} atr.</span>
-          </button>
-        ))}
-      </div>
-
-      <div className="flex gap-1 overflow-x-auto mb-3 border-b border-slate-200 dark:border-slate-800">
-        {PESTANAS.map((p) => (
-          <button
-            key={p.id}
-            type="button"
-            onClick={() => setPestana(p.id)}
-            className={`shrink-0 px-3 py-2 text-sm font-bold border-b-2 cursor-pointer ${pestana === p.id ? 'border-[#6F2BCC] text-[#6F2BCC] dark:text-[#01FADA]' : 'border-transparent text-slate-500'}`}
-          >
-            {p.label}{p.id === 'fotos' && r.fotos_pendientes > 0 ? ` (${r.fotos_pendientes})` : ''}
-          </button>
-        ))}
-      </div>
-
+  const contenidoSeccion = (
+    <>
       {(enTablero || pestana === 'fotos') && (
         <Card className="mb-4 p-3 flex flex-wrap items-center gap-2">
           <SearchInput value={filtros.q} onChange={(q) => filtrar({ q })} placeholder="Veterinaria, paciente o SOL…" />
@@ -356,6 +339,86 @@ export default function VistaLogisticaAdmin({ onNotify }) {
         </Suspense>
       )}
       {pestana === 'historial' && <Historial filas={historial} />}
+    </>
+  );
+
+
+  return (
+    <div>
+      {encabezado}
+      {error && <div className="mb-4"><ErrorState message={error} onRetry={cargar} /></div>}
+
+      {/* Indicadores: en el panel de admin siempre; en el portal, solo en el Resumen */}
+      {(!enPortal || enResumen) && (
+        <>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
+            <StatCard label="Por recoger" value={r.por_recoger} onClick={() => { filtrar({ estado: 'Programada' }); setPestana('mensajero'); }} />
+            <StatCard label="Por entregar" value={r.por_entregar} accent="mint" onClick={() => { filtrar({ estado: 'Recolectada' }); setPestana('mensajero'); }} />
+            <StatCard label="Sin asignar" value={r.sin_asignar} accent="amber" onClick={() => { filtrar({ mensajero: '__SIN__', estado: 'activos' }); setPestana('urgente'); }} />
+            <StatCard label="Atrasadas" value={r.atrasadas} accent="red" onClick={() => { filtrar({ estado: 'activos' }); setPestana('urgente'); }} />
+            <StatCard label="Fotos por validar" value={r.fotos_pendientes || 0} accent="amber" onClick={() => setPestana('fotos')} />
+            <StatCard label="Cerradas hoy" value={r.cerradas_hoy} accent="slate" onClick={() => { filtrar({ estado: 'Cerrada' }); setPestana('mensajero'); }} />
+            <StatCard label="Espera promedio" value={promedio} accent="slate" />
+            <StatCard label="La más antigua" value={masAntigua?.texto || '—'} accent={masAntigua?.min >= 240 ? 'red' : masAntigua?.min >= 120 ? 'amber' : 'slate'} />
+          </div>
+
+          <div className="flex gap-2 overflow-x-auto pb-2 mb-3">
+            {(r.por_ciudad || []).map((c) => (
+              <button
+                key={c.ciudad}
+                type="button"
+                onClick={() => filtrar({ ciudad: filtros.ciudad === c.ciudad ? '' : c.ciudad })}
+                className={`shrink-0 px-3 py-2 rounded-xl border text-left text-xs cursor-pointer ${filtros.ciudad === c.ciudad ? 'border-[#6F2BCC] bg-[#6F2BCC]/10' : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900'}`}
+              >
+                <b className="block">{c.ciudad}</b>
+                <span className="text-slate-500">{c.por_recoger} rec. · {c.por_entregar} ent. · {c.sin_asignar} sin asig. · {c.atrasadas} atr.</span>
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+
+      {/* Portal · Resumen: accesos a cada sección (la barra lateral hace lo mismo) */}
+      {enResumen && (
+        <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
+          {PESTANAS.map((p) => {
+            const cuenta = conteos[p.id];
+            return (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => setPestana(p.id)}
+                className="text-left rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 hover:shadow-md hover:border-[#6F2BCC]/40 transition cursor-pointer"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <span className="text-2xl" aria-hidden>{p.icon}</span>
+                  {cuenta != null && <Badge color={p.id === 'urgente' || p.id === 'fotos' ? (cuenta ? 'amber' : 'slate') : 'purple'}>{cuenta}</Badge>}
+                </div>
+                <div className="font-extrabold mt-2 text-[#2B017C] dark:text-white">{p.label}</div>
+                <div className="text-xs text-slate-500 mt-0.5">{p.desc}</div>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Panel de admin: pestañas */}
+      {!enPortal && (
+        <div className="flex gap-1 overflow-x-auto mb-3 border-b border-slate-200 dark:border-slate-800">
+          {PESTANAS.map((p) => (
+            <button
+              key={p.id}
+              type="button"
+              onClick={() => setPestana(p.id)}
+              className={`shrink-0 px-3 py-2 text-sm font-bold border-b-2 cursor-pointer ${pestana === p.id ? 'border-[#6F2BCC] text-[#6F2BCC] dark:text-[#01FADA]' : 'border-transparent text-slate-500'}`}
+            >
+              {p.label}{p.id === 'fotos' && r.fotos_pendientes > 0 ? ` (${r.fotos_pendientes})` : ''}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {seccionVisible && contenidoSeccion}
 
       <Modal
         open={Boolean(accion)}
