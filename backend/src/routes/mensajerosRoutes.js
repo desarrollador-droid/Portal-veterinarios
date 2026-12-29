@@ -3,6 +3,7 @@
  */
 import { Router } from 'express';
 import { administrarUsuarios, supervisar, obtenerFoto, MensajerosError } from '../services/mensajerosService.js';
+import { bandejaCoherencia } from '../services/coherenciaService.js';
 
 const ACCIONES_USUARIOS = ['estado', 'alta', 'rol', 'pin', 'desbloquear', 'desactivar', 'activar', 'registro'];
 const ACCIONES_LOGISTICA = [
@@ -34,6 +35,16 @@ const router = Router();
 
 router.post('/usuarios/*', reenviar(ACCIONES_USUARIOS, administrarUsuarios));
 router.post('/logistica/*', reenviar(ACCIONES_LOGISTICA, supervisar));
+
+// Validar coherencia de la solicitud (solo lectura en Kea)
+router.get('/coherencia', async (req, res) => {
+  try {
+    res.json({ success: true, data: await bandejaCoherencia({ force: req.query.force === '1' }) });
+  } catch (err) {
+    console.error('[Coherencia]', err.message);
+    res.status(502).json({ success: false, code: 'KEA', message: 'No se pudieron leer las solicitudes de Kea.' });
+  }
+});
 
 router.get('/foto/:id', async (req, res) => {
   if (!/^\d+$/.test(req.params.id)) return res.status(400).json({ success: false, message: 'Foto no válida.' });

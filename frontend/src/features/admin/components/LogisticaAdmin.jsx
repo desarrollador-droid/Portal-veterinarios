@@ -53,6 +53,8 @@ export default function LogisticaAdmin({ onNotify, onOpenMensajeros }) {
   const apiSupervisor = useMemo(() => ({
     logistica: (accion, data) => supervisorAdminApi.logistica(accion, data),
     logisticaFoto: (id) => supervisorAdminApi.logisticaFoto(id),
+    // Coherencia lee Kea, no la app de mensajeros: va con la sesión de administrador
+    coherencia: (force) => adminApi.coherencia(force),
   }), []);
 
   const entrar = async (e) => {

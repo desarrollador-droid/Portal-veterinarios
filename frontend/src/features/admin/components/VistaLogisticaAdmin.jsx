@@ -9,10 +9,12 @@ import { antiguedad, duracion, esMensajeroPrueba, haceCuanto, labelTipoFoto, nor
 import { useLogisticaApi } from './logistica/apiContext.js';
 
 const RutasLogistica = lazy(() => import('./logistica/RutasLogistica.jsx'));
+const Coherencia = lazy(() => import('./logistica/Coherencia.jsx'));
 
 const REFRESCO_MS = 60000;
 const FILTROS = { ciudad: '', mensajero: '', corte: '', estado: 'activos', q: '', mas2h: false };
 export const PESTANAS = [
+  { id: 'coherencia', label: 'Validar coherencia', icon: '✅', desc: 'Revisar solicitudes nuevas antes de recoger' },
   { id: 'mensajero', label: 'Por mensajero', icon: '🛵', desc: 'Recogidas y entregas de cada mensajero' },
   { id: 'ciudad', label: 'Por ciudad / zona', icon: '📍', desc: 'Solicitudes agrupadas por ciudad y zona' },
   { id: 'urgente', label: 'Sin asignar y atrasadas', icon: '⚠️', desc: 'Lo que necesita atención ya' },
@@ -49,6 +51,7 @@ export default function VistaLogisticaAdmin({ onNotify, seccion, onSeccion }) {
   const [visor, setVisor] = useState(null); // { foto, tarea }
   const [ocupado, setOcupado] = useState(false);
   const [errorAccion, setErrorAccion] = useState('');
+  const [conteoCoherencia, setConteoCoherencia] = useState(null);
   const enCurso = useRef(false);
   const pausado = useRef(false);
   pausado.current = Boolean(accion || visor);
@@ -92,6 +95,35 @@ export default function VistaLogisticaAdmin({ onNotify, seccion, onSeccion }) {
   useEffect(() => {
     if (pestana === 'historial' && seccionVisible) cargarHistorial();
   }, [pestana, seccionVisible, cargarHistorial]);
+
+  // Resumen del portal: cuántas solicitudes esperan validación (el backend guarda la lectura 2 min)
+  useEffect(() => {
+    if (!enResumen || conteoCoherencia != null || !adminApi.coherencia) return;
+    adminApi.coherencia().then((d) => setConteoCoherencia(d?.total ?? null)).catch(() => {});
+  }, [enResumen, conteoCoherencia, adminApi]);
+
+  const verCoherencia = pestana === 'coherencia' && seccionVisible;
+  const seccionCoherencia = (
+    <Suspense fallback={<LoadingState />}>
+      <Coherencia onConteo={setConteoCoherencia} />
+    </Suspense>
+  );
+  const pestanasAdmin = (fotosPendientes = 0) => (
+    <div className="flex gap-1 overflow-x-auto mb-3 border-b border-slate-200 dark:border-slate-800">
+      {PESTANAS.map((p) => (
+        <button
+          key={p.id}
+          type="button"
+          onClick={() => setPestana(p.id)}
+          className={`shrink-0 px-3 py-2 text-sm font-bold border-b-2 cursor-pointer ${pestana === p.id ? 'border-[#6F2BCC] text-[#6F2BCC] dark:text-[#01FADA]' : 'border-transparent text-slate-500'}`}
+        >
+          {p.label}
+          {p.id === 'fotos' && fotosPendientes > 0 ? ` (${fotosPendientes})` : ''}
+          {p.id === 'coherencia' && conteoCoherencia > 0 ? ` (${conteoCoherencia})` : ''}
+        </button>
+      ))}
+    </div>
+  );
 
   const filtrar = (cambio) => setFiltros((f) => ({ ...f, ...cambio }));
   const fijas = tablero?.rutas_auto?.fijas || [];
@@ -176,16 +208,22 @@ export default function VistaLogisticaAdmin({ onNotify, seccion, onSeccion }) {
   const encabezado = (
     <PageHeader
       title={enPortal && seccion ? <><span aria-hidden>{seccionActual?.icon}</span> {seccionActual?.label}</> : 'Logística'}
-      subtitle={tablero ? `Recogidas en vivo · actualizado ${String(tablero.actualizado || '').slice(11, 16)}` : 'Supervisión de mensajeros y recogidas.'}
-      actions={<Button variant="secondary" disabled={cargando} onClick={() => { cargar(); if (pestana === 'historial' && seccionVisible) cargarHistorial(); }}>{cargando ? 'Actualizando…' : 'Actualizar'}</Button>}
+      subtitle={verCoherencia
+        ? 'Solicitudes nuevas por validar antes de programar la recogida.'
+        : tablero ? `Recogidas en vivo · actualizado ${String(tablero.actualizado || '').slice(11, 16)}` : 'Supervisión de mensajeros y recogidas.'}
+      actions={verCoherencia ? null : <Button variant="secondary" disabled={cargando} onClick={() => { cargar(); if (pestana === 'historial' && seccionVisible) cargarHistorial(); }}>{cargando ? 'Actualizando…' : 'Actualizar'}</Button>}
     />
   );
 
+  // Sin tablero (la app de mensajeros no responde todavía): Coherencia igual funciona, porque lee Kea
   if (!tablero) {
     return (
       <div>
         {encabezado}
-        {error ? <ErrorState message={error} onRetry={cargar} /> : <LoadingState text="Cargando tablero…" />}
+        {!enPortal && pestanasAdmin()}
+        {verCoherencia
+          ? seccionCoherencia
+          : error ? <ErrorState message={error} onRetry={cargar} /> : <LoadingState text="Cargando tablero…" />}
       </div>
     );
   }
@@ -294,6 +332,7 @@ export default function VistaLogisticaAdmin({ onNotify, seccion, onSeccion }) {
     ciudad: (r.por_ciudad || []).length,
     urgente: tablero.tareas.filter((t) => (t.sin_asignar && t.estado !== 'Cerrada') || t.atrasada).length,
     fotos: r.fotos_pendientes || 0,
+    coherencia: conteoCoherencia,
   };
 
   const contenidoSeccion = (
@@ -339,6 +378,7 @@ export default function VistaLogisticaAdmin({ onNotify, seccion, onSeccion }) {
         </Suspense>
       )}
       {pestana === 'historial' && <Historial filas={historial} />}
+      {pestana === 'coherencia' && seccionCoherencia}
     </>
   );
 
@@ -392,7 +432,7 @@ export default function VistaLogisticaAdmin({ onNotify, seccion, onSeccion }) {
               >
                 <div className="flex items-start justify-between gap-2">
                   <span className="text-2xl" aria-hidden>{p.icon}</span>
-                  {cuenta != null && <Badge color={p.id === 'urgente' || p.id === 'fotos' ? (cuenta ? 'amber' : 'slate') : 'purple'}>{cuenta}</Badge>}
+                  {cuenta != null && <Badge color={['urgente', 'fotos', 'coherencia'].includes(p.id) ? (cuenta ? 'amber' : 'slate') : 'purple'}>{cuenta}</Badge>}
                 </div>
                 <div className="font-extrabold mt-2 text-[#2B017C] dark:text-white">{p.label}</div>
                 <div className="text-xs text-slate-500 mt-0.5">{p.desc}</div>
@@ -403,20 +443,7 @@ export default function VistaLogisticaAdmin({ onNotify, seccion, onSeccion }) {
       )}
 
       {/* Panel de admin: pestañas */}
-      {!enPortal && (
-        <div className="flex gap-1 overflow-x-auto mb-3 border-b border-slate-200 dark:border-slate-800">
-          {PESTANAS.map((p) => (
-            <button
-              key={p.id}
-              type="button"
-              onClick={() => setPestana(p.id)}
-              className={`shrink-0 px-3 py-2 text-sm font-bold border-b-2 cursor-pointer ${pestana === p.id ? 'border-[#6F2BCC] text-[#6F2BCC] dark:text-[#01FADA]' : 'border-transparent text-slate-500'}`}
-            >
-              {p.label}{p.id === 'fotos' && r.fotos_pendientes > 0 ? ` (${r.fotos_pendientes})` : ''}
-            </button>
-          ))}
-        </div>
-      )}
+      {!enPortal && pestanasAdmin(r.fotos_pendientes)}
 
       {seccionVisible && contenidoSeccion}
 

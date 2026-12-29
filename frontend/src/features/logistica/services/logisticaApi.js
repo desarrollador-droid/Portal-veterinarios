@@ -87,6 +87,12 @@ export const logisticaApi = {
     return (await client.get(`/sup/foto/${encodeURIComponent(id)}`, { responseType: 'blob' })).data;
   },
 
+  /* Supervisor: validar coherencia de la solicitud (lee varias tablas de Kea: puede tardar) */
+  async coherencia(force = false) {
+    ensureBackend();
+    return unwrap(await client.get('/coherencia', { params: force ? { force: 1 } : {}, timeout: 120000 }));
+  },
+
   /* Mensajero */
   async lista() {
     ensureBackend();

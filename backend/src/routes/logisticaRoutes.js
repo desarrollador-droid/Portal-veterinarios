@@ -8,6 +8,7 @@ import {
 } from '../services/mensajerosService.js';
 import { requireLogistica } from '../middlewares/logisticaAuth.js';
 import { loginLogistica } from '../services/logisticaLoginService.js';
+import { bandejaCoherencia } from '../services/coherenciaService.js';
 
 const ACCIONES_SUPERVISOR = [
   'tablero', 'reasignar', 'quitar', 'historial', 'validar-foto',
@@ -50,6 +51,16 @@ router.post('/login', async (req, res) => {
 router.get('/me', requireLogistica(), (req, res) => {
   const { usuario, nombre, roles, exp } = req.logistica;
   res.json({ success: true, data: { usuario, nombre, roles, expiresAt: exp } });
+});
+
+// Validar coherencia de la solicitud: bandeja con la revisión automática (solo lectura)
+router.get('/coherencia', requireLogistica('supervisor'), async (req, res) => {
+  try {
+    res.json({ success: true, data: await bandejaCoherencia({ force: req.query.force === '1' }) });
+  } catch (err) {
+    console.error('[Coherencia]', err.message);
+    res.status(502).json({ success: false, code: 'KEA', retry: true, message: 'No se pudieron leer las solicitudes de Kea.' });
+  }
 });
 
 router.post('/sup/*', requireLogistica('supervisor'), async (req, res) => {

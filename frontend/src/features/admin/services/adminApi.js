@@ -142,6 +142,11 @@ export const adminApi = {
     ensureBackend();
     return (await client.get(`/mensajeros/foto/${encodeURIComponent(id)}`, { responseType: 'blob' })).data;
   },
+  // Validar coherencia de la solicitud (lee varias tablas de Kea: puede tardar)
+  async coherencia(force = false) {
+    ensureBackend();
+    return unwrap(await client.get('/mensajeros/coherencia', { params: force ? { force: 1 } : {}, timeout: 120000 }));
+  },
 };
 
 export default adminApi;

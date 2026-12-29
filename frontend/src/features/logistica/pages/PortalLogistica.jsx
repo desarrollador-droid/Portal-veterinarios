@@ -79,6 +79,7 @@ export default function PortalLogistica({ currentUser, onLogout }) {
   const api = useMemo(() => ({
     logistica: (accion, data) => logisticaApi.logistica(accion, data),
     logisticaFoto: (id) => logisticaApi.logisticaFoto(id),
+    coherencia: (force) => logisticaApi.coherencia(force),
   }), []);
 
   // Opciones de la barra lateral según los roles de la persona
